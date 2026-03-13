@@ -1,0 +1,175 @@
+<script lang="ts">
+	import { goto } from '$app/navigation';
+	import { base } from '$app/paths';
+	import { roomStore } from '$lib/stores/room.svelte';
+	import { Button } from '$lib/components/ui/button';
+	import * as Card from '$lib/components/ui/card';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import Users from '@lucide/svelte/icons/users';
+	import Plus from '@lucide/svelte/icons/plus';
+	import LogIn from '@lucide/svelte/icons/log-in';
+
+	let showCreateDialog = $state(false);
+	let showJoinDialog = $state(false);
+	let participantName = $state(roomStore.getStoredName() || '');
+	let roomCode = $state('');
+	let error = $state('');
+
+	async function handleCreateRoom() {
+		if (!participantName.trim()) {
+			error = 'Please enter your name';
+			return;
+		}
+
+		const code = roomStore.createRoom(participantName.trim());
+		showCreateDialog = false;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		await goto(`${base}/room/${code}`);
+	}
+
+	async function handleJoinRoom() {
+		if (!participantName.trim()) {
+			error = 'Please enter your name';
+			return;
+		}
+
+		if (!roomCode.trim()) {
+			error = 'Please enter a room code';
+			return;
+		}
+
+		const normalizedCode = roomCode.toUpperCase().trim();
+
+		if (normalizedCode.length !== 6) {
+			error = 'Room code must be 6 characters';
+			return;
+		}
+
+		roomStore.joinRoom(normalizedCode, participantName.trim());
+		showJoinDialog = false;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		await goto(`${base}/room/${normalizedCode}`);
+	}
+
+	function resetDialogState() {
+		error = '';
+		roomCode = '';
+	}
+</script>
+
+<div class="flex min-h-screen items-center justify-center p-4">
+	<Card.Root class="w-full max-w-md">
+		<Card.Header class="text-center">
+			<div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+				<Users class="h-8 w-8 text-primary" />
+			</div>
+			<Card.Title class="text-2xl">Game Session</Card.Title>
+			<Card.Description>
+				Create a new room or join an existing session to monitor and coordinate gameplay.
+			</Card.Description>
+		</Card.Header>
+		<Card.Content class="flex flex-col gap-3">
+			<Button
+				size="lg"
+				class="w-full gap-2"
+				onclick={() => {
+					resetDialogState();
+					showCreateDialog = true;
+				}}
+			>
+				<Plus class="h-5 w-5" />
+				Create Room
+			</Button>
+			<Button
+				variant="outline"
+				size="lg"
+				class="w-full gap-2"
+				onclick={() => {
+					resetDialogState();
+					showJoinDialog = true;
+				}}
+			>
+				<LogIn class="h-5 w-5" />
+				Join Room
+			</Button>
+		</Card.Content>
+		<Card.Footer class="justify-center">
+			<p class="text-xs text-muted-foreground">
+				Rooms are temporary and will expire when all participants leave.
+			</p>
+		</Card.Footer>
+	</Card.Root>
+</div>
+
+<Dialog.Root bind:open={showCreateDialog}>
+	<Dialog.Content>
+		<Dialog.Header>
+			<Dialog.Title>Create a New Room</Dialog.Title>
+			<Dialog.Description>
+				Enter your name to create a room. You'll be the administrator of this session.
+			</Dialog.Description>
+		</Dialog.Header>
+		<div class="flex flex-col gap-4 py-4">
+			<div class="flex flex-col gap-2">
+				<label for="create-name" class="text-sm font-medium">Your Name</label>
+				<input
+					id="create-name"
+					type="text"
+					bind:value={participantName}
+					placeholder="Enter your name"
+					class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+					onkeydown={(e) => e.key === 'Enter' && handleCreateRoom()}
+				/>
+			</div>
+			{#if error}
+				<p class="text-sm text-destructive">{error}</p>
+			{/if}
+		</div>
+		<Dialog.Footer>
+			<Button variant="outline" onclick={() => (showCreateDialog = false)}>Cancel</Button>
+			<Button onclick={handleCreateRoom}>Create Room</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
+
+<Dialog.Root bind:open={showJoinDialog}>
+	<Dialog.Content>
+		<Dialog.Header>
+			<Dialog.Title>Join a Room</Dialog.Title>
+			<Dialog.Description>
+				Enter the room code shared by the administrator to join the session.
+			</Dialog.Description>
+		</Dialog.Header>
+		<div class="flex flex-col gap-4 py-4">
+			<div class="flex flex-col gap-2">
+				<label for="join-name" class="text-sm font-medium">Your Name</label>
+				<input
+					id="join-name"
+					type="text"
+					bind:value={participantName}
+					placeholder="Enter your name"
+					class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+				/>
+			</div>
+			<div class="flex flex-col gap-2">
+				<label for="room-code" class="text-sm font-medium">Room Code</label>
+				<input
+					id="room-code"
+					type="text"
+					bind:value={roomCode}
+					placeholder="e.g., ABC123"
+					maxlength={6}
+					class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono uppercase tracking-widest ring-offset-background placeholder:text-muted-foreground placeholder:font-sans placeholder:tracking-normal placeholder:normal-case focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+					onkeydown={(e) => e.key === 'Enter' && handleJoinRoom()}
+				/>
+			</div>
+			{#if error}
+				<p class="text-sm text-destructive">{error}</p>
+			{/if}
+		</div>
+		<Dialog.Footer>
+			<Button variant="outline" onclick={() => (showJoinDialog = false)}>Cancel</Button>
+			<Button onclick={handleJoinRoom}>Join Room</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
