@@ -3,6 +3,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import Crown from '@lucide/svelte/icons/crown';
 	import User from '@lucide/svelte/icons/user';
+	import Users from '@lucide/svelte/icons/users';
 
 	interface Props {
 		participants: Participant[];
@@ -23,43 +24,56 @@
 <Card.Root>
 	<Card.Header>
 		<Card.Title class="flex items-center gap-2 text-lg">
-			<User class="h-5 w-5" />
+			<Users class="h-5 w-5" />
 			Participants ({participants.length})
 		</Card.Title>
 	</Card.Header>
 	<Card.Content>
-		<ul class="flex flex-col gap-2">
-			{#each sortedParticipants as participant (participant.id)}
-				<li
-					class="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors {participant.id ===
-					localParticipantId
-						? 'border-primary/50 bg-primary/5'
-						: ''}"
-				>
-					<div
-						class="flex h-9 w-9 items-center justify-center rounded-full {participant.isAdmin
-							? 'bg-amber-500/10 text-amber-500'
-							: 'bg-muted text-muted-foreground'}"
+		{#if participants.length === 0}
+			<div class="flex flex-col items-center justify-center py-8 text-center">
+				<User class="mb-2 h-8 w-8 text-muted-foreground/50" />
+				<p class="text-sm text-muted-foreground">No participants yet</p>
+			</div>
+		{:else}
+			<ul class="flex flex-col gap-2">
+				{#each sortedParticipants as participant (participant.id)}
+					<li
+						class="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors {participant.id ===
+						localParticipantId
+							? 'border-primary/50 bg-primary/5'
+							: ''}"
 					>
-						{#if participant.isAdmin}
-							<Crown class="h-4 w-4" />
-						{:else}
-							<User class="h-4 w-4" />
-						{/if}
-					</div>
-					<div class="flex flex-1 flex-col">
-						<span class="font-medium">
-							{participant.name}
-							{#if participant.id === localParticipantId}
-								<span class="text-xs text-muted-foreground">(You)</span>
-							{/if}
-						</span>
-						<span class="text-xs text-muted-foreground">
-							{participant.isAdmin ? 'Administrator' : 'Participant'}
-						</span>
-					</div>
-				</li>
-			{/each}
-		</ul>
+						<div class="relative">
+							<div
+								class="flex h-9 w-9 items-center justify-center rounded-full {participant.isAdmin
+									? 'bg-amber-500/10 text-amber-500'
+									: 'bg-muted text-muted-foreground'}"
+							>
+								{#if participant.isAdmin}
+									<Crown class="h-4 w-4" />
+								{:else}
+									<User class="h-4 w-4" />
+								{/if}
+							</div>
+							<span
+								class="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-green-500"
+								title="Online"
+							></span>
+						</div>
+						<div class="flex flex-1 flex-col">
+							<span class="font-medium">
+								{participant.name}
+								{#if participant.id === localParticipantId}
+									<span class="text-xs text-muted-foreground">(You)</span>
+								{/if}
+							</span>
+							<span class="text-xs text-muted-foreground">
+								{participant.isAdmin ? 'Administrator' : 'Participant'}
+							</span>
+						</div>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</Card.Content>
 </Card.Root>
