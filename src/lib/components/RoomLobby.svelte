@@ -8,12 +8,14 @@
 	import Users from '@lucide/svelte/icons/users';
 	import Plus from '@lucide/svelte/icons/plus';
 	import LogIn from '@lucide/svelte/icons/log-in';
+	import Loader2 from '@lucide/svelte/icons/loader-2';
 
 	let showCreateDialog = $state(false);
 	let showJoinDialog = $state(false);
 	let participantName = $state(roomStore.getStoredName() || '');
 	let roomCode = $state('');
 	let error = $state('');
+	let isLoading = $state(false);
 
 	async function handleCreateRoom() {
 		if (!participantName.trim()) {
@@ -21,10 +23,19 @@
 			return;
 		}
 
-		const code = roomStore.createRoom(participantName.trim());
-		showCreateDialog = false;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		await goto(`${base}/room/${code}`);
+		error = '';
+		isLoading = true;
+
+		try {
+			const code = await roomStore.createRoom(participantName.trim());
+			showCreateDialog = false;
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			await goto(`${base}/room/${code}`);
+		} catch (err) {
+			error = err instanceof Error ? err.message : 'Failed to create room';
+		} finally {
+			isLoading = false;
+		}
 	}
 
 	async function handleJoinRoom() {
@@ -45,15 +56,25 @@
 			return;
 		}
 
-		roomStore.joinRoom(normalizedCode, participantName.trim());
-		showJoinDialog = false;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		await goto(`${base}/room/${normalizedCode}`);
+		error = '';
+		isLoading = true;
+
+		try {
+			await roomStore.joinRoom(normalizedCode, participantName.trim());
+			showJoinDialog = false;
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			await goto(`${base}/room/${normalizedCode}`);
+		} catch (err) {
+			error = err instanceof Error ? err.message : 'Failed to join room';
+		} finally {
+			isLoading = false;
+		}
 	}
 
 	function resetDialogState() {
 		error = '';
 		roomCode = '';
+		isLoading = false;
 	}
 </script>
 
@@ -126,8 +147,17 @@
 			{/if}
 		</div>
 		<Dialog.Footer>
-			<Button variant="outline" onclick={() => (showCreateDialog = false)}>Cancel</Button>
-			<Button onclick={handleCreateRoom}>Create Room</Button>
+			<Button variant="outline" onclick={() => (showCreateDialog = false)} disabled={isLoading}>
+				Cancel
+			</Button>
+			<Button onclick={handleCreateRoom} disabled={isLoading}>
+				{#if isLoading}
+					<Loader2 class="h-4 w-4 animate-spin" />
+					Connecting...
+				{:else}
+					Create Room
+				{/if}
+			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
@@ -168,8 +198,17 @@
 			{/if}
 		</div>
 		<Dialog.Footer>
-			<Button variant="outline" onclick={() => (showJoinDialog = false)}>Cancel</Button>
-			<Button onclick={handleJoinRoom}>Join Room</Button>
+			<Button variant="outline" onclick={() => (showJoinDialog = false)} disabled={isLoading}>
+				Cancel
+			</Button>
+			<Button onclick={handleJoinRoom} disabled={isLoading}>
+				{#if isLoading}
+					<Loader2 class="h-4 w-4 animate-spin" />
+					Connecting...
+				{:else}
+					Join Room
+				{/if}
+			</Button>
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>

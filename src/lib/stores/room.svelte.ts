@@ -1,10 +1,12 @@
 import { browser } from '$app/environment';
+import { peerService, type ConnectionStatus } from '$lib/services/peer.svelte';
 
 export interface Participant {
 	id: string;
 	name: string;
 	isAdmin: boolean;
 	joinedAt: number;
+	peerId?: string;
 }
 
 export interface RoomState {
@@ -13,8 +15,20 @@ export interface RoomState {
 	participants: Participant[];
 	localParticipant: Participant | null;
 	isConnected: boolean;
+	connectionStatus: ConnectionStatus;
 	error: string | null;
+	isReconnecting: boolean;
 }
+
+interface StoredSession {
+	code: string;
+	participantId: string;
+	participantName: string;
+	isAdmin: boolean;
+	joinedAt: number;
+}
+
+const SESSION_STORAGE_KEY = 'active_room_session';
 
 function generateRoomCode(): string {
 	const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -36,8 +50,72 @@ function createRoomStore() {
 		participants: [],
 		localParticipant: null,
 		isConnected: false,
-		error: null
+		connectionStatus: 'disconnected',
+		error: null,
+		isReconnecting: false
 	});
+
+	function saveSession(session: StoredSession): void {
+		if (browser) {
+			sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+		}
+	}
+
+	function getStoredSession(): StoredSession | null {
+		if (!browser) return null;
+		const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
+		if (!stored) return null;
+		try {
+			return JSON.parse(stored) as StoredSession;
+		} catch {
+			return null;
+		}
+	}
+
+	function clearStoredSession(): void {
+		if (browser) {
+			sessionStorage.removeItem(SESSION_STORAGE_KEY);
+		}
+	}
+
+	function setupPeerCallbacks() {
+		peerService.setCallbacks({
+			onParticipantJoin: (participant) => {
+				addParticipant(participant);
+				if (state.isAdmin) {
+					peerService.sendParticipantList(state.participants);
+				}
+			},
+			onParticipantLeave: (participantId) => {
+				const participant = state.participants.find(
+					(p) => p.peerId === participantId || p.id === participantId
+				);
+				if (participant) {
+					removeParticipant(participant.id);
+					if (state.isAdmin) {
+						peerService.sendParticipantLeave(participant.id);
+					}
+				}
+			},
+			onParticipantListReceived: (participants) => {
+				const localId = state.localParticipant?.id;
+				state.participants = participants;
+				if (localId && !participants.find((p) => p.id === localId) && state.localParticipant) {
+					state.participants = [...state.participants, state.localParticipant];
+				}
+			},
+			onConnectionStatusChange: (status) => {
+				state.connectionStatus = status;
+				if (status === 'connected') {
+					state.isConnected = true;
+				} else if (status === 'error' || status === 'disconnected') {
+					if (!state.isAdmin) {
+						state.isConnected = false;
+					}
+				}
+			}
+		});
+	}
 
 	function getStoredName(): string | null {
 		if (!browser) return null;
@@ -50,72 +128,187 @@ function createRoomStore() {
 		}
 	}
 
-	function createRoom(participantName: string): string {
+	async function createRoom(participantName: string): Promise<string> {
 		const code = generateRoomCode();
 		const participantId = generateParticipantId();
-
-		const localParticipant: Participant = {
-			id: participantId,
-			name: participantName,
-			isAdmin: true,
-			joinedAt: Date.now()
-		};
+		const joinedAt = Date.now();
 
 		setStoredName(participantName);
+		setupPeerCallbacks();
 
 		state = {
 			code,
 			isAdmin: true,
-			participants: [localParticipant],
-			localParticipant,
-			isConnected: true,
-			error: null
+			participants: [],
+			localParticipant: null,
+			isConnected: false,
+			connectionStatus: 'connecting',
+			error: null,
+			isReconnecting: false
 		};
 
-		if (browser) {
-			sessionStorage.setItem(
-				`room_${code}`,
-				JSON.stringify({
-					code,
-					adminId: participantId,
-					createdAt: Date.now()
-				})
-			);
-		}
+		try {
+			const peerId = await peerService.initializePeer(code, true);
 
-		return code;
+			const localParticipant: Participant = {
+				id: participantId,
+				name: participantName,
+				isAdmin: true,
+				joinedAt,
+				peerId
+			};
+
+			state.localParticipant = localParticipant;
+			state.participants = [localParticipant];
+			state.isConnected = true;
+			state.connectionStatus = 'connected';
+
+			saveSession({
+				code,
+				participantId,
+				participantName,
+				isAdmin: true,
+				joinedAt
+			});
+
+			return code;
+		} catch (err) {
+			state.error = err instanceof Error ? err.message : 'Failed to create room';
+			state.connectionStatus = 'error';
+			throw err;
+		}
 	}
 
-	function joinRoom(code: string, participantName: string): boolean {
+	async function joinRoom(code: string, participantName: string, existingParticipantId?: string): Promise<boolean> {
 		const normalizedCode = code.toUpperCase().trim();
-
-		const participantId = generateParticipantId();
-
-		const localParticipant: Participant = {
-			id: participantId,
-			name: participantName,
-			isAdmin: false,
-			joinedAt: Date.now()
-		};
+		const participantId = existingParticipantId || generateParticipantId();
+		const joinedAt = Date.now();
 
 		setStoredName(participantName);
+		setupPeerCallbacks();
 
 		state = {
 			code: normalizedCode,
 			isAdmin: false,
-			participants: [localParticipant],
-			localParticipant,
-			isConnected: true,
-			error: null
+			participants: [],
+			localParticipant: null,
+			isConnected: false,
+			connectionStatus: 'connecting',
+			error: null,
+			isReconnecting: !!existingParticipantId
 		};
 
+		try {
+			const peerId = await peerService.initializePeer(normalizedCode, false);
+
+			const localParticipant: Participant = {
+				id: participantId,
+				name: participantName,
+				isAdmin: false,
+				joinedAt,
+				peerId
+			};
+
+			state.localParticipant = localParticipant;
+			state.participants = [localParticipant];
+
+			const conn = await peerService.connectToHost(normalizedCode);
+
+			peerService.announceJoin(localParticipant, conn);
+
+			state.isConnected = true;
+			state.connectionStatus = 'connected';
+			state.isReconnecting = false;
+
+			saveSession({
+				code: normalizedCode,
+				participantId,
+				participantName,
+				isAdmin: false,
+				joinedAt
+			});
+
+			return true;
+		} catch (err) {
+			state.error = err instanceof Error ? err.message : 'Failed to join room';
+			state.connectionStatus = 'error';
+			state.isConnected = false;
+			state.isReconnecting = false;
+			peerService.destroy();
+			clearStoredSession();
+			throw err;
+		}
+	}
+
+	async function reconnectToRoom(roomCode: string): Promise<boolean> {
+		const session = getStoredSession();
+		
+		if (!session || session.code !== roomCode) {
+			return false;
+		}
+
+		setupPeerCallbacks();
+
+		state = {
+			code: session.code,
+			isAdmin: session.isAdmin,
+			participants: [],
+			localParticipant: null,
+			isConnected: false,
+			connectionStatus: 'connecting',
+			error: null,
+			isReconnecting: true
+		};
+
+		try {
+			const peerId = await peerService.initializePeer(session.code, session.isAdmin);
+
+			const localParticipant: Participant = {
+				id: session.participantId,
+				name: session.participantName,
+				isAdmin: session.isAdmin,
+				joinedAt: session.joinedAt,
+				peerId
+			};
+
+			state.localParticipant = localParticipant;
+			state.participants = [localParticipant];
+
+			if (!session.isAdmin) {
+				const conn = await peerService.connectToHost(session.code);
+				peerService.announceJoin(localParticipant, conn);
+			}
+
+			state.isConnected = true;
+			state.connectionStatus = 'connected';
+			state.isReconnecting = false;
+
+			return true;
+		} catch (err) {
+			state.error = err instanceof Error ? err.message : 'Failed to reconnect';
+			state.connectionStatus = 'error';
+			state.isConnected = false;
+			state.isReconnecting = false;
+			peerService.destroy();
+			clearStoredSession();
+			return false;
+		}
+	}
+
+	function hasStoredSession(roomCode?: string): boolean {
+		const session = getStoredSession();
+		if (!session) return false;
+		if (roomCode) return session.code === roomCode;
 		return true;
 	}
 
 	function leaveRoom(): void {
-		if (state.code && browser) {
-			sessionStorage.removeItem(`room_${state.code}`);
+		if (state.localParticipant) {
+			peerService.sendParticipantLeave(state.localParticipant.id);
 		}
+
+		peerService.destroy();
+		clearStoredSession();
 
 		state = {
 			code: null,
@@ -123,7 +316,9 @@ function createRoomStore() {
 			participants: [],
 			localParticipant: null,
 			isConnected: false,
-			error: null
+			connectionStatus: 'disconnected',
+			error: null,
+			isReconnecting: false
 		};
 	}
 
@@ -170,12 +365,21 @@ function createRoomStore() {
 		get isConnected() {
 			return state.isConnected;
 		},
+		get connectionStatus() {
+			return state.connectionStatus;
+		},
 		get error() {
 			return state.error;
 		},
+		get isReconnecting() {
+			return state.isReconnecting;
+		},
 		getStoredName,
+		getStoredSession,
+		hasStoredSession,
 		createRoom,
 		joinRoom,
+		reconnectToRoom,
 		leaveRoom,
 		addParticipant,
 		removeParticipant,
