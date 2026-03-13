@@ -1,13 +1,8 @@
 import { browser } from '$app/environment';
 import { peerService, type ConnectionStatus } from '$lib/services/peer.svelte';
+import type { Participant, PlayerRole } from '$lib/types/game';
 
-export interface Participant {
-	id: string;
-	name: string;
-	isAdmin: boolean;
-	joinedAt: number;
-	peerId?: string;
-}
+export type { Participant };
 
 export interface RoomState {
 	code: string | null;
@@ -78,6 +73,17 @@ function createRoomStore() {
 		}
 	}
 
+	let gameStartCallback: ((roleAssignments: PlayerRole[]) => void) | null = null;
+	let gameRoleAssignmentCallback: ((role: PlayerRole) => void) | null = null;
+
+	function setGameCallbacks(callbacks: {
+		onGameStart?: (roleAssignments: PlayerRole[]) => void;
+		onGameRoleAssignment?: (role: PlayerRole) => void;
+	}) {
+		if (callbacks.onGameStart) gameStartCallback = callbacks.onGameStart;
+		if (callbacks.onGameRoleAssignment) gameRoleAssignmentCallback = callbacks.onGameRoleAssignment;
+	}
+
 	function setupPeerCallbacks() {
 		peerService.setCallbacks({
 			onParticipantJoin: (participant) => {
@@ -113,6 +119,12 @@ function createRoomStore() {
 						state.isConnected = false;
 					}
 				}
+			},
+			onGameStart: (roleAssignments) => {
+				gameStartCallback?.(roleAssignments);
+			},
+			onGameRoleAssignment: (role) => {
+				gameRoleAssignmentCallback?.(role);
 			}
 		});
 	}
@@ -384,7 +396,8 @@ function createRoomStore() {
 		addParticipant,
 		removeParticipant,
 		setError,
-		updateParticipantName
+		updateParticipantName,
+		setGameCallbacks
 	};
 }
 

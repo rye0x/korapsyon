@@ -1,5 +1,5 @@
 import { browser } from '$app/environment';
-import type { Participant } from '$lib/stores/room.svelte';
+import type { Participant, PlayerRole } from '$lib/types/game';
 import Peer, { type DataConnection } from 'peerjs';
 
 export type MessageType =
@@ -8,7 +8,9 @@ export type MessageType =
 	| 'participant-list'
 	| 'sync-request'
 	| 'ping'
-	| 'pong';
+	| 'pong'
+	| 'game-start'
+	| 'game-role-assignment';
 
 export interface PeerMessage {
 	type: MessageType;
@@ -26,6 +28,14 @@ export interface ParticipantLeavePayload {
 
 export interface ParticipantListPayload {
 	participants: Participant[];
+}
+
+export interface GameStartPayload {
+	roleAssignments: PlayerRole[];
+}
+
+export interface GameRoleAssignmentPayload {
+	role: PlayerRole;
 }
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
@@ -50,6 +60,8 @@ function createPeerService() {
 	let onParticipantLeave: ((participantId: string) => void) | null = null;
 	let onParticipantListReceived: ((participants: Participant[]) => void) | null = null;
 	let onConnectionStatusChange: ((status: ConnectionStatus) => void) | null = null;
+	let onGameStart: ((roleAssignments: PlayerRole[]) => void) | null = null;
+	let onGameRoleAssignment: ((role: PlayerRole) => void) | null = null;
 
 	function generatePeerId(roomCode: string, isAdmin: boolean): string {
 		if (isAdmin) {
@@ -172,6 +184,16 @@ function createPeerService() {
 			case 'pong': {
 				break;
 			}
+			case 'game-start': {
+				const payload = message.payload as GameStartPayload;
+				onGameStart?.(payload.roleAssignments);
+				break;
+			}
+			case 'game-role-assignment': {
+				const payload = message.payload as GameRoleAssignmentPayload;
+				onGameRoleAssignment?.(payload.role);
+				break;
+			}
 		}
 	}
 
@@ -287,9 +309,35 @@ function createPeerService() {
 		state = {
 			status: 'disconnected',
 			peerId: null,
-			error: null,
+			error: null,	
 			connectedPeers: new Map()
 		};
+	}
+
+	function broadcastGameStart(roleAssignments: PlayerRole[], participants: Participant[]): void {
+		state.connectedPeers.forEach((conn, peerId) => {
+			const participant = participants.find((p) => p.peerId === peerId);
+			
+			if (participant) {
+				const playerRole = roleAssignments.find((r) => r.participantId === participant.id);
+				
+				if (playerRole) {
+					const roleMessage: PeerMessage = {
+						type: 'game-role-assignment',
+						payload: { role: playerRole } as GameRoleAssignmentPayload,
+						timestamp: Date.now()
+					};
+					sendMessageToConnection(conn, roleMessage);
+				}
+			}
+		});
+
+		const startMessage: PeerMessage = {
+			type: 'game-start',
+			payload: { roleAssignments } as GameStartPayload,
+			timestamp: Date.now()
+		};
+		broadcast(startMessage);
 	}
 
 	function setCallbacks(callbacks: {
@@ -297,6 +345,8 @@ function createPeerService() {
 		onParticipantLeave?: (participantId: string) => void;
 		onParticipantListReceived?: (participants: Participant[]) => void;
 		onConnectionStatusChange?: (status: ConnectionStatus) => void;
+		onGameStart?: (roleAssignments: PlayerRole[]) => void;
+		onGameRoleAssignment?: (role: PlayerRole) => void;
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
@@ -304,6 +354,8 @@ function createPeerService() {
 			onParticipantListReceived = callbacks.onParticipantListReceived;
 		if (callbacks.onConnectionStatusChange)
 			onConnectionStatusChange = callbacks.onConnectionStatusChange;
+		if (callbacks.onGameStart) onGameStart = callbacks.onGameStart;
+		if (callbacks.onGameRoleAssignment) onGameRoleAssignment = callbacks.onGameRoleAssignment;
 	}
 
 	return {
@@ -329,6 +381,7 @@ function createPeerService() {
 		sendParticipantList,
 		announceJoin,
 		broadcast,
+		broadcastGameStart,
 		destroy,
 		setCallbacks
 	};
