@@ -5,12 +5,16 @@
 	import { browser } from '$app/environment';
 	import { onMount } from 'svelte';
 	import { roomStore } from '$lib/stores/room.svelte';
+	import { gameStore } from '$lib/stores/game.svelte';
 	import { peerService } from '$lib/services/peer.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import ParticipantsList from '$lib/components/ParticipantsList.svelte';
 	import RoomCodeDisplay from '$lib/components/RoomCodeDisplay.svelte';
 	import ConnectionStatus from '$lib/components/ConnectionStatus.svelte';
+	import GameLobby from '$lib/components/GameLobby.svelte';
+	import RoleCard from '$lib/components/RoleCard.svelte';
+	import RoleRevealDialog from '$lib/components/RoleRevealDialog.svelte';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import { toast } from 'svelte-sonner';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
@@ -18,11 +22,22 @@
 	import Crown from '@lucide/svelte/icons/crown';
 	import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import Eye from '@lucide/svelte/icons/eye';
 
 	const code = $derived(page.params.code);
 	let isInitializing = $state(true);
+	let showRoleDialog = $state(false);
 
 	onMount(() => {
+		roomStore.setGameCallbacks({
+			onGameStart: (roleAssignments) => {
+				gameStore.receiveGameStart(roleAssignments);
+			},
+			onGameRoleAssignment: (role) => {
+				gameStore.receiveRoleAssignment(role);
+			}
+		});
+
 		if (!code) {
 			isInitializing = false;
 			return;
@@ -30,6 +45,7 @@
 
 		if (roomStore.isConnected && roomStore.code === code) {
 			isInitializing = false;
+			gameStore.restoreGameSession();
 			return;
 		}
 
@@ -38,10 +54,18 @@
 				isInitializing = false;
 				if (!success) {
 					toast.error('Failed to reconnect to room');
+				} else {
+					gameStore.restoreGameSession();
 				}
 			});
 		} else {
 			isInitializing = false;
+		}
+	});
+
+	$effect(() => {
+		if (gameStore.showRoleReveal) {
+			showRoleDialog = true;
 		}
 	});
 
@@ -65,13 +89,38 @@
 	});
 
 	function handleLeaveRoom() {
+		gameStore.endGame();
 		roomStore.leaveRoom();
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		void goto(`${base}/`);
 	}
+
+	function handleStartGame() {
+		const success = gameStore.startGame();
+		if (success) {
+			toast.success('Game started! Roles have been assigned.');
+		} else {
+			toast.error('Failed to start game. Check player count.');
+		}
+	}
+
+	function handleCloseRoleReveal() {
+		showRoleDialog = false;
+		gameStore.closeRoleReveal();
+	}
+
+	function handleViewRole() {
+		showRoleDialog = true;
+	}
 </script>
 
 <Toaster position="top-center" />
+
+<RoleRevealDialog
+	bind:open={showRoleDialog}
+	role={gameStore.localRole}
+	onClose={handleCloseRoleReveal}
+/>
 
 {#if isInitializing || roomStore.isReconnecting}
 	<div class="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
@@ -104,47 +153,130 @@
 						/>
 					</div>
 				</div>
-				<Button variant="outline" size="sm" class="gap-2" onclick={handleLeaveRoom}>
-					<LogOut class="h-4 w-4" />
-					Leave
-				</Button>
+				<div class="flex items-center gap-2">
+					{#if gameStore.phase !== 'lobby' && gameStore.localRole && !roomStore.isAdmin}
+						<Button variant="outline" size="sm" class="gap-2" onclick={handleViewRole}>
+							<Eye class="h-4 w-4" />
+							View Role
+						</Button>
+					{/if}
+					<Button variant="outline" size="sm" class="gap-2" onclick={handleLeaveRoom}>
+						<LogOut class="h-4 w-4" />
+						Leave
+					</Button>
+				</div>
 			</div>
 		</header>
 
 		<main class="container mx-auto px-4 py-6">
 			<div class="grid gap-6 lg:grid-cols-3">
 				<div class="lg:col-span-2">
-					<Card.Root class="h-full">
-						<Card.Header>
-							<Card.Title class="flex items-center gap-2">
-								<Gamepad2 class="h-5 w-5" />
-								Game Session
-							</Card.Title>
-							<Card.Description>
+					{#if gameStore.phase === 'lobby'}
+						<Card.Root class="h-full">
+							<Card.Header>
+								<Card.Title class="flex items-center gap-2">
+									<Gamepad2 class="h-5 w-5" />
+									Game Session
+								</Card.Title>
+								<Card.Description>
+									{#if roomStore.isAdmin}
+										You are the administrator (moderator) of this session. You will not receive a role.
+									{:else}
+										You have joined the session. Waiting for the administrator to start the game.
+									{/if}
+								</Card.Description>
+							</Card.Header>
+							<Card.Content>
+								<div class="flex min-h-[300px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/25 bg-muted/30 p-8 text-center">
+									<Gamepad2 class="mb-4 h-12 w-12 text-muted-foreground/50" />
+									<h3 class="mb-2 text-lg font-medium text-muted-foreground">
+										Waiting for Players
+									</h3>
+									<p class="max-w-sm text-sm text-muted-foreground/75">
+										The game will begin once the administrator starts it. Make sure all players have joined before starting.
+									</p>
+								</div>
+							</Card.Content>
+						</Card.Root>
+					{:else if gameStore.phase === 'role-reveal'}
+						<Card.Root class="h-full">
+							<Card.Header>
+								<Card.Title class="flex items-center gap-2">
+									<Gamepad2 class="h-5 w-5" />
+									Game in Progress - Role Reveal
+								</Card.Title>
+								<Card.Description>
+									{#if roomStore.isAdmin}
+										Players are viewing their assigned roles. You are the moderator.
+									{:else}
+										Review your role and prepare for the game to begin.
+									{/if}
+								</Card.Description>
+							</Card.Header>
+							<Card.Content>
 								{#if roomStore.isAdmin}
-									You are the administrator of this session. Share the room code with participants.
+									<div class="space-y-4">
+										<div class="rounded-lg border bg-muted/30 p-4 text-center">
+											<p class="text-sm text-muted-foreground">
+												As the moderator, you oversee the game but do not participate as a player.
+											</p>
+										</div>
+										<div class="space-y-2">
+											<h4 class="font-medium">Role Distribution</h4>
+											<div class="grid gap-2 sm:grid-cols-2">
+												{#each gameStore.playerRoles as playerRole}
+													<div class="flex items-center justify-between rounded-lg border p-3 text-sm">
+														<span class="font-medium">{playerRole.participantName}</span>
+														<span class="text-muted-foreground">{playerRole.role.name}</span>
+													</div>
+												{/each}
+											</div>
+										</div>
+									</div>
+								{:else if gameStore.localRole}
+									<div class="space-y-4">
+										<RoleCard role={gameStore.localRole} />
+									</div>
 								{:else}
-									You have joined the session. Waiting for the administrator to start.
+									<div class="flex min-h-[200px] items-center justify-center">
+										<Loader2 class="h-8 w-8 animate-spin text-muted-foreground" />
+									</div>
 								{/if}
-							</Card.Description>
-						</Card.Header>
-						<Card.Content>
-							<div class="flex min-h-[300px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/25 bg-muted/30 p-8 text-center">
-								<Gamepad2 class="mb-4 h-12 w-12 text-muted-foreground/50" />
-								<h3 class="mb-2 text-lg font-medium text-muted-foreground">
-									Game Monitoring Area
-								</h3>
-								<p class="max-w-sm text-sm text-muted-foreground/75">
-									This area will display game state, controls, and monitoring information once the game integration is configured.
-								</p>
-							</div>
-						</Card.Content>
-					</Card.Root>
+							</Card.Content>
+						</Card.Root>
+					{:else}
+						<Card.Root class="h-full">
+							<Card.Header>
+								<Card.Title class="flex items-center gap-2">
+									<Gamepad2 class="h-5 w-5" />
+									Game in Progress
+								</Card.Title>
+								<Card.Description>
+									Round {gameStore.round} - {gameStore.phase}
+								</Card.Description>
+							</Card.Header>
+							<Card.Content>
+								<div class="flex min-h-[300px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/25 bg-muted/30 p-8 text-center">
+									<Gamepad2 class="mb-4 h-12 w-12 text-muted-foreground/50" />
+									<h3 class="mb-2 text-lg font-medium text-muted-foreground">
+										Game Phase: {gameStore.phase}
+									</h3>
+									<p class="max-w-sm text-sm text-muted-foreground/75">
+										Game actions will be implemented in future updates.
+									</p>
+								</div>
+							</Card.Content>
+						</Card.Root>
+					{/if}
 				</div>
 
 				<div class="flex flex-col gap-6">
 					{#if roomStore.isAdmin && code}
 						<RoomCodeDisplay {code} />
+					{/if}
+
+					{#if gameStore.phase === 'lobby'}
+						<GameLobby onStartGame={handleStartGame} />
 					{/if}
 
 					<ParticipantsList
