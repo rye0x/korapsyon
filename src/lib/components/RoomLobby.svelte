@@ -5,7 +5,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import * as Dialog from '$lib/components/ui/dialog';
-	import Users from '@lucide/svelte/icons/users';
 	import Plus from '@lucide/svelte/icons/plus';
 	import LogIn from '@lucide/svelte/icons/log-in';
 
@@ -60,10 +59,7 @@
 <div class="flex min-h-screen items-center justify-center p-4">
 	<Card.Root class="w-full max-w-md">
 		<Card.Header class="text-center">
-			<div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-				<Users class="h-8 w-8 text-primary" />
-			</div>
-			<Card.Title class="text-2xl">Game Session</Card.Title>
+			<Card.Title class="text-2xl">Korupsyon Game </Card.Title>
 			<Card.Description>
 				Create a new room or join an existing session to monitor and coordinate gameplay.
 			</Card.Description>
