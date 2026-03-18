@@ -5,7 +5,7 @@ layout: home
 hero:
   name: "Korupsyon"
   text: "docs"
-  tagline: My great project tagline
+  tagline: Mtagline
   actions:
     - theme: brand
       text: Markdown Examples
@@ -22,4 +22,3 @@ features:
   - title: Feature C
     details: Lorem ipsum dolor sit amet, consectetur adipiscing elit
 ---
-
