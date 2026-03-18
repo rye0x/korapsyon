@@ -4,9 +4,9 @@ import { defineConfig } from 'vitepress';
 export default defineConfig({
 	title: 'Korupsyon',
 	description: 'docs',
-	// build into SvelteKit static folder so /docs/* is served by the app deployment
+	// build into SvelteKit root static folder so /docs/* is served by the app deployment
 	srcDir: '.',
-	outDir: '../static/docs',
+	outDir: '../../static/docs',
 	base: '/docs/',
 	themeConfig: {
 		// https://vitepress.dev/reference/default-theme-config
