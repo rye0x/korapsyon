@@ -21,3 +21,17 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# root .gitignore
+
+node_modules
+.env
+*.log
+
+# app build
+app/build
+
+# docs (vitepress)
+docs/.vitepress/dist
+docs/.vitepress/cache
+docs/node_modules
