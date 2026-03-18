@@ -6,7 +6,9 @@ export default defineConfig({
 	description: 'docs',
 	// build into SvelteKit root static folder so /docs/* is served by the app deployment
 	srcDir: '.',
-	outDir: '../../static/docs',
+	// NOTE: this path is relative to the VitePress root (docs/)
+	// docs/../static/docs => <repo-root>/static/docs
+	outDir: '../static/docs',
 	base: '/docs/',
 	themeConfig: {
 		// https://vitepress.dev/reference/default-theme-config
