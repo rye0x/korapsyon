@@ -40,14 +40,30 @@ Everyone, silently read your role card.
 
 **4. Set the Kaban ng Bayan** on the board (starting number is display only — it is not a win/loss threshold).
 
-**5. Corrupt recognition.**
+**5. Role recognition.**
+
+After everyone reads their card, the moderator calls each role one by one to confirm.
 
 ```text
+Everyone close your eyes.
+
+Good Politicians, open your eyes.
+Good Politicians, close your eyes.
+
 Corrupt Politicians, open your eyes and identify each other.
 Corrupt Politicians, close your eyes.
-```
 
-*(Stealing happens during the Year 1 Hidden Phase, not here.)*
+Lawyer, open your eyes.
+Lawyer, close your eyes.
+
+Ombudsperson, open your eyes.
+Ombudsperson, close your eyes.
+
+COA, open your eyes.
+COA, close your eyes.
+
+Everyone, open your eyes.
+```
 
 ---
 
