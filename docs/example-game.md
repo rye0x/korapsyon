@@ -15,9 +15,9 @@ A full walkthrough for 13 players demonstrating all mechanics.
 | G | COA |
 | H–M | Citizens |
 
-**Trackers:** Kaban ng Bayan = 30, Approved Public Spending = 0, Corruption Fund = 0. Targets: Good = 24, Bad = 20.
+**Trackers:** Approved Public Spending = 0, Corruption Fund = 0. Targets: Good = 24, Bad = 20. Kaban ng Bayan is publicly visible but has no meaningful starting value — it grows from tax each Year and cannot collapse.
 
-**Corrupt Recognition:** C and D open eyes. They choose to steal. Corruption Fund = **4**. Treasury = 26.
+**Corrupt Recognition:** C and D open eyes. They choose to steal. Corruption Fund = **4**. Kaban ng Bayan decreases by 4 (noted privately by moderator).
 
 ---
 
@@ -95,7 +95,7 @@ Win check: Spending 7/24. Corruption Fund 12/20. No win. F's cover is now blown.
 
 **Public Phase**
 
-Tax: 11 active × 1 = +11.
+Tax: 11 active players × 1 = +11 to Kaban ng Bayan.
 
 Announce: *"Decreased by 5 last Year."* (3 suppressed steal + 2 project.)
 
@@ -115,7 +115,7 @@ Win check: Spending 13/24. Corruption Fund 14/20. C and D both on first strike. 
 
 C still suspended. D still suspended. D steals alone on return — not yet.
 
-Tax: 10 active × 1 = +10.
+Tax: 10 active players × 1 = +10 to Kaban ng Bayan.
 
 Governance: A picks Large Project (cost 5, kickback 3, committee 5). Clean committee. Spending = 18.
 

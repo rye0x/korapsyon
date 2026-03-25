@@ -1,6 +1,6 @@
 # Overview
 
-**Updated on March 25,2026 8:40 PM PST**
+**Updated on March 25,2026 9:30 PM PST**
 
 **Corruption** is a social deduction game for 9–16 players set in a fictional government. Players hold hidden roles — good politicians trying to build public infrastructure, or corrupt politicians quietly looting the state treasury while appearing legitimate.
 

@@ -40,7 +40,7 @@ YEAR LOOP (repeat until win condition)
 ## Setup
 
 1. Moderator prepares role cards, project cards, vote slips, COA notepad, strike tracker, and all trackers (including Corruption Fund = 0).
-2. Set privately: starting Kaban ng Bayan, Approved Public Spending = 0, Corruption Fund = 0.
+2. Set privately: Approved Public Spending = 0, Corruption Fund = 0. The Kaban ng Bayan has no fixed starting value — it is unlimited and visible throughout the game.
 3. Distribute roles. Players silently read their card.
 4. **Corrupt Recognition:** Corrupt Politicians open eyes, identify each other. They may choose to steal for the first Midnight Transaction or skip. If stealing, record 4 in the Corruption Fund and deduct from treasury privately.
 5. Corrupt Politicians close eyes. Everyone opens eyes. Game begins.
