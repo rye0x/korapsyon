@@ -22,12 +22,12 @@ export default defineConfig({
 				items: [
 					{ text: 'Overview', link: '/' },
 					{ text: 'Roles', link: '/guide/roles' },
-					{ text: 'Win Conditions', link: '/guide/win-conditions' },
 					{ text: 'Treasury (Kaban ng Bayan)', link: '/mechanics/treasury' },
 					{ text: 'Projects', link: '/mechanics/projects' },
 					{ text: 'Kickbacks', link: '/mechanics/kickbacks' },
 					{ text: 'Jail System', link: '/mechanics/jail' },
 					{ text: 'Presidential Term', link: '/mechanics/presidency' },
+					{ text: 'Win Conditions', link: '/guide/win-conditions' },
 				]
 			},
 			{
@@ -35,14 +35,9 @@ export default defineConfig({
 				items: [
 					{ text: 'Game Flow', link: '/guide/game-flow' },
 					{ text: 'Moderator Reference', link: '/guide/moderator-reference' },
-				]
-			},
-			{
-				text: 'Example Game',
-				items: [
 					{ text: 'Example Game', link: '/example-game' },
 				]
-			}
+			},
 		],
 
 		socialLinks: [{ icon: 'github', link: 'https://github.com/rye0x/corruption-197' }]
