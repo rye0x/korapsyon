@@ -12,20 +12,19 @@ export default defineConfig({
 	base: '/docs/',
 	themeConfig: {
 		// https://vitepress.dev/reference/default-theme-config
-		nav: [
-			{ text: 'Examples', link: '/markdown-examples' }
-		],
+		// nav: [
+		// 	{ text: 'Examples', link: '/markdown-examples' }
+		// ],
 
 		sidebar: [
 			{
-				text: 'Exasdasdamples',
+				text: 'Getting Started',
 				items: [
-					{ text: 'Markdown Examples', link: '/markdown-examples' },
-					{ text: 'Runtime API Examples', link: '/api-examples' }
+					{ text: 'Introduction', link: '/' },
 				]
 			}
 		],
 
-		socialLinks: [{ icon: 'github', link: 'https://github.com/vuejs/vitepress' }]
+		socialLinks: [{ icon: 'github', link: 'https://github.com/rye0x/corruption-197' }]
 	}
 });
