@@ -19,7 +19,7 @@ Every player holds a hidden role card dealt at setup. Roles are never publicly r
 
 **Team:** Good
 
-May be elected President. May serve on project committees. Votes in jail votes (2 votes if President). No night action — their value is being a trustworthy, kickback-free committee member.
+May be elected President. May serve on project committees. Votes in jail votes (2 votes if President). No night action — their value is being a trustworthy, kickback-free committee member. Good Politician goal is to get involved in the projects to reach the Public Works Threshold.
 
 ::: info Strategic note
 Good Politicians are the Corrupt's primary framing target. A Good Politician on their first strike is one vote away from permanent elimination — the Lawyer should prioritize covering them.
@@ -30,6 +30,8 @@ Good Politicians are the Corrupt's primary framing target. A Good Politician on 
 ## Corrupt Politician
 
 **Team:** Bad
+
+May be elected President. May serve on project committees same with Good Politician.
 
 ### Mutual Recognition
 At setup, before Year 1, all Corrupt Politicians open their eyes to identify each other. This is their only guaranteed coordination window.
