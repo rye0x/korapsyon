@@ -1,37 +1,49 @@
 # Kickbacks
 
-A kickback is generated when a Corrupt Politician is on a successful project committee. It is the primary incentive for Corrupt Politicians to want committee seats — and the primary signal the COA uses to infer corruption.
+A kickback is earned when a Corrupt Politician is on a successful project committee. It is automatically added to the **Corruption Fund** — Bad's win tracker.
 
 ## How Kickbacks Work
 
 1. Project succeeds with a Corrupt Politician on the committee.
-2. Moderator privately records the kickback amount.
-3. COA audit for **next Year** flags: `Kickback: Yes`.
-4. Kickback value counts toward the Bad team's Kaban ng Bayan target.
+2. Moderator reads the kickback amount printed on the project card.
+3. Kickback amount is added to the Corruption Fund tracker privately.
+4. COA audit for **next Year** flags: `Kickback: Yes`.
 
-The kickback amount is **never directly announced publicly** — only whether one occurred (via the COA audit, one Year later).
+The kickback amount is never announced publicly — only whether one occurred (via the COA audit, one Year later).
 
-## Kickback Sizing
+## Kickback Amounts
 
-Kickbacks are variable and always larger than the Good side's per-head share of the project value.
+Kickbacks are printed directly on each project card. Amounts fall within these ranges by project size:
 
-| Project type | Kickback per Corrupt on committee |
+| Project type | Kickback printed on card |
 |---|---|
-| Small | 1 – 2 |
-| Large | 3 – 5 |
+| Small project | 1 – 2 |
+| Large project | 3 – 5 |
 
-This asymmetry means Corrupt Politicians benefit more from a successful large project than Good Politicians do — which is the intended incentive to seek committee seats aggressively.
+The exact value is fixed per card — neither the Corrupt nor the Good players choose it. The moderator reads the card's kickback privately and records it.
 
-::: tip Why variable?
-A fixed kickback is predictable and removes decision-making. A range means the Corrupt don't know exactly how much they earned each Year, and the COA can't calculate the exact amount from the audit alone.
+## The Corruption Fund
+
+The Corruption Fund is the combined total of:
+- All Midnight Transaction theft amounts across all Years
+- All kickbacks from successful project committees
+
+**Bad wins when the Corruption Fund reaches the threshold** (e.g., 20 for 13 players).
+
+::: info Pace reference (13 players)
+Assuming Bad steals roughly 5 out of 7 years and gets kickbacks on ~3 projects:
+- Theft contribution: ~5 years × 4 (avg) × 0.7 steal rate ≈ 14
+- Kickback contribution: ~3 kickbacks × avg 4 (large) ≈ 12
+- Total ≈ 26 over 7 years — enough to hit threshold 20 around Year 5–6
+
+Good reaches spending target (24) in roughly the same window at ~3.8 value/year. The race is genuinely equal.
 :::
 
-## Stealth Option (Proposed)
+## The Kickback Decision
 
-As an optional rule, Corrupt Politicians may choose **not** to trigger a kickback when on a committee. This makes them harder to detect via the COA audit but sacrifices the resource gain.
+When a Corrupt Politician is assigned to a committee they face a real tradeoff each vote:
 
-This creates a genuine tradeoff:
-- Trigger kickback → earn more toward Bad's win condition, but leave a signal in next Year's audit.
-- Skip kickback → stay hidden, but progress slower.
+- **Vote Support** → project passes, kickback earned and added to Corruption Fund, `Kickback: Yes` appears in next Year's COA audit
+- **Vote Oppose** → project fails, no kickback, no audit signal — but a pattern of failures on committees with suspected Corrupt builds over time
 
-See Open Issues for full design discussion.
+Both choices advance or protect different interests.

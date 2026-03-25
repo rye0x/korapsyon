@@ -6,30 +6,49 @@ Win conditions are checked at the end of each Year's Public Phase, after the jai
 
 Check in this order:
 
-1. **Dual Incarceration** — Both Corrupt Politicians are jailed at the same time.
+1. **Dual Elimination** — Both Corrupt Politicians have been permanently eliminated (jailed twice).
 2. **Public Works Threshold** — Approved Public Spending reaches or exceeds the target (e.g., 24 for 13 players).
-3. **Treasury Preservation** — Kaban ng Bayan reaches or exceeds the treasury target (e.g., 20 for 13 players).
 
 ## Bad Wins
 
 Check in this order:
 
-1. **Good Purge** — Both Good Politicians are jailed at the same time.
-2. **Treasury Collapse** — Kaban ng Bayan reaches 0.
-3. **Resilience** *(optional)* — Both Corrupt Politicians have each previously been jailed and released, and are simultaneously free again at the same time.
+1. **Good Purge** — Both Good Politicians have been permanently eliminated (jailed twice).
+2. **Corruption Fund Threshold** — The Bad team's Corruption Fund (theft + kickbacks combined) reaches or exceeds the target (e.g., 20 for 13 players).
 
 ::: tip Why check order matters
-Good conditions are checked first. If somehow both a Good condition and a Bad condition are met in the same Year (edge case), Good wins.
+Good conditions are checked first. If both a Good and Bad condition trigger in the same Year, Good wins.
 :::
 
-## The Two Clocks
+## The Jail Strike System
 
-Both sides are racing against their own clock:
+Every player has a **strike counter** tracked by the moderator:
 
-| Good's clock | Bad's clock |
+| Jails | Status |
 |---|---|
-| Must accumulate enough Approved Public Spending | Must drain the Kaban ng Bayan before Good reaches spending target |
-| Must keep both Good Politicians out of jail | Must keep both Corrupt Politicians out of jail |
-| Must correctly jail both Corrupt Politicians | Must jail both Good Politicians before being caught |
+| 0 | Active |
+| 1 | First strike — served 3-year suspension, now back |
+| 2 | **Permanently eliminated** — removed from game |
 
-The treasury target gives Good a second path to win that doesn't rely on correctly identifying the Corrupt — which matters in games where the Corrupt stay well-hidden.
+A player on their first strike who gets jailed again is eliminated immediately at the point of jailing — they do not serve another suspension.
+
+::: warning Strategic weight
+First strikes are public knowledge — everyone knows who has one. A player on a first strike becomes a high-value target for Bad (frame a Good Politician) and a protected asset for Good (cover them with the Lawyer).
+:::
+
+## The Two Races
+
+| Good's race | Bad's race |
+|---|---|
+| Accumulate Approved Public Spending to target | Accumulate theft + kickbacks (Corruption Fund) to target |
+| Permanently eliminate both Corrupt Politicians | Permanently eliminate both Good Politicians |
+
+Both races run simultaneously. The Witness mechanic (Ombudsperson) and the Suppress Audit mechanic (Corrupt) are the key tools each side uses to accelerate or block the other.
+
+## Corruption Fund Tracker
+
+The moderator tracks Bad's Corruption Fund privately. It is the running total of:
+- All Midnight Transaction thefts (when Corrupt choose to steal)
+- All kickbacks earned from successful project committees
+
+This total is never announced publicly. Bad wins when it reaches the target.

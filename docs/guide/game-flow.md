@@ -5,7 +5,7 @@
 ```
 SETUP
  ├─ Distribute roles
- └─ Corrupt Recognition + first Midnight Transaction
+ └─ Corrupt Recognition + optional first Midnight Transaction
 
 YEAR LOOP (repeat until win condition)
  │
@@ -13,11 +13,11 @@ YEAR LOOP (repeat until win condition)
  │   ├─ 1. Lawyer — choose protection target
  │   ├─ 2. Ombudsperson — investigate one player
  │   ├─ 3. COA — receive prior year audit (Year 2+)
- │   └─ 4. Corrupt Politicians — steal + optional Suppress Audit (Year 2+)
+ │   └─ 4. Corrupt Politicians — steal (optional) + optional Suppress Audit
  │
  ├─ PUBLIC PHASE
  │   ├─ 1. Announce previous Year treasury decrease
- │   ├─ 2. Release jailed players (if term ended)
+ │   ├─ 2. Release suspended players (if term ended)
  │   ├─ 3. Elect President (if needed)
  │   ├─ 4. Collect taxes (all active non-jailed players)
  │   ├─ 5. GOVERNANCE
@@ -25,7 +25,7 @@ YEAR LOOP (repeat until win condition)
  │   │       ├─ President selects committee (1–7, odd only)
  │   │       ├─ Committee casts secret votes
  │   │       └─ Resolve project
- │   ├─ 6. Discussion (open floor)
+ │   ├─ 6. Discussion + optional Witness
  │   ├─ 7. Jail Vote
  │   └─ 8. Win Check
  │
@@ -39,10 +39,10 @@ YEAR LOOP (repeat until win condition)
 
 ## Setup
 
-1. Moderator prepares role cards, project cards, vote slips, COA notepad, and all trackers (including Bad's private Kickback Threshold tracker).
-2. Set privately: starting Kaban ng Bayan, Approved Public Spending = 0, Kickback Threshold tracker = 0.
+1. Moderator prepares role cards, project cards, vote slips, COA notepad, strike tracker, and all trackers (including Corruption Fund = 0).
+2. Set privately: starting Kaban ng Bayan, Approved Public Spending = 0, Corruption Fund = 0.
 3. Distribute roles. Players silently read their card.
-4. **Corrupt Recognition:** Corrupt Politicians open eyes, identify each other, and choose how much to steal for the first Midnight Transaction. Moderator records, deducts from treasury, and adds to Kickback Threshold tracker privately.
+4. **Corrupt Recognition:** Corrupt Politicians open eyes, identify each other. They may choose to steal for the first Midnight Transaction or skip. If stealing, record 4 in the Corruption Fund and deduct from treasury privately.
 5. Corrupt Politicians close eyes. Everyone opens eyes. Game begins.
 
 ---
@@ -57,7 +57,7 @@ Run with all players' eyes closed.
 **Ombudsperson**
 > *"Ombudsperson, open your eyes. Choose one active player to investigate. Ombudsperson, close your eyes."*
 
-Moderator signals alignment privately: thumbs up = Good-aligned, thumbs down = Bad-aligned.
+Signal alignment privately: thumbs up = Good-aligned, thumbs down = Bad-aligned.
 
 **COA**
 
@@ -69,20 +69,19 @@ Moderator signals alignment privately: thumbs up = Good-aligned, thumbs down = B
 
 **Corrupt Politicians**
 
-*Year 1:* Skip — already stole at setup.
+*Year 1:* Skip — handled at setup.
 
 *Year 2+:*
-> *"Free Corrupt Politicians, open your eyes. Choose how much to steal."*
+> *"Free Corrupt Politicians, open your eyes. Will you steal this Year? Signal yes or no silently."*
 
-Then silently ask if they want to suppress the audit this Year:
+If yes:
+> *"Suppress Audit this Year? Costs 1 from your steal. Signal yes or no silently."*
 
-> *"Suppress Audit this Year? Signal silently — costs 1 from your steal."*
-
-If yes: reduce steal total by 1. Give COA the falsified report (`Spending: 0 · Kickback: No`) instead of the real one. Record suppression and adjusted theft privately.
+- Steal only: record full amount (4 or 2). Add to Corruption Fund. Deduct from treasury.
+- Steal + Suppress: record reduced amount (3 or 1). Add to Corruption Fund. Give COA falsified report next phase.
+- Skip steal: nothing recorded. No Suppress option.
 
 > *"Corrupt Politicians, close your eyes."*
-
-Record theft total. Deduct from Kaban ng Bayan. Add theft to Kickback Threshold tracker.
 
 **End:**
 > *"Everyone, open your eyes."*
@@ -97,13 +96,17 @@ Record theft total. Deduct from Kaban ng Bayan. Add theft to Kickback Threshold 
 
 *Year 2+:* `"The Kaban ng Bayan decreased by [X] last Year."`
 
-X = last Year's theft + last Year's project cost.
+X = last Year's theft (if any) + last Year's project cost (if succeeded).
 
-### 2. Release Jailed Players
+### 2. Release Suspended Players
 
-Check jail tracker. Jailed in Year Y → returns at start of Year Y+4.
+Check suspension tracker. Players jailed in Year Y return at start of Year Y+4.
 
-> *"[Name] has served their sentence and is now released."*
+> *"[Name] has served their suspension and is now released."*
+
+::: warning First strike reminder
+Announce publicly that a returning player is on their **first strike** if this was their first jail. The whole table should know.
+:::
 
 ### 3. Elect President
 
@@ -123,27 +126,39 @@ Add collected amount to Kaban ng Bayan.
 
 ### 5. Governance
 
-1. Give President a private card: treasury status, project name, cost, value, required committee size.
-2. President announces committee (1–7 members, odd numbers only, active non-jailed players).
-3. Distribute secret vote slips to committee only.
-4. Collect slips. Count Support vs. Oppose.
+1. Give President a private project card: name, cost (= value added to Approved Spending), kickback amount, required committee size.
+2. President chooses between two project cards (small or large).
+3. President announces committee (1–7 members, odd only, active non-eliminated players).
+4. Distribute secret vote slips to committee members only.
+5. Collect slips. Count Support vs. Oppose.
 
 **Project succeeds (majority Support):**
 - Deduct project cost from Kaban ng Bayan privately.
-- Add project value to Approved Public Spending.
-- If any Corrupt on committee: record kickback amount, add to Kickback Threshold tracker, flag COA report `Kickback: Yes`.
-- Announce: *"The project succeeds. Approved Public Spending increases by [Y]."*
+- Add project cost to Approved Public Spending.
+- If any Corrupt on committee: add kickback printed on card to Corruption Fund. Flag COA report `Kickback: Yes`.
+- Announce: *"The project succeeds. Approved Public Spending increases by [cost]."*
 
 **Project fails (no majority):**
-- Nothing changes.
-- COA report: `Official spending: 0, Kickback: No`.
+- Nothing changes. Store COA report: `Spending: 0, Kickback: No`.
 - Announce: *"The project has failed."*
 
-### 6. Discussion
+### 6. Discussion + Witness
 
 > *"You may now discuss publicly."*
 
-Open floor. No enforced time limit (moderator may impose one).
+Open floor. During Discussion, the Ombudsperson may invoke **Witness**:
+
+> *"I am the Ombudsperson. I investigated [Name] this Year. They are [Good/Bad]-aligned."*
+
+This immediately triggers a **Witness Runoff Vote** — separate from the normal jail vote:
+
+- All active non-jailed players vote only on whether to jail [Name].
+- President's vote counts as 2. President cannot be jailed while in office.
+- Lawyer protection applies.
+- Majority jails [Name] (apply strike rules).
+- The normal jail vote still proceeds after.
+
+The Ombudsperson may only use Witness **once per game**.
 
 ### 7. Jail Vote
 
@@ -152,7 +167,9 @@ Open floor. No enforced time limit (moderator may impose one).
 - **No majority:** `"No player received a majority. No one is jailed this Year."`
 - **Majority reached:** Check Lawyer protection.
   - Protected: `"The attempted jailing of [Name] has failed due to legal protection."`
-  - Not protected: `"[Name] has been jailed."` Update jail tracker.
+  - Not protected: Apply strike rule.
+    - **First jail:** `"[Name] has been jailed. They will return in 3 Years. This is their first strike."`
+    - **Second jail:** `"[Name] has been permanently eliminated."`
 - **Tiebreaker:** Runoff between tied players only.
 
 ### 8. Win Check
@@ -163,8 +180,8 @@ Check Good conditions first, then Bad. See [Win Conditions](/guide/win-condition
 
 ## End Year
 
-1. Store current Year treasury decrease (theft + project cost).
-2. Store current Year COA report (official spending + kickback yes/no).
+1. Store current Year treasury decrease (theft if any + project cost if succeeded).
+2. Store current Year COA report.
 3. Reset current Year decrease tracker to 0.
 4. Advance Year counter.
 

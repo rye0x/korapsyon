@@ -7,7 +7,7 @@ Every player holds a hidden role card dealt at setup. Roles are never publicly r
 | Role | Team | Count (13p) | Night Action |
 |---|---|---|---|
 | Good Politician | Good | 2 | None |
-| Corrupt Politician | Bad | 2 | Steal from treasury |
+| Corrupt Politician | Bad | 2 | Steal from treasury (optional) |
 | Lawyer | Good | 1 | Protect one player |
 | Ombudsperson | Good | 1 | Investigate one player |
 | COA | Good | 1 | Receive audit report |
@@ -22,7 +22,7 @@ Every player holds a hidden role card dealt at setup. Roles are never publicly r
 May be elected President. May serve on project committees. Votes in jail votes (2 votes if President). No night action — their value is being a trustworthy, kickback-free committee member.
 
 ::: info Strategic note
-Good Politicians are the Corrupt's primary framing target. Being accused falsely is a real risk — the Corrupt will work to manufacture suspicion against them from Year 1.
+Good Politicians are the Corrupt's primary framing target. A Good Politician on their first strike is one vote away from permanent elimination — the Lawyer should prioritize covering them.
 :::
 
 ---
@@ -34,20 +34,25 @@ Good Politicians are the Corrupt's primary framing target. Being accused falsely
 ### Mutual Recognition
 At setup, before Year 1, all Corrupt Politicians open their eyes to identify each other. This is their only guaranteed coordination window.
 
-### Midnight Transaction *(Hidden Phase, every Year)*
-Free (non-jailed) Corrupt Politicians collectively choose how much to steal from the Kaban ng Bayan. The stolen amount is added to their private **Kickback Threshold tracker**.
+### Midnight Transaction *(Hidden Phase, optional — every Year)*
+During the Hidden Phase, free (non-jailed) Corrupt Politicians collectively decide whether to steal from the Kaban ng Bayan. Stealing is **not mandatory** — they may skip any Year to avoid suspicion.
 
-| Free Corrupt Politicians | Steal Range |
+| Free Corrupt Politicians | Steal Amount (if they choose to steal) |
 |---|---|
-| 2 | 3 – 5 |
-| 1 | 1 – 3 |
+| 2 | 4 |
+| 1 | 2 |
 
-The natural deterrent against always stealing max is the **public treasury decrease announcement** — a consistently large decrease on a year with a small or failed project signals heavy theft.
+Stolen amount is added to the **Corruption Fund tracker** and deducted from the Kaban ng Bayan privately. The public treasury decrease announcement the following Year will reflect it bundled with project costs.
 
-### Project Kickback *(Public Phase — Governance)*
-When a Corrupt Politician is on a successful project committee, they earn a **kickback** added to their Kickback Threshold tracker. Kickback is variable and always larger than a Good Politician's per-head share.
+### Project Kickback *(Governance Phase — automatic)*
+When a Corrupt Politician is on a successful project committee, the kickback printed on the project card is automatically added to the **Corruption Fund tracker**. Kickback amounts:
 
-### Suppress Audit *(Hidden Phase — costs 1 steal)*
+| Project type | Kickback on card |
+|---|---|
+| Small project | 1 – 2 |
+| Large project | 3 – 5 |
+
+### Suppress Audit *(Hidden Phase — costs 1 from steal)*
 During their Hidden Phase turn, Corrupt Politicians may choose to suppress the COA's audit for that Year. When suppressed, the COA receives a falsified report:
 
 ```
@@ -55,14 +60,14 @@ Official spending: 0
 Kickback: No
 ```
 
-**Cost:** The Corrupt Politicians must sacrifice **1 point from their steal amount** to fund the suppression. If only 1 Corrupt is free (steal range 1–3), suppressing reduces their effective steal by 1.
+**Cost:** Suppress Audit reduces the steal amount by 1 for that Year (2 free → steal 3 instead of 4; 1 free → steal 1 instead of 2). Suppression cannot be used in a Year they chose not to steal.
 
-- Suppression is not announced. The COA cannot distinguish a real audit from a falsified one.
-- May be used **any Year** — not once-per-game. The cost is the balancing factor.
-- Moderator records suppression privately and adjusts the theft total accordingly.
+- Not announced. COA cannot distinguish a real audit from a falsified one.
+- May be used any Year the Corrupt choose to steal.
+- Moderator records suppression privately.
 
-::: warning Jailed state
-A jailed Corrupt Politician loses their night stealing action. If **both** are jailed simultaneously, Good wins immediately.
+::: warning Strike system
+A Corrupt Politician jailed for the first time serves a 3-year suspension. Jailed a second time, they are **permanently eliminated**. If both Corrupt Politicians are permanently eliminated, Good wins immediately.
 :::
 
 ---
@@ -72,17 +77,17 @@ A jailed Corrupt Politician loses their night stealing action. If **both** are j
 **Team:** Good
 
 ### Legal Protection *(Hidden Phase)*
-Each Year, choose one active player to protect. If that player receives a majority jail vote this Year, the jailing is **blocked**.
+Each Year, choose one active player to protect. If that player receives a majority jail vote this Year, the jailing is **blocked** — no strike is recorded.
 
 - Protection is secret until triggered.
 - Lawyer may protect themselves.
-- Protection does **not** carry over to the next Year.
+- Protection does not carry over to the next Year.
 
 **Announcement when triggered:**
 > *"The attempted jailing of [Name] has failed due to legal protection."*
 
-::: tip
-Protecting the Ombudsperson or COA is high-value in early Years. Protecting a suspected-but-unconfirmed Good Politician later is often better when the Corrupt have narrowed their framing.
+::: tip Priority targets
+Protect Good Politicians on their first strike — a second jail means permanent elimination. Protecting the Ombudsperson before they use Witness is also high value.
 :::
 
 ---
@@ -92,18 +97,22 @@ Protecting the Ombudsperson or COA is high-value in early Years. Protecting a su
 **Team:** Good
 
 ### Investigation *(Hidden Phase)*
-Each Year, choose one active player to investigate. The moderator privately reveals the player's **alignment** only: **Good-aligned** or **Bad-aligned** — not their specific role.
+Each Year, choose one active player to investigate. The moderator privately reveals their **alignment**: Good-aligned or Bad-aligned.
 
 - Result is for the Ombudsperson only.
 - Result expires at the end of the Year.
-- Ombudsperson decides whether and when to share findings during Discussion.
+- Ombudsperson decides whether and when to share during Discussion.
 
-::: warning Alignment, not role
-The Ombudsperson learns whether a player is on the Good or Bad team — not whether they are specifically a Corrupt Politician, Lawyer, COA, etc. A Citizen and a Good Politician both return "Good-aligned." This reduces how much a single investigation can confirm.
-:::
+### Witness *(Public Phase — once per game)*
+The Ombudsperson may publicly reveal their current Year's investigation result during the Discussion phase. This immediately triggers a **runoff vote** — the table votes only on whether to jail that specific player, separate from the normal jail vote.
 
-::: warning Identity risk
-If the Ombudsperson reveals results every Year, the Corrupt can identify them by process of elimination and target them for jailing. Timing the reveal is a key skill.
+- Witness can only be used once per game.
+- Using Witness publicly identifies the Ombudsperson — they become a high-value target for Bad going forward.
+- The normal jail vote still happens after the Witness runoff.
+- Lawyer protection applies to the Witness runoff vote as normal.
+
+::: warning Burn your cover wisely
+Once Witness is used, the Ombudsperson's identity is known. Time it for when the target is on a first strike or when the game is late enough that the tradeoff is worth it.
 :::
 
 ---
@@ -120,14 +129,14 @@ Official project spending: [X]
 Kickback occurred: Yes / No
 ```
 
-The COA does **not** learn the Midnight Transaction amount — only the project side. By subtracting the audit's official spending from the public treasury decrease, COA can estimate what was stolen.
+The COA does not learn the Midnight Transaction amount. By subtracting official spending from the public treasury decrease announcement, COA can estimate whether theft occurred.
 
 **Year 1:** COA receives *"No prior audit available."*
 
 COA may share findings during Discussion. They are not required to.
 
 ::: warning Audit reliability
-Corrupt Politicians may use **Suppress Audit** any Year at the cost of 1 steal point. When used, COA receives a falsified report (`Spending: 0 · Kickback: No`) with no indication of suppression. COA cannot distinguish a real clean audit from a falsified one — any `Kickback: No` year carries uncertainty.
+Corrupt Politicians may suppress the audit any Year they steal, at a cost of 1 from their steal amount. When suppressed, COA receives a falsified report with no indication of suppression. COA cannot distinguish a real clean audit from a falsified one.
 :::
 
 ---
@@ -136,4 +145,4 @@ Corrupt Politicians may use **Suppress Audit** any Year at the cost of 1 steal p
 
 **Team:** Good (passive)
 
-No special abilities. Votes in jail votes, participates in Discussion. Citizens make up the bulk of the committee pool — the noise that gives Corrupt Politicians cover to hide in larger committees.
+No special abilities. Votes in jail votes, pays tax, participates in Discussion. Citizens are the bulk of the committee pool — the cover that lets Corrupt Politicians hide in larger committees.

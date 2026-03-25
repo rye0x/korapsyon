@@ -1,39 +1,42 @@
 # Treasury (Kaban ng Bayan)
 
-The Kaban ng Bayan is the central resource of the game. It is **always publicly visible** (top-right of play area).
+The Kaban ng Bayan is the central resource of the game. It is **always publicly visible** (top-right of play area). It is effectively unlimited — tax income continuously replenishes it and it has no meaningful floor. Treasury collapse is not a win condition.
 
 ## What Changes It
 
 | Event | Direction | Visibility |
 |---|---|---|
 | Tax collection | ↑ +1 per active non-jailed player | Public |
-| Midnight Transaction (theft) | ↓ hidden amount | Private — announced next Year |
-| Project cost (if succeeded) | ↓ hidden amount | Private — announced next Year |
-
-## Who Pays Tax
-
-
+| Midnight Transaction (theft) | ↓ fixed amount (if Corrupt choose to steal) | Private — announced next Year |
+| Project cost (if succeeded) | ↓ printed on project card | Private — announced next Year |
 
 ## What Players See
 
 - **Current total** — always visible.
 - **Previous Year's total decrease** — announced at the start of each Public Phase (Year 2+).
 
-The decrease figure bundles theft and project cost together. Players cannot tell how much was stolen vs. spent on projects from the public announcement alone.
+The decrease figure bundles theft and project cost together. Players cannot tell how much was stolen vs. spent on projects from the announcement alone — that's the COA's job.
 
 ::: tip The COA gap
-The COA's audit reveals official project spending and whether a kickback occurred — but not the theft amount. By subtracting the audit's official spending from the public decrease, COA can estimate the Midnight Transaction.
+The COA's audit reveals official project spending and whether a kickback occurred. By subtracting that from the public decrease, COA can tell whether theft happened and roughly how much.
+
+Example: public decrease = 7, COA audit shows spending = 4 → estimated theft = 3. If Corrupt chose not to steal that year, decrease = project cost only.
 :::
 
-## Treasury Collapse
+## Steal Amounts (When Corrupt Choose to Steal)
 
-If Kaban ng Bayan reaches **0**, Bad wins immediately. At full tax income (+13), Bad's maximum drain (steal 5 + project 5 = −10) leaves a net of +3. Collapse requires either a very low starting treasury or players being jailed, reducing tax income over time.
+| Free Corrupt Politicians | Amount Stolen |
+|---|---|
+| 2 | 4 |
+| 1 | 2 |
 
-## Net Treasury Math (13 players, reference)
+Stealing is optional each Year. Stolen amount is added to the Corruption Fund tracker and deducted from the Kaban ng Bayan privately.
 
-| Scenario | Tax | Steal | Project | Net/Year |
-|---|---|---|---|---|
-| Avg steal, large project (13p) | +13 | −4 | −4.5 | **+4.5** |
-| Max steal, large project | +13 | −5 | −5 | **+3** |
-| Max steal, 4 players jailed | +9 | −5 | −5 | **−1** |
-| Min steal, small project | +13 | −3 | −2.5 | **+7.5** |
+## Suppress Audit Cost
+
+If Corrupt suppress the audit the same Year they steal, their steal amount is reduced by 1:
+
+| Free Corrupt | Normal Steal | Steal + Suppress |
+|---|---|---|
+| 2 | 4 | 3 |
+| 1 | 2 | 1 |

@@ -1,33 +1,35 @@
 # Projects
 
-Projects are the primary mechanism through which Good advances toward the Approved Public Spending threshold — and through which Bad earns kickbacks.
+Projects are the primary mechanism through which Good advances toward the Approved Public Spending threshold — and through which Bad earns kickbacks into the Corruption Fund.
 
-## Project Card (President-only)
+## Project Card
 
-Each Year the President receives a private card showing:
+Each Year the President chooses between **two project cards** (one small, one large). The card contains:
 
 | Field | Description |
 |---|---|
 | Project name | Flavor only |
-| Project cost | Deducted from Kaban ng Bayan if it succeeds |
-| Project value | Added to Approved Public Spending if it succeeds |
-| Required committee size | Odd number between 1 and 7 |
+| Project cost | Deducted from Kaban ng Bayan if succeeded; also the amount added to Approved Public Spending |
+| Kickback | Fixed amount added to Corruption Fund if a Corrupt Politician is on the committee and the project succeeds |
+| Required committee size | Odd number: 1, 3, 5, or 7 |
 
-The President chooses between **two projects** (small or large) each Year.
+::: info Cost = Value
+Project cost and project value are the same number. If a project costs 4, it also adds 4 to Approved Public Spending. There is no separate "value" field.
+:::
 
 ## Small vs. Large
 
 | | Small Project | Large Project |
 |---|---|---|
-| Cost | Lower | Higher |
-| Value | Lower | Higher |
-| Committee size | Smaller | Larger |
-| Corruption opportunity | Less | More (larger pool for Corrupt to hide in) |
+| Cost / Value | Lower (e.g. 2–3) | Higher (e.g. 4–6) |
+| Kickback on card | 1 – 2 | 3 – 5 |
+| Committee size | Smaller (1–3) | Larger (5–7) |
+| Corruption opportunity | Less | More — larger pool for Corrupt to hide in |
 
 ## Committee Selection
 
 - President selects 1, 3, 5, or 7 members (odd numbers only).
-- Only active, non-jailed players may be selected.
+- Only active, non-suspended, non-eliminated players may be selected.
 - The President may include themselves.
 
 ## Committee Vote
@@ -37,26 +39,26 @@ Each selected committee member receives a secret vote slip and marks **Support**
 - **Majority Support** (more than half) → project succeeds
 - **Tie or majority Oppose** → project fails
 
-::: warning Voting rule clarification
-An earlier version used "1 Oppose = project fails." The current rule is **majority vote**. This gives Corrupt Politicians the choice between sabotaging a project (vote Oppose) or passing it to earn a kickback — a more interesting decision. Confirm with design team before locking.
-:::
+| Committee size | Votes needed to succeed |
+|---|---|
+| 1 | 1 |
+| 3 | 2 |
+| 5 | 3 |
+| 7 | 4 |
 
 ## Resolution
 
 **Success:**
-1. Moderator privately deducts project cost from Kaban ng Bayan.
-2. Approved Public Spending increases by project value.
-3. If any Corrupt Politician was on the committee, a kickback is generated and recorded privately.
-4. COA report stored for next Year: `Official spending: [cost] · Kickback: Yes/No`
-5. Announced publicly: *"The project succeeds. Approved Public Spending increases by [Y]."*
+1. Moderator deducts project cost from Kaban ng Bayan privately.
+2. Approved Public Spending increases by project cost.
+3. If any Corrupt on committee: add kickback printed on card to Corruption Fund. Flag COA report `Kickback: Yes`.
+4. Announce: *"The project succeeds. Approved Public Spending increases by [cost]."*
 
 **Failure:**
 1. Nothing changes.
-2. COA report stored: `Official spending: 0 · Kickback: No`
-3. Announced: *"The project has failed."*
+2. COA report: `Spending: 0 · Kickback: No`.
+3. Announce: *"The project has failed."*
 
 ## Information Signals
 
-A failed project tells the table nothing directly, but a pattern of failures (especially on committees the Corrupt are suspected to be on) can be informative. A succeeded project with a kickback is revealed one Year later through the COA audit.
-
-## Actual Projects Details
+A failed project is suspicious if the Corrupt are suspected to be on the committee — they may have voted Oppose to avoid a kickback signal. A succeeded project with `Kickback: Yes` in the following Year's audit narrows down which committee members are Corrupt.

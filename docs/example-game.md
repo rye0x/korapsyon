@@ -1,10 +1,9 @@
 # Example Game
 
-A full walkthrough for 13 players demonstrating all mechanics including the revised balance rules.
+A full walkthrough for 13 players demonstrating all mechanics.
 
 ## Setup
 
-**Role assignments:**
 | Player | Role |
 |---|---|
 | A | Good Politician |
@@ -16,113 +15,129 @@ A full walkthrough for 13 players demonstrating all mechanics including the revi
 | G | COA |
 | H–M | Citizens |
 
-**Starting trackers:** Kaban ng Bayan = 30 (starting treasury), Approved Public Spending = 0, Bad's Kickback Threshold tracker = 0. Threshold to win: 20.
+**Trackers:** Kaban ng Bayan = 30, Approved Public Spending = 0, Corruption Fund = 0. Targets: Good = 24, Bad = 20.
 
-**Corrupt Recognition:** C and D open eyes, identify each other. They steal **4**. Moderator deducts 4 from treasury privately. Kickback tracker = 4.
+**Corrupt Recognition:** C and D open eyes. They choose to steal. Corruption Fund = **4**. Treasury = 26.
 
 ---
 
 ## Year 1
 
-### Hidden Phase
-- **Lawyer (E):** Protects Player A.
-- **Ombudsperson (F):** Investigates C → result: **Bad-aligned**.
-- **COA (G):** No prior audit available.
-- **Corrupt:** Skip (stole at setup).
+**Hidden Phase**
+- Lawyer (E): Protects A.
+- Ombudsperson (F): Investigates C → **Bad-aligned**.
+- COA (G): No prior audit.
+- Corrupt: Skip (stole at setup).
 
-### Public Phase
+**Public Phase**
 
-**Treasury announce:** No previous Year report available.
+Tax: 13 players × 1 = +13. Treasury = 39.
 
-**Election:** B elected President (2-Year term).
+Election: B elected President (2-Year term).
 
-**Tax:** 13 active players × 1 = +13 to treasury.
+Governance: B picks Large Project (cost 5, kickback 4, committee 5). Selects: A, C, F, H, I.
 
-**Governance:** B picks Large Project (cost 5, value 6, committee size 5). Selects: A, C, F, H, I.
+Votes: A ✓, C ✓, F ✓, H ✓, I ✗ → 4/5 → **succeeds**. Approved Spending = 5. C on committee → Corruption Fund += 4 = **8**. COA report stored: `Spending: 5 · Kickback: Yes`.
 
-Votes: A ✓, C ✓, F ✓, H ✓, I ✗ → 4/5 Support → **project succeeds**.
+Discussion: F hints someone on the committee is Bad-aligned but doesn't use Witness yet.
 
-Moderator: treasury −5 = 28. Approved Spending +6 = 6. C on committee → kickback 3. Kickback tracker = 4 + 3 = **7**. COA report stored: `Spending: 5 · Kickback: Yes`.
+Jail vote: Majority votes H. Not protected. **H jailed — first strike.** (Returns Year 5.)
 
-**Discussion:** F hints someone on that committee felt suspicious but does not reveal role (alignment-only result — knows Bad-aligned is in the committee pool A, C, F, H, I, but F is Good so must be C or H or I). C deflects onto H.
+Win check: Spending 5/24. Corruption Fund 8/20. No win.
 
-**Jail vote:** Majority votes H. Not protected. **H jailed.** (Returns Year 5.)
-
-**Win check:** Spending 6/24. Kickback tracker 7/20. No win.
-
-**End Year 1:** Decrease = 4 (theft) + 5 (project) = 9.
+Decrease = 4 (setup theft) + 5 (project) = 9.
 
 ---
 
 ## Year 2
 
-### Hidden Phase
-- **Lawyer (E):** Protects D.
-- **Ombudsperson (F):** Investigates D → result: **Bad-aligned**.
-- **COA (G):** Receives `Spending: 5 · Kickback: Yes`.
-- **Corrupt (C, D):** Want to suppress audit this Year (COA has a kickback signal). Steal range 3–5, choose **4**, use Suppress → steal reduced to **3**. Moderator gives COA falsified report. Kickback tracker = 7 + 3 = **10**.
+**Hidden Phase**
+- Lawyer (E): Protects D.
+- Ombudsperson (F): Investigates D → **Bad-aligned**.
+- COA (G): Receives `Spending: 5 · Kickback: Yes`.
+- Corrupt (C, D): Choose to steal. Use Suppress Audit → steal 3 (reduced by 1). Corruption Fund += 3 = **11**. COA gets falsified report.
 
-### Public Phase
+**Public Phase**
 
-**Treasury announce:** *"Decreased by 9 last Year."* (4 theft + 5 project.) Treasury = 28 − 3 (Year 2 theft) = but wait — treasury updates happen privately. Announced decrease is Year 1's: 9.
+Tax: 12 active × 1 = +12. Treasury = 44 − 3 = 41.
 
-**Tax:** 12 active players (H jailed) × 1 = +12 to treasury.
+Announce: *"Decreased by 9 last Year."* (4 theft + 5 project.)
 
-**Governance:** B picks Small Project (cost 2, value 3, committee size 3). Selects: A, D, J.
+B still President.
 
-Votes: A ✓, D ✓, J ✓ → **project succeeds**. D kickback: 2. Kickback tracker = 10 + 2 = **12**. COA report: `Spending: 2 · Kickback: Yes`.
+Governance: B picks Small Project (cost 2, kickback 1, committee 3). Selects: A, D, J.
 
-But COA receives the **falsified** report: `Spending: 0 · Kickback: No`.
+Votes: A ✓, D ✓, J ✓ → **succeeds**. Spending = 7. D on committee → Corruption Fund += 1 = **12**. Real COA report stored: `Spending: 2 · Kickback: Yes`. COA receives falsified: `Spending: 0 · Kickback: No`.
 
-**COA announcement:** G shares the falsified audit — *"Last Year's audit shows spending of 0 and no kickback."* Table is confused: treasury decreased 9 but no official spending?
+COA announces: *"Last Year: spending 0, no kickback."* Table confused — decrease was 9 but no project spending?
 
-**Discussion:** F knows D is Bad-aligned from investigation. F shares: *"I investigated someone and they are Bad-aligned."* Without naming names, this narrows the pool. C tries to claim F is bluffing.
+Discussion: F now has two Bad-aligned results (C from Year 1, D from Year 2). F decides to use **Witness**:
 
-**Jail vote:** Majority votes D. **Protected by Lawyer.** Jailing blocked.
+> *"I am the Ombudsperson. I investigated D this Year. They are Bad-aligned."*
+
+**Witness Runoff Vote:** Table votes on D. D is **protected by Lawyer**. Runoff fails.
 
 > *"The attempted jailing of D has failed due to legal protection."*
 
-**Win check:** Spending 9/24. Kickback tracker 12/20. No win.
+Normal jail vote: Majority votes C. Not protected. **C jailed — first strike.** (Returns Year 5.)
+
+Win check: Spending 7/24. Corruption Fund 12/20. No win. F's cover is now blown.
 
 ---
 
 ## Year 3
 
-### Hidden Phase
-- **Lawyer (E):** Protects F (protecting the Ombudsperson).
-- **Ombudsperson (F):** Investigates C → **Bad-aligned** (confirms: two Bad-aligned players found — D from Year 2, C now).
-- **COA (G):** Receives falsified `Spending: 0 · Kickback: No` — but this is Year 2's real audit (kickback on small committee A, D, J). COA got the falsified version last year, now gets the real Year 2 audit... wait. Moderator gives real Year 2 audit: `Spending: 2 · Kickback: Yes`.
-- **Corrupt (C, D):** Don't suppress this Year (need the steal points). Steal **5**. Kickback tracker = 12 + 5 = **17**.
+**Hidden Phase**
+- Lawyer (E): Protects A (A is known Good, no strike yet — protecting a key asset).
+- Ombudsperson (F): Investigates B → **Good-aligned** (confirming B safe, Witness used so cover gone anyway).
+- COA (G): Receives real Year 2 audit: `Spending: 2 · Kickback: Yes`. Realizes Year 2 was suppressed.
+- Corrupt (D only, C suspended): Choose to steal. Corruption Fund += 2 = **14**.
 
-### Public Phase
+**Public Phase**
 
-**Treasury announce:** *"Decreased by 5 last Year."* (3 after suppression cost + 2 project.)
+Tax: 11 active × 1 = +11.
 
-**Tax:** 12 active players × 1 = +12 to treasury.
+Announce: *"Decreased by 5 last Year."* (3 suppressed steal + 2 project.)
 
-**Election:** B's term ends. A elected new President.
+B's term ends. A elected President.
 
-**Governance:** A picks Large Project (cost 4, value 5, committee size 7). A excludes C and D. Committee: A, B, E, F, G, J, K. Clean committee. Project succeeds. No kickback. Spending = 14/24.
+Governance: A picks Large Project (cost 6, kickback 5, committee 7). A excludes D. Committee: A, B, E, F, G, J, K. All Good/neutral. Project succeeds. No kickback. Spending = 13.
 
-**COA announcement:** G shares real Year 2 audit: *"Last Year: official spending 2, kickback occurred."* Table realizes Year 2's audit was suppressed — the committee with a kickback was A, D, J. D is named.
+COA announces real Year 2 audit: *"Spending 2, kickback occurred."* Small committee was A, D, J → D confirmed.
 
-**Discussion:** F now publicly names both: *"I've confirmed two Bad-aligned players. Based on COA, one is almost certainly D."* Table has strong case against D.
+Jail vote: Majority votes D. Not protected. **D jailed — first strike.** (Returns Year 7.)
 
-**Jail vote:** Majority votes D. Not protected this Year. **D jailed.** (Returns Year 7.)
-
-**Win check:** Spending 14/24. Kickback tracker 17/20. Only 3 more needed. D jailed, C free. No dual jail. No win.
+Win check: Spending 13/24. Corruption Fund 14/20. C and D both on first strike. No win yet.
 
 ---
 
-## Year 4 — The Race
+## Year 4
 
-With D jailed, C steals alone (max 3). Kickback tracker = 17 + 3 = **20**.
+C still suspended. D still suspended. D steals alone on return — not yet.
 
-::: warning Bad wins
-**Bad wins by Kickback Threshold.** C's accumulated theft over 4 years (4+3+5+3=15) plus kickbacks (3+2=5) = 20. Threshold reached.
+Tax: 10 active × 1 = +10.
+
+Governance: A picks Large Project (cost 5, kickback 3, committee 5). Clean committee. Spending = 18.
+
+Jail vote: D not back yet. Table jails I (Citizen, wrong guess). I — first strike.
+
+Win check: Spending 18/24. No win.
+
+---
+
+## Year 5 — The Decisive Year
+
+C returns from suspension (first strike, publicly known). D still suspended until Year 7.
+
+C chooses to steal. Corruption Fund += 4 = **18**.
+
+Governance: Large Project (cost 6). Spending = 24.
+
+::: warning Good wins
+**Good wins by Public Works Threshold.** Approved Public Spending reaches 24.
 :::
 
-**Alternate ending** (if Good had jailed C instead of D in Year 3): Both Corrupt in jail = Good wins by Dual Incarceration. The Year 3 jail vote was the decisive moment — and the table targeted the wrong one.
+**Alternate ending:** If the table had been slower on projects, C returns in Year 5 and D in Year 7. Together they steal and accumulate — Corruption Fund could have hit 20 around Year 6–7. The race was real.
 
 ---
 
@@ -130,7 +145,8 @@ With D jailed, C steals alone (max 3). Kickback tracker = 17 + 3 = **20**.
 
 | Year | Mechanic demonstrated |
 |---|---|
-| 1 | Kickback tracker starts, alignment-only Ombudsperson result |
-| 2 | Suppress Audit (cost 1 steal), falsified COA report confuses table, Lawyer blocks correct jail |
-| 3 | Real audit reveals Year 2 suppression retroactively, dual identification, clean committee strategy |
-| 4 | Bad wins by Kickback Threshold — the two accumulation counters resolved on the same turn |
+| 1 | Optional steal, kickback added to Corruption Fund, alignment-only investigation |
+| 2 | Suppress Audit (costs 1), Witness triggers runoff, Lawyer blocks correct runoff |
+| 3 | COA detects suppression retroactively, clean committee strategy, D first strike |
+| 4 | Game continues with both Corrupt suspended — table size matters |
+| 5 | C returns on first strike, Good wins by spending race |
