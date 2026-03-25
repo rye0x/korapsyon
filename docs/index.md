@@ -1,6 +1,6 @@
 # Overview
 
-**Updated on March 25, 2026 11:30 PM PST**
+**Updated on March 25, 2026 9:30 PM PST**
 
 **Corruption** is a social deduction game for 9–16 players set in a fictional government. Players hold hidden roles — good politicians trying to build public infrastructure, or corrupt politicians quietly looting the state treasury while appearing legitimate.
 
@@ -55,7 +55,7 @@ President term = **2 Years** · First jail = **3-year suspension** · Second jai
 
 ## Changes Summary with Timeline
 
-*Comparing original handout to current ruleset (March 25, 2026)*
+*Comparing original single-page handout to current ruleset (March 25, 2026)*
 
 **Steal Amounts**
 - Old: Variable range (2 free = 3–5; 1 free = 1–3)
@@ -85,17 +85,17 @@ President term = **2 Years** · First jail = **3-year suspension** · Second jai
 - Old: Separate cost and value fields (could differ)
 - New: Cost = value; one number only
 
-**Revenue** *(renamed from Tax)*
+**Revenue / Tax**
 - Old: Called "taxes"; suspended players not explicitly addressed
-- New: Renamed "revenue"; suspended players contribute nothing
+- New: Both "revenue" and "tax" are used; suspended players explicitly contribute nothing
 
 **Corruption Fund Tracker** *(new tracker)*
 - Old: Didn't exist as a separate tracker
 - New: Private moderator tracker — running total of all theft + kickbacks; Bad's sole threshold win condition
 
 **First Steal Timing**
-- Old: Corrupt recognition and first steal were one combined opening step
-- New: Distinct pre-Year-1 setup step; Corrupt skip Hidden Phase steal in Year 1 since they already acted
+- Old: Corrupt recognition and first steal were one combined opening step at setup
+- New: Setup is identification only (eyes open, see each other, eyes close); stealing happens during the Year 1 Hidden Phase like every other Year
 
 **Ombudsperson Investigation Result**
 - Old: Unspecified what was learned
