@@ -22,12 +22,12 @@ export default defineConfig({
 				items: [
 					{ text: 'Overview', link: '/' },
 					{ text: 'Roles', link: '/guide/roles' },
+					{ text: 'Presidential Term', link: '/mechanics/presidency' },
 					{ text: 'Treasury (Kaban ng Bayan)', link: '/mechanics/treasury' },
 					{ text: 'Projects', link: '/mechanics/projects' },
 					{ text: 'Kickbacks', link: '/mechanics/kickbacks' },
 					{ text: 'Jail System', link: '/mechanics/jail' },
-					{ text: 'Presidential Term', link: '/mechanics/presidency' },
-					{ text: 'Win Conditions', link: '/guide/win-conditions' },
+					{ text: 'How to Win?', link: '/guide/win-conditions' },
 				]
 			},
 			{
