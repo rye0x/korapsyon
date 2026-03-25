@@ -1,93 +1,49 @@
----
-title: Korupsyon Docs
----
+# Overview
 
-# Korupsyon Docs
+**Corruption** is a social deduction game for 9–16 players set in a fictional government. Players hold hidden roles — good politicians trying to build public infrastructure, or corrupt politicians quietly looting the state treasury while appearing legitimate.
 
-Start here:
+## The Core Loop
 
-- [Markdown Examples](/markdown-examples)
-- [Example](/example)
-- [Runtime API Examples](/api-examples)
+The game runs in turns called **Years**. Each Year has two phases:
 
-## Syntax Highlighting
+- **Hidden Phase** — secret night actions (stealing, protecting, investigating, auditing)
+- **Public Phase** — governance, open discussion, and a jail vote
 
-VitePress provides Syntax Highlighting powered by [Shiki](https://github.com/shikijs/shiki), with additional features like line-highlighting:
+The core tension is **information asymmetry**: the corrupt know each other and act in secret; the good must deduce who is corrupt through observable signals — treasury changes, project vote patterns, and COA audit reports.
 
-**Input**
+## Design Pillars
 
-````md
-```js{4}
-export default {
-  data () {
-    return {
-      msg: 'Highlighted!'
-    }
-  }
-}
-```
-````
+**Deception through governance**
+Corruption isn't just stealing — it's exploiting public projects for kickbacks while maintaining plausible deniability.
 
-**Output**
+**Delayed information**
+Most evidence of corruption is one Year old by the time it becomes public. The COA reveals last Year's audit, not the current one.
 
-```js{4}
-export default {
-  data () {
-    return {
-      msg: 'Highlighted!'
-    }
-  }
-}
-```
+**Asymmetric pressure**
+Good must complete enough public works to hit thresholds. Bad must loot the treasury while avoiding exposure. Both sides have a clock running against them.
 
-## Custom Containers
+## Player Count and Targets
 
-**Input**
+| Players | Public Spending Target | Kaban ng Bayan Target |
+|---|---|---|
+| 9–10 | 16 | 14 |
+| 11–12 | 20 | 17 |
+| 13–14 | 24 | 20 |
+| 15–16 | 28 | 23 |
 
-```md
-::: info
-This is an info box.
+Treasury collapse = 0 for all player counts.
+
+## Base Composition (13 players)
+
+| Role | Count |
+|---|---|
+| Good Politician | 2 |
+| Corrupt Politician | 2 |
+| Lawyer | 1 |
+| Ombudsperson | 1 |
+| COA | 1 |
+| Citizen | 6 |
+
+::: tip Term Lengths
+President term = **2 Years** · Jail term = **3 Years** (miss 3, return on the 4th)
 :::
-
-::: tip
-This is a tip.
-:::
-
-::: warning
-This is a warning.
-:::
-
-::: danger
-This is a dangerous warning.
-:::
-
-::: details
-This is a details block.
-:::
-```
-
-**Output**
-
-::: info
-This is an info box.
-:::
-
-::: tip
-This is a tip.
-:::
-
-::: warning
-This is a warning.
-:::
-
-::: danger
-This is a dangerous warning.
-:::
-
-::: details
-This is a details block.
-:::
-
-## More
-
-Check out the documentation for the [full list of markdown extensions](https://vitepress.dev/guide/markdown).

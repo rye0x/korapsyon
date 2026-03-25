@@ -20,7 +20,27 @@ export default defineConfig({
 			{
 				text: 'Getting Started',
 				items: [
-					{ text: 'Introduction', link: '/' },
+					{ text: 'Overview', link: '/' },
+					{ text: 'Roles', link: '/guide/roles' },
+					{ text: 'Win Conditions', link: '/guide/win-conditions' },
+					{ text: 'Treasury (Kaban ng Bayan)', link: '/mechanics/treasury' },
+					{ text: 'Projects', link: '/mechanics/projects' },
+					{ text: 'Kickbacks', link: '/mechanics/kickbacks' },
+					{ text: 'Jail System', link: '/mechanics/jail' },
+					{ text: 'Presidential Term', link: '/mechanics/presidency' },
+				]
+			},
+			{
+				text: 'Mechanics',
+				items: [
+					{ text: 'Game Flow', link: '/guide/game-flow' },
+					{ text: 'Moderator Reference', link: '/guide/moderator-reference' },
+				]
+			},
+			{
+				text: 'Example Game',
+				items: [
+					{ text: 'Example Game', link: '/example-game' },
 				]
 			}
 		],
