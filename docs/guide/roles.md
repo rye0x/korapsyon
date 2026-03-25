@@ -42,7 +42,7 @@ Free (non-jailed) Corrupt Politicians collectively choose how much to steal from
 | 2 | 3 – 5 |
 | 1 | 1 – 3 |
 
-See [Open Issues](/design/issues#steal-range) for the design debate on why a range exists.
+See Open Issues for the design debate on why a range exists.
 
 ### Project Kickback *(Public Phase — Governance)*
 When a Corrupt Politician is on a successful project committee, they earn a **kickback** — a hidden bonus counted toward the Bad team's treasury target. Kickback is variable and always larger than a Good Politician's share.

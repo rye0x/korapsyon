@@ -34,4 +34,4 @@ This creates a genuine tradeoff:
 - Trigger kickback → earn more toward Bad's win condition, but leave a signal in next Year's audit.
 - Skip kickback → stay hidden, but progress slower.
 
-See [Open Issues](/design/issues#kickback-stealth) for full design discussion.
+See Open Issues for full design discussion.
