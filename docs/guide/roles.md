@@ -44,10 +44,10 @@ During the Hidden Phase, free (non-jailed) Corrupt Politicians collectively deci
 | 2 | 4 |
 | 1 | 2 |
 
-Stolen amount is added to the **Corruption Fund tracker** and deducted from the Kaban ng Bayan privately. The public treasury decrease announcement the following Year will reflect it bundled with project costs.
+Stolen amount is added to the **[Corruption Fund tracker](/mechanics/kickbacks)** and deducted from the [Kaban ng Bayan / Treasury](/mechanics/treasury) privately. The public treasury decrease announcement the following Year will reflect it bundled with project costs.
 
 ### Project Kickback *(Governance Phase — automatic)*
-When a Corrupt Politician is on a successful project committee, the kickback printed on the project card is automatically added to the **Corruption Fund tracker**. Kickback amounts:
+When a Corrupt Politician is on a successful project committee, the kickback printed on the [project card](/mechanics/projects) is automatically added to the **[Corruption Fund tracker](/mechanics/kickbacks)**. Kickback amounts:
 
 | Project type | Kickback on card |
 |---|---|
@@ -68,6 +68,8 @@ Kickback: No
 - May be used any Year the Corrupt choose to steal.
 - Moderator records suppression privately.
 
+This is part of the full step-by-step flow in [Moderator Reference](/guide/moderator-reference).
+
 ::: warning Strike system
 A Corrupt Politician jailed for the first time serves a 3-year suspension. Jailed a second time, they are **permanently eliminated**. If both Corrupt Politicians are permanently eliminated, Good wins immediately.
 :::
@@ -80,6 +82,8 @@ A Corrupt Politician jailed for the first time serves a 3-year suspension. Jaile
 
 ### Legal Protection *(Hidden Phase)*
 Each Year, choose one active player to protect. If that player receives a majority jail vote this Year, the jailing is **blocked** — no strike is recorded.
+
+See the detailed strike + elimination rules in [Jail System](/mechanics/jail).
 
 - Protection is secret until triggered.
 - Lawyer may protect themselves.
@@ -107,6 +111,8 @@ Each Year, choose one active player to investigate. The moderator privately reve
 
 ### Witness *(Public Phase — once per game)*
 The Ombudsperson may publicly reveal their current Year's investigation result during the Discussion phase. This immediately triggers a **runoff vote** — the table votes only on whether to jail that specific player, separate from the normal jail vote.
+
+This directly ties into the [Jail System](/mechanics/jail).
 
 - Witness can only be used once per game.
 - Using Witness publicly identifies the Ombudsperson — they become a high-value target for Bad going forward.
@@ -154,4 +160,4 @@ Corrupt Politicians may suppress the audit any Year they steal, at a cost of 1 f
 
 **Team:** Good (passive)
 
-No special abilities. Votes in jail votes, pays tax, participates in Discussion. Citizens are the bulk of the committee pool — the cover that lets Corrupt Politicians hide in larger committees.
+No special abilities. Votes in jail votes, participates in Discussion. Citizens are the bulk of the committee pool — the cover that lets Corrupt Politicians hide in larger committees.

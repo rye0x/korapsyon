@@ -12,7 +12,7 @@ After election: *"[Name] is President through Year [X]."*
 
 | Power | Description |
 |---|---|
-| Committee selection | President chooses all committee members each Year |
+| Committee selection | President chooses all committee members each Year (see [Projects](/mechanics/projects)) |
 | Project choice | President selects between the two available projects |
 | Double vote | President's vote in the jail vote counts as 2 |
 | Immunity | President cannot be jailed while serving their term |
@@ -30,3 +30,5 @@ The President is the most powerful role on the board. They control:
 - Significant sway in the jail vote
 
 A Corrupt Politician winning the presidency is a major advantage for Bad. A Good Politician in the presidency can systematically exclude suspected Corrupt from committees.
+
+The President election and their actions each Year are covered in [Moderator Reference](/guide/moderator-reference).

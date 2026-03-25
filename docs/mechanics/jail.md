@@ -28,7 +28,7 @@ When they return, their first strike is announced publicly. Everyone at the tabl
 - No night action
 - No presidency
 - No committees
-- No tax payment
+- No revenue contribution
 
 ## Second Jail — Permanent Elimination
 
@@ -57,7 +57,7 @@ Each Year, after Discussion (and after any Witness runoff), all active non-elimi
 
 ## Lawyer Interaction
 
-Lawyer protection blocks a jail vote entirely — no strike is applied, even if the player is on their first strike.
+Lawyer protection blocks a jail vote entirely — no strike is applied, even if the player is on their first strike. (See [Lawyer](/guide/roles).)
 
 > *"The attempted jailing of [Name] has failed due to legal protection."*
 
@@ -69,3 +69,5 @@ First strikes are public — the whole table knows. This shifts strategy signifi
 - The Lawyer should heavily prioritize covering first-strike Good Politicians
 - A Corrupt Politician on a first strike becomes desperate — they may push harder for committee seats to accelerate the Corruption Fund before they're eliminated
 - Citizens on first strikes become easier collateral damage in framing operations
+
+The exact “jail vote → Lawyer check → apply strike rule” flow is part of [Moderator Reference](/guide/moderator-reference).

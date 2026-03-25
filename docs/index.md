@@ -11,6 +11,8 @@ The game runs in turns called **Years**. Each Year has two phases:
 - **Hidden Phase** — secret night actions (stealing, protecting, investigating, auditing)
 - **Public Phase** — governance, open discussion, and a jail vote
 
+If you want the exact moderator script, see [Moderator Reference](/guide/moderator-reference). For the win checks, see [Win Conditions](/guide/win-conditions).
+
 The core tension is **information asymmetry**: the corrupt know each other and act in secret; the good must deduce who is corrupt through observable signals — treasury changes, project vote patterns, and COA audit reports.
 
 ## Design Pillars
@@ -51,5 +53,5 @@ Players who are jailed twice are permanently eliminated. As the game progresses,
 President term = **2 Years** · First jail = **3-year suspension** · Second jail = **permanent elimination**
 :::
 
-## Updates Summary with Timeline
+## Changes Summary with Timeline
 - 

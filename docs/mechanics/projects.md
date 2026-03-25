@@ -10,7 +10,7 @@ Each Year the President chooses between **two project cards** (one small, one la
 |---|---|
 | Project name | Flavor only |
 | Project cost | Deducted from Kaban ng Bayan if succeeded; also the amount added to Approved Public Spending |
-| Kickback | Fixed amount added to Corruption Fund if a Corrupt Politician is on the committee and the project succeeds |
+| Kickback | Fixed amount added to the [Corruption Fund](/mechanics/kickbacks) if a Corrupt Politician is on the committee and the project succeeds |
 | Required committee size | Odd number: 1, 3, 5, or 7 |
 
 ::: info Cost = Value
@@ -69,3 +69,5 @@ Committee vote breakdowns are recorded every Year — success or failure — and
 - Suppress Audit hides the vote breakdown too — when suppressed, COA receives blank votes, not just a clean kickback result
 
 This makes the Support/Oppose decision genuinely tense for Corrupt Politicians every time they are on a committee.
+
+The full “President chooses → committee votes → project resolves” sequence is spelled out in [Moderator Reference](/guide/moderator-reference).

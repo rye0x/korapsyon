@@ -1,6 +1,6 @@
 # Kickbacks
 
-A kickback is earned when a Corrupt Politician is on a successful project committee. It is automatically added to the **Corruption Fund** — Bad's win tracker.
+A kickback is earned when a [Corrupt Politician](/guide/roles) is on a successful [project committee](/mechanics/projects). It is automatically added to the **Corruption Fund** — Bad's win tracker.
 
 ## How Kickbacks Work
 
@@ -28,7 +28,7 @@ The Corruption Fund is the combined total of:
 - All Midnight Transaction theft amounts across all Years
 - All kickbacks from successful project committees
 
-**Bad wins when the Corruption Fund reaches the threshold** (e.g., 20 for 13 players).
+**Bad wins when the Corruption Fund reaches the threshold** (e.g., 20 for 13 players). See [Win Conditions](/guide/win-conditions) for the exact check order.
 
 ::: info Pace reference (13 players)
 Assuming Bad steals roughly 5 out of 7 years and gets kickbacks on ~3 projects:

@@ -2,6 +2,8 @@
 
 A full walkthrough for 13 players demonstrating all mechanics.
 
+It follows the turn structure from [Moderator Reference](/guide/moderator-reference).
+
 ## Setup
 
 | Player | Role |
@@ -15,7 +17,7 @@ A full walkthrough for 13 players demonstrating all mechanics.
 | G | COA |
 | H–M | Citizens |
 
-**Trackers:** Approved Public Spending = 0, Corruption Fund = 0. Targets: Good = 24, Bad = 20. Kaban ng Bayan is publicly visible but has no meaningful starting value — it grows from tax each Year and cannot collapse.
+**Trackers:** Approved Public Spending = 0, Corruption Fund = 0. Targets: Good = 24, Bad = 20. Kaban ng Bayan is publicly visible but has no meaningful starting value — it grows from revenue each Year and cannot collapse.
 
 **Corrupt Recognition:** C and D open eyes. They choose to steal. Corruption Fund = **4**. Kaban ng Bayan decreases by 4 (noted privately by moderator).
 
@@ -31,7 +33,7 @@ A full walkthrough for 13 players demonstrating all mechanics.
 
 **Public Phase**
 
-Tax: 13 players × 1 = +13. Treasury = 39.
+Revenue: 13 players × 1 = +13. Treasury = 39.
 
 Election: B elected President (2-Year term).
 
@@ -59,7 +61,7 @@ Decrease = 4 (setup theft) + 5 (project) = 9.
 
 **Public Phase**
 
-Tax: 12 active × 1 = +12. Treasury = 44 − 3 = 41.
+Revenue: 12 active × 1 = +12. Treasury = 44 − 3 = 41.
 
 Announce: *"Decreased by 9 last Year."* (4 theft + 5 project.)
 
@@ -95,7 +97,7 @@ Win check: Spending 7/24. Corruption Fund 12/20. No win. F's cover is now blown.
 
 **Public Phase**
 
-Tax: 11 active players × 1 = +11 to Kaban ng Bayan.
+Revenue: 11 active players × 1 = +11 to Kaban ng Bayan.
 
 Announce: *"Decreased by 5 last Year."* (3 suppressed steal + 2 project.)
 
@@ -115,7 +117,7 @@ Win check: Spending 13/24. Corruption Fund 14/20. C and D both on first strike. 
 
 C still suspended. D still suspended. D steals alone on return — not yet.
 
-Tax: 10 active players × 1 = +10 to Kaban ng Bayan.
+Revenue: 10 active players × 1 = +10 to Kaban ng Bayan.
 
 Governance: A picks Large Project (cost 5, kickback 3, committee 5). Clean committee. Spending = 18.
 

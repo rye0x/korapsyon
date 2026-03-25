@@ -33,9 +33,8 @@ export default defineConfig({
 			{
 				text: 'Mechanics',
 				items: [
-					{ text: 'Game Flow', link: '/guide/game-flow' },
 					{ text: 'Moderator Reference', link: '/guide/moderator-reference' },
-					{ text: 'Example Game', link: '/example-game' },
+					{ text: 'Example Game', link: '/mechanics/example-game' },
 				]
 			},
 		],
