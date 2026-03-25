@@ -20,18 +20,20 @@ Corruption isn't just stealing — it's exploiting public projects for kickbacks
 Most evidence of corruption is one Year old by the time it becomes public. The COA reveals last Year's audit, not the current one.
 
 **Asymmetric pressure**
-Good must complete enough public works to hit thresholds. Bad must loot the treasury while avoiding exposure. Both sides have a clock running against them.
+Good must complete enough public works to hit spending thresholds. Bad must accumulate enough stolen wealth — or eliminate Good's leadership — before being exposed.
 
 ## Player Count and Targets
 
-| Players | Public Spending Target | Kaban ng Bayan Target |
-|---|---|---|
-| 9–10 | 16 | 14 |
-| 11–12 | 20 | 17 |
-| 13–14 | 24 | 20 |
-| 15–16 | 28 | 23 |
+| Players | Public Spending Target (Good) | Kickback Threshold (Bad) | Treasury Collapse |
+|---|---|---|---|
+| 9–10 | 16 | 14 | 0 |
+| 11–12 | 20 | 17 | 0 |
+| 13–14 | 24 | 20 | 0 |
+| 15–16 | 28 | 23 | 0 |
 
-Treasury collapse = 0 for all player counts.
+::: info Two separate thresholds
+The **Public Spending Target** is Good's accumulation win. The **Kickback Threshold** is Bad's accumulation win — reached by combining Midnight Transaction theft and project kickbacks. Both sides are racing their own counter.
+:::
 
 ## Base Composition (13 players)
 

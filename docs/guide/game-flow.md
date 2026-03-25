@@ -13,13 +13,13 @@ YEAR LOOP (repeat until win condition)
  │   ├─ 1. Lawyer — choose protection target
  │   ├─ 2. Ombudsperson — investigate one player
  │   ├─ 3. COA — receive prior year audit (Year 2+)
- │   └─ 4. Corrupt Politicians — steal from treasury (Year 2+)
+ │   └─ 4. Corrupt Politicians — steal + optional Suppress Audit (Year 2+)
  │
  ├─ PUBLIC PHASE
  │   ├─ 1. Announce previous Year treasury decrease
  │   ├─ 2. Release jailed players (if term ended)
  │   ├─ 3. Elect President (if needed)
- │   ├─ 4. Collect taxes
+ │   ├─ 4. Collect taxes (all active non-jailed players)
  │   ├─ 5. GOVERNANCE
  │   │       ├─ President receives project card (private)
  │   │       ├─ President selects committee (1–7, odd only)
@@ -39,10 +39,10 @@ YEAR LOOP (repeat until win condition)
 
 ## Setup
 
-1. Moderator prepares role cards, project cards, vote slips, COA notepad, and all trackers.
-2. Set privately: starting Kaban ng Bayan, Approved Public Spending = 0.
+1. Moderator prepares role cards, project cards, vote slips, COA notepad, and all trackers (including Bad's private Kickback Threshold tracker).
+2. Set privately: starting Kaban ng Bayan, Approved Public Spending = 0, Kickback Threshold tracker = 0.
 3. Distribute roles. Players silently read their card.
-4. **Corrupt Recognition:** Corrupt Politicians open eyes, identify each other, and choose how much to steal for the first Midnight Transaction. Moderator records and deducts privately.
+4. **Corrupt Recognition:** Corrupt Politicians open eyes, identify each other, and choose how much to steal for the first Midnight Transaction. Moderator records, deducts from treasury, and adds to Kickback Threshold tracker privately.
 5. Corrupt Politicians close eyes. Everyone opens eyes. Game begins.
 
 ---
@@ -57,7 +57,7 @@ Run with all players' eyes closed.
 **Ombudsperson**
 > *"Ombudsperson, open your eyes. Choose one active player to investigate. Ombudsperson, close your eyes."*
 
-Moderator signals result privately (thumbs up = Good, thumbs down = Bad).
+Moderator signals alignment privately: thumbs up = Good-aligned, thumbs down = Bad-aligned.
 
 **COA**
 
@@ -72,15 +72,17 @@ Moderator signals result privately (thumbs up = Good, thumbs down = Bad).
 *Year 1:* Skip — already stole at setup.
 
 *Year 2+:*
-> *"Free Corrupt Politicians, open your eyes. Choose how much to steal. Corrupt Politicians, close your eyes."*
+> *"Free Corrupt Politicians, open your eyes. Choose how much to steal."*
 
-Record theft. Deduct from Kaban ng Bayan privately.
+Then silently ask if they want to suppress the audit this Year:
 
-If Suppress Audit has not been used yet, silently ask if they want to use it now (nod or shake head):
+> *"Suppress Audit this Year? Signal silently — costs 1 from your steal."*
 
-> *"Corrupt Politicians — Suppress Audit? Signal silently."*
+If yes: reduce steal total by 1. Give COA the falsified report (`Spending: 0 · Kickback: No`) instead of the real one. Record suppression and adjusted theft privately.
 
-If yes: mark it as spent. Give COA the falsified report this Year instead of the real one.
+> *"Corrupt Politicians, close your eyes."*
+
+Record theft total. Deduct from Kaban ng Bayan. Add theft to Kickback Threshold tracker.
 
 **End:**
 > *"Everyone, open your eyes."*
@@ -129,7 +131,7 @@ Add collected amount to Kaban ng Bayan.
 **Project succeeds (majority Support):**
 - Deduct project cost from Kaban ng Bayan privately.
 - Add project value to Approved Public Spending.
-- If any Corrupt on committee: record kickback, flag COA report `Kickback: Yes`.
+- If any Corrupt on committee: record kickback amount, add to Kickback Threshold tracker, flag COA report `Kickback: Yes`.
 - Announce: *"The project succeeds. Approved Public Spending increases by [Y]."*
 
 **Project fails (no majority):**
@@ -155,7 +157,7 @@ Open floor. No enforced time limit (moderator may impose one).
 
 ### 8. Win Check
 
-Check [Good conditions first, then Bad](/guide/win-conditions).
+Check Good conditions first, then Bad. See [Win Conditions](/guide/win-conditions).
 
 ---
 
