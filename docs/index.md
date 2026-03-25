@@ -50,3 +50,6 @@ Players who are jailed twice are permanently eliminated. As the game progresses,
 ::: tip Term Lengths
 President term = **2 Years** · First jail = **3-year suspension** · Second jail = **permanent elimination**
 :::
+
+## Updates Summary with Timeline
+- 
