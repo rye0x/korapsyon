@@ -1,6 +1,6 @@
 # Overview
 
-**Updated on March 25,2026 9:30 PM PST**
+**Updated on March 25, 2026 11:30 PM PST**
 
 **Corruption** is a social deduction game for 9–16 players set in a fictional government. Players hold hidden roles — good politicians trying to build public infrastructure, or corrupt politicians quietly looting the state treasury while appearing legitimate.
 
@@ -54,4 +54,49 @@ President term = **2 Years** · First jail = **3-year suspension** · Second jai
 :::
 
 ## Changes Summary with Timeline
-- 
+
+*Comparing original handout to current ruleset (March 25, 2026)*
+
+**Steal Amounts**
+- Old: Variable range (2 free = 3–5; 1 free = 1–3)
+- New: Fixed — 2 free = 4, 1 free = 2
+
+**Suppress Audit** *(new mechanic)*
+- Old: Didn't exist; COA always got the real audit
+- New: Corrupt may suppress during any steal year; costs 1 from steal; COA gets falsified report with blank votes
+
+**Witness** *(new mechanic)*
+- Old: Ombudsperson had no public action
+- New: Once per game, Ombudsperson reveals their result publicly and triggers a runoff jail vote; exposes their identity
+
+**Jail System**
+- Old: Temporary jail only (3-year suspension); no strikes, no permanent elimination
+- New: Two-strike system — first jail = 3-year suspension; second jail = permanent elimination with role reveal
+
+**COA Audit**
+- Old: Official spending + kickback yes/no only
+- New: Also includes full per-player committee vote breakdown; blanked out when suppressed
+
+**Win Conditions**
+- Old: Bad wins via treasury collapse (Kaban ng Bayan = 0); optional resilience win; Good had a treasury-target win
+- New: Treasury collapse and resilience wins removed; Bad wins via private Corruption Fund threshold only
+
+**Project Cards**
+- Old: Separate cost and value fields (could differ)
+- New: Cost = value; one number only
+
+**Revenue** *(renamed from Tax)*
+- Old: Called "taxes"; suspended players not explicitly addressed
+- New: Renamed "revenue"; suspended players contribute nothing
+
+**Corruption Fund Tracker** *(new tracker)*
+- Old: Didn't exist as a separate tracker
+- New: Private moderator tracker — running total of all theft + kickbacks; Bad's sole threshold win condition
+
+**First Steal Timing**
+- Old: Corrupt recognition and first steal were one combined opening step
+- New: Distinct pre-Year-1 setup step; Corrupt skip Hidden Phase steal in Year 1 since they already acted
+
+**Ombudsperson Investigation Result**
+- Old: Unspecified what was learned
+- New: Alignment only (Good/Bad) — not the specific role; result is private and expires end of Year
