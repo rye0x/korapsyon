@@ -148,7 +148,7 @@ Apply Lawyer protection first, then apply the strike rule:
 Check elimination wins first (both Corrupt eliminated → Good wins; both Good Politicians eliminated → Bad wins). Then check threshold wins (Approved Public Spending ≥ target → Good wins; Corruption Fund ≥ target → Bad wins). If both a Good and Bad condition trigger in the same Year, Good wins.
 
 **Step 9 — End-of-year storage (private):**
-- Compute Year 1 treasury decrease = theft (if any, from setup) + project cost (if project succeeded).
+- Compute Year 1 treasury decrease = theft (if any, from Hidden Phase) + project cost (if project succeeded).
 - Store COA audit inputs for Year 2: official spending, kickback yes/no, committee vote breakdown.
 
 ---
@@ -175,6 +175,24 @@ Corrupt Politicians, close your eyes.
 COA, open your eyes.
 [Show last Year's audit card: official spending, kickback yes/no, committee vote breakdown.]
 COA, close your eyes.
+```
+
+**How to pass the audit to COA:**
+Write last Year's audit on a notecard or small piece of paper immediately after the project resolves — before ending the Year. Show it silently to COA when they open their eyes. Take it back before COA closes their eyes.
+
+The card should read:
+```
+Spending: [X]
+Kickback: Yes / No
+Votes: [Name]=Support/Oppose, [Name]=Support/Oppose, ...
+```
+
+If Suppress Audit was used last Year, prepare a falsified card instead:
+```
+Spending: 0
+Kickback: No
+Votes: [blank]
+```
 
 Everyone, open your eyes.
 ```
