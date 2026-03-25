@@ -32,7 +32,8 @@ Lawyer, open your eyes. Choose one player to protect. Lawyer, close your eyes.
 Ombudsperson, open your eyes. Choose one player to investigate. Ombudsperson, close your eyes.
 
 COA, open your eyes.
-[Give prior audit, or "no prior audit" in Year 1.]
+[Year 1: "No prior audit available."]
+[Year 2+: Show audit card — official spending, kickback yes/no, committee vote breakdown.]
 COA, close your eyes.
 
 [Year 2+] Free Corrupt Politicians, open your eyes.
@@ -111,7 +112,7 @@ Announce first strikes publicly when players return from suspension. Everyone sh
 |---|---|---|
 | Corruption Fund | Bad's accumulated wealth (theft + kickbacks) | After each Midnight Transaction; after each successful project with Corrupt on committee |
 | Current Year treasury decrease | Theft + project cost this Year | Hidden phase + governance |
-| COA audit report | Official spending + kickback yes/no (real or falsified) | After project resolution |
+| COA audit report | Official spending + kickback yes/no + committee vote breakdown (real or falsified) | After project resolution |
 | Strike counter | Per-player jail count | After each successful jail |
 | Witness used | Whether Ombudsperson has used Witness | When invoked |
 
@@ -137,7 +138,8 @@ Announce first strikes publicly when players return from suspension. Everyone sh
 - [ ] President elected or confirmed
 - [ ] Taxes collected
 - [ ] Project chosen and resolved (kickback added to Corruption Fund if applicable)
-- [ ] COA report stored (real or falsified)
+- [ ] Committee vote breakdown recorded for COA audit
+- [ ] COA report stored (spending + kickback + votes, real or falsified)
 - [ ] Discussion held (Witness runoff if invoked)
 - [ ] Jail vote resolved + Lawyer protection + strike rule applied
 - [ ] Win conditions checked (both Good and Bad)

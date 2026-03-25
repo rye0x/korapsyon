@@ -52,13 +52,20 @@ Each selected committee member receives a secret vote slip and marks **Support**
 1. Moderator deducts project cost from Kaban ng Bayan privately.
 2. Approved Public Spending increases by project cost.
 3. If any Corrupt on committee: add kickback printed on card to Corruption Fund. Flag COA report `Kickback: Yes`.
-4. Announce: *"The project succeeds. Approved Public Spending increases by [cost]."*
+4. Record each committee member's vote (Support/Oppose) in the COA audit for next Year.
+5. Announce: *"The project succeeds. Approved Public Spending increases by [cost]."*
 
 **Failure:**
 1. Nothing changes.
-2. COA report: `Spending: 0 · Kickback: No`.
+2. Store COA report: `Spending: 0 · Kickback: No · Votes: [breakdown]`.
 3. Announce: *"The project has failed."*
 
 ## Information Signals
 
-A failed project is suspicious if the Corrupt are suspected to be on the committee — they may have voted Oppose to avoid a kickback signal. A succeeded project with `Kickback: Yes` in the following Year's audit narrows down which committee members are Corrupt.
+Committee vote breakdowns are recorded every Year — success or failure — and delivered to the COA the following Year. This means:
+
+- A Corrupt who voted Support to earn a kickback is traceable by name in the next audit
+- A Corrupt who voted Oppose to sabotage a project is also recorded — a pattern of Oppose votes from the same player across multiple Years is suspicious
+- Suppress Audit hides the vote breakdown too — when suppressed, COA receives blank votes, not just a clean kickback result
+
+This makes the Support/Oppose decision genuinely tense for Corrupt Politicians every time they are on a committee.

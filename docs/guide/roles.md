@@ -127,16 +127,23 @@ At the start of each Hidden Phase, COA receives last Year's audit from the moder
 ```
 Official project spending: [X]
 Kickback occurred: Yes / No
+Committee votes: [Player]=Support/Oppose, [Player]=Support/Oppose, ...
 ```
 
-The COA does not learn the Midnight Transaction amount. By subtracting official spending from the public treasury decrease announcement, COA can estimate whether theft occurred.
+The audit reveals **how each committee member voted** in last Year's project — not just whether a kickback occurred. This is information no one else has. A Corrupt Politician who voted Support to earn a kickback is now traceable by name.
+
+COA does not learn the Midnight Transaction theft amount directly — but can estimate it by comparing the public treasury decrease to the official spending figure.
 
 **Year 1:** COA receives *"No prior audit available."*
 
-COA may share findings during Discussion. They are not required to.
+COA may share any or all findings during Discussion. They are not required to share anything.
+
+::: tip Strategic use
+COA knows who voted Support last Year. A player who was on the committee, voted Support, and a kickback occurred — that's a strong lead. Sharing selectively is more powerful than dumping everything at once.
+:::
 
 ::: warning Audit reliability
-Corrupt Politicians may suppress the audit any Year they steal, at a cost of 1 from their steal amount. When suppressed, COA receives a falsified report with no indication of suppression. COA cannot distinguish a real clean audit from a falsified one.
+Corrupt Politicians may suppress the audit any Year they steal, at a cost of 1 from their steal amount. When suppressed, COA receives a falsified report — `Spending: 0, Kickback: No, Votes: [blank]` — with no indication of suppression. COA cannot distinguish a real audit from a falsified one, meaning vote breakdown data also carries uncertainty once suppression is suspected.
 :::
 
 ---

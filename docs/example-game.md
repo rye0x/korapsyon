@@ -54,7 +54,7 @@ Decrease = 4 (setup theft) + 5 (project) = 9.
 **Hidden Phase**
 - Lawyer (E): Protects D.
 - Ombudsperson (F): Investigates D → **Bad-aligned**.
-- COA (G): Receives `Spending: 5 · Kickback: Yes`.
+- COA (G): Receives `Spending: 5 · Kickback: Yes · Votes: A=Support, C=Support, F=Support, H=Support, I=Oppose`.
 - Corrupt (C, D): Choose to steal. Use Suppress Audit → steal 3 (reduced by 1). Corruption Fund += 3 = **11**. COA gets falsified report.
 
 **Public Phase**
@@ -90,7 +90,7 @@ Win check: Spending 7/24. Corruption Fund 12/20. No win. F's cover is now blown.
 **Hidden Phase**
 - Lawyer (E): Protects A (A is known Good, no strike yet — protecting a key asset).
 - Ombudsperson (F): Investigates B → **Good-aligned** (confirming B safe, Witness used so cover gone anyway).
-- COA (G): Receives real Year 2 audit: `Spending: 2 · Kickback: Yes`. Realizes Year 2 was suppressed.
+- COA (G): Receives real Year 2 audit: `Spending: 2 · Kickback: Yes · Votes: A=Support, D=Support, J=Support`. Realizes Year 2 was suppressed — and now sees D voted Support on that small committee.
 - Corrupt (D only, C suspended): Choose to steal. Corruption Fund += 2 = **14**.
 
 **Public Phase**
@@ -103,7 +103,7 @@ B's term ends. A elected President.
 
 Governance: A picks Large Project (cost 6, kickback 5, committee 7). A excludes D. Committee: A, B, E, F, G, J, K. All Good/neutral. Project succeeds. No kickback. Spending = 13.
 
-COA announces real Year 2 audit: *"Spending 2, kickback occurred."* Small committee was A, D, J → D confirmed.
+COA announces real Year 2 audit: *"Spending 2, kickback occurred. Votes: A=Support, D=Support, J=Support."* All three voted Support — but only one had a kickback. D was already suspected. This confirms it.
 
 Jail vote: Majority votes D. Not protected. **D jailed — first strike.** (Returns Year 7.)
 

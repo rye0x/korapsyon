@@ -65,7 +65,16 @@ Signal alignment privately: thumbs up = Good-aligned, thumbs down = Bad-aligned.
 > *"COA, open your eyes. No prior audit available. COA, close your eyes."*
 
 *Year 2+:*
-> *"COA, open your eyes."* [Show card: Official spending + Kickback yes/no] *"COA, close your eyes."*
+> *"COA, open your eyes."*
+
+Show the audit card:
+```
+Official spending: [X]
+Kickback: Yes / No
+Committee votes: [Player]=Support, [Player]=Oppose, ...
+```
+
+> *"COA, close your eyes."*
 
 **Corrupt Politicians**
 
@@ -136,10 +145,12 @@ Add collected amount to Kaban ng Bayan.
 - Deduct project cost from Kaban ng Bayan privately.
 - Add project cost to Approved Public Spending.
 - If any Corrupt on committee: add kickback printed on card to Corruption Fund. Flag COA report `Kickback: Yes`.
+- Record each committee member's vote (Support/Oppose) for the COA audit next Year.
 - Announce: *"The project succeeds. Approved Public Spending increases by [cost]."*
 
 **Project fails (no majority):**
-- Nothing changes. Store COA report: `Spending: 0, Kickback: No`.
+- Nothing changes.
+- Store COA report: `Spending: 0 · Kickback: No · Votes: [breakdown]`.
 - Announce: *"The project has failed."*
 
 ### 6. Discussion + Witness
