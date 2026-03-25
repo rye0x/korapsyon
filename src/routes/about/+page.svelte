@@ -21,7 +21,7 @@
 			About
 		</h1>
 		<p class="text-pretty text-base text-muted-foreground sm:text-lg">
-			<strong class="font-medium text-foreground">Corruption 197</strong> is a
+			<strong class="font-medium text-foreground">Korupsyon 197</strong> is a
 			Math 197 project exploring strategic behavior through a game theory lens.
 		</p>
 	</header>
