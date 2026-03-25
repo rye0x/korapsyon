@@ -9,6 +9,7 @@
 		<div class="buttons">
 			<Button href="/play" size="lg">Play</Button>
 			<Button href="/docs/" size="lg">Docs</Button>
+			<Button href="/about" size="lg">About</Button>
 		</div>
 	</div>
 </main>
