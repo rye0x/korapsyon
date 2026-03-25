@@ -2,7 +2,7 @@
 
 **Updated on March 25, 2026 11:30 PM PST**
 
-**Corruption** is a social deduction game for 9–16 players set in a fictional government. Players hold hidden roles — good politicians trying to build public infrastructure, or corrupt politicians quietly looting the state treasury while appearing legitimate.
+**Corruption** is a social deduction game for 9–16 players set in a fictional Philippine government. Players hold hidden roles — good politicians trying to build public projects, or corrupt politicians quietly looting while appearing legitimate.
 
 ## The Core Loop
 
