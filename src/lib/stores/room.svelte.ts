@@ -185,6 +185,21 @@ function createRoomStore() {
 		};
 	}
 
+	async function connectToHostWithRetry(roomCode: string, maxAttempts: number) {
+		let lastErr: Error | null = null;
+		for (let i = 0; i < maxAttempts; i++) {
+			if (i > 0) {
+				await new Promise((r) => setTimeout(r, 1500 * i));
+			}
+			try {
+				return await peerService.connectToHost(roomCode);
+			} catch (e) {
+				lastErr = e instanceof Error ? e : new Error(String(e));
+			}
+		}
+		throw lastErr ?? new Error('Could not connect to the room host');
+	}
+
 	function setupPeerCallbacks() {
 		peerService.setCallbacks({
 			onParticipantJoin: (participant) => {
@@ -334,7 +349,7 @@ function createRoomStore() {
 			state.localParticipant = localParticipant;
 			state.participants = [localParticipant];
 
-			const conn = await peerService.connectToHost(normalizedCode);
+			const conn = await connectToHostWithRetry(normalizedCode, 3);
 
 			peerService.announceJoin(localParticipant, conn);
 

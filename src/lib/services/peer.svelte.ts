@@ -14,16 +14,49 @@ export type MessageType =
 	| 'host-transfer'
 	| 'you-were-kicked';
 
-/** Extra STUN servers improve NAT traversal; WebRTC is still limited without TURN on strict NATs. */
+function buildIceServers(): RTCIceServer[] {
+	const servers: RTCIceServer[] = [
+		{ urls: 'stun:stun.l.google.com:19302' },
+		{ urls: 'stun:stun1.l.google.com:19302' },
+		{ urls: 'stun:stun2.l.google.com:19302' },
+		{ urls: 'stun:stun3.l.google.com:19302' },
+		{ urls: 'stun:stun4.l.google.com:19302' }
+	];
+
+	const turnUrl = import.meta.env.VITE_TURN_URL as string | undefined;
+	const turnUser = import.meta.env.VITE_TURN_USERNAME as string | undefined;
+	const turnCred = import.meta.env.VITE_TURN_CREDENTIAL as string | undefined;
+
+	if (turnUrl && turnUser && turnCred) {
+		servers.push({ urls: turnUrl, username: turnUser, credential: turnCred });
+	} else {
+		servers.push(
+			{
+				urls: 'turn:openrelay.metered.ca:80',
+				username: 'openrelayproject',
+				credential: 'openrelayproject'
+			},
+			{
+				urls: 'turn:openrelay.metered.ca:443',
+				username: 'openrelayproject',
+				credential: 'openrelayproject'
+			},
+			{
+				urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+				username: 'openrelayproject',
+				credential: 'openrelayproject'
+			}
+		);
+	}
+
+	return servers;
+}
+
 function getPeerOptions(): PeerOptions {
 	return {
 		debug: 0,
 		config: {
-			iceServers: [
-				{ urls: 'stun:stun.l.google.com:19302' },
-				{ urls: 'stun:stun1.l.google.com:19302' },
-				{ urls: 'stun:stun2.l.google.com:19302' }
-			]
+			iceServers: buildIceServers()
 		}
 	};
 }
@@ -146,12 +179,16 @@ function createPeerService() {
 
 	function initializePeerOnce(roomCode: string, isAdmin: boolean): Promise<string> {
 		return new Promise((resolve, reject) => {
+			let settled = false;
+
 			state.status = 'connecting';
 			onConnectionStatusChange?.('connecting');
 
 			peer = createPeerInstance(roomCode, isAdmin);
 
 			peer.on('open', (id) => {
+				if (settled) return;
+				settled = true;
 				state.peerId = id;
 				state.status = 'connected';
 				state.error = null;
@@ -166,25 +203,30 @@ function createPeerService() {
 			peer.on('error', (err) => {
 				console.error('PeerJS error:', err);
 
-				if (err.type === 'unavailable-id') {
-					state.error = 'Room already exists or ID is taken';
-					state.status = 'error';
-					onConnectionStatusChange?.('error');
-					reject(new Error('Room already exists'));
-				} else if (err.type === 'peer-unavailable') {
-					state.error = 'Room not found or host is offline';
-					state.status = 'error';
-					onConnectionStatusChange?.('error');
-					reject(new Error('Room not found'));
-				} else {
-					state.error = err.message;
-					state.status = 'error';
-					onConnectionStatusChange?.('error');
-					reject(err);
+				if (!settled) {
+					settled = true;
+					if (err.type === 'unavailable-id') {
+						state.error = 'Room already exists or ID is taken';
+						state.status = 'error';
+						onConnectionStatusChange?.('error');
+						reject(new Error('Room already exists'));
+					} else if (err.type === 'peer-unavailable') {
+						state.error = 'Room not found or host is offline';
+						state.status = 'error';
+						onConnectionStatusChange?.('error');
+						reject(new Error('Room not found'));
+					} else {
+						state.error = err.message;
+						state.status = 'error';
+						onConnectionStatusChange?.('error');
+						reject(err);
+					}
 				}
+				// Post-open errors: log only, don't overwrite connected status
 			});
 
 			peer.on('disconnected', () => {
+				if (state.status === 'connected') return;
 				state.status = 'disconnected';
 				onConnectionStatusChange?.('disconnected');
 			});
