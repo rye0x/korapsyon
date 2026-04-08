@@ -19,10 +19,12 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'good-politician',
 		name: 'Good Politician',
 		description:
-			'A politician committed to serving the public interest. Your goal is to identify and eliminate corrupt officials.',
+			'May be elected President and serve on project committees. You have no Hidden Phase action — you are valuable as a trustworthy, kickback-free committee member. Your goal is to help the town reach the Public Works Threshold through clean projects.',
 		abilities: [
-			'Vote during day phase to eliminate suspected corrupt players',
-			'Participate in discussions to identify corruption'
+			'May be elected President; may serve on project committees',
+			'Vote in jail votes (2 votes if you are President)',
+			'No Hidden Phase action',
+			'Primary framing target for Corrupt — a first strike puts you one jail vote from permanent elimination'
 		],
 		alignment: 'good'
 	},
@@ -30,11 +32,12 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'corrupt-politician',
 		name: 'Corrupt Politician',
 		description:
-			'A politician who has succumbed to corruption. Work with other corrupt players to take control while avoiding detection.',
+			'May be elected President and serve on project committees like a Good Politician. You steal and take kickbacks into the Corruption Fund while avoiding jail. If both Corrupt Politicians are permanently eliminated, Good wins immediately.',
 		abilities: [
-			'Know the identity of other corrupt politicians',
-			'Coordinate during night phase to eliminate good players',
-			'Blend in during day discussions'
+			'At setup (before Year 1): open eyes and identify other Corrupt Politicians — your only guaranteed coordination window',
+			'Hidden Phase (optional each Year): collectively steal from Kaban ng Bayan (amount depends on how many free Corrupt steal; skip any Year to reduce suspicion)',
+			'Governance: on a successful project committee, the kickback printed on the project card is added to the Corruption Fund automatically',
+			'Hidden Phase: may Suppress Audit for 1 steal — COA gets a falsified report that Year (cannot be used if you chose not to steal)'
 		],
 		alignment: 'corrupt'
 	},
@@ -42,11 +45,12 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'lawyer',
 		name: 'Lawyer',
 		description:
-			'A legal expert who can protect players from elimination. Use your skills wisely to protect the innocent.',
+			'Each Year you grant legal protection so a majority jail vote can fail without recording a strike. Protection is secret until it triggers and does not carry over.',
 		abilities: [
-			'Protect one player each night from elimination',
-			'Cannot protect the same player two nights in a row',
-			'Cannot protect yourself'
+			'Hidden Phase: choose one active player to protect for that Year',
+			'If that player would be jailed by a majority jail vote this Year, jailing is blocked — no strike',
+			'You may protect yourself; Lawyer protection applies to Witness runoff votes as normal',
+			'When triggered, moderator announces that jailing failed due to legal protection'
 		],
 		alignment: 'good'
 	},
@@ -54,10 +58,11 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'ombudsperson',
 		name: 'Ombudsperson',
 		description:
-			'An independent investigator who can discover the true alignment of players. Your investigations are crucial for the good side.',
+			'Investigate alignments privately, then decide what to share. Once per game you may force a public runoff on a suspect.',
 		abilities: [
-			'Investigate one player each night to learn their alignment',
-			'Results are revealed at the start of the next day'
+			'Hidden Phase: investigate one player — moderator privately reveals Good-aligned or Bad-aligned (for you only; result expires end of Year)',
+			'Once per game during Discussion: Witness — publicly reveal this Year\'s investigation and trigger a runoff jail vote on that player only',
+			'After Witness, the normal jail vote still happens; using Witness exposes you as Ombudsperson'
 		],
 		alignment: 'good'
 	},
@@ -65,11 +70,11 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'coa',
 		name: 'COA (Commission on Audit)',
 		description:
-			'An auditor who can track financial irregularities. You can detect if a player performed a corrupt action.',
+			'From Year 2 onward you get last Year\'s audit: spending, whether a kickback occurred, and how each committee member voted — information no one else has. Year 1 you receive no prior audit.',
 		abilities: [
-			'Audit one player each night',
-			'Learn if the player performed any action during the night',
-			'Helps identify active corrupt players'
+			'Hidden Phase (Year 2+): receive last Year\'s audit — official project spending, kickback yes/no, committee member votes (Support/Oppose)',
+			'Year 1: moderator tells you there is no prior audit',
+			'You may share any findings in Discussion; Corrupt may Suppress Audit when stealing — falsified reports look real (e.g. zero spending, no kickback)'
 		],
 		alignment: 'good'
 	},
@@ -77,13 +82,13 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'citizen',
 		name: 'Citizen',
 		description:
-			'An ordinary citizen caught in the political struggle. Your vote and voice matter in bringing justice.',
+			'Good-aligned with no special abilities. You vote in jail votes and join Discussion. You are the bulk of the committee pool that lets Corrupt Politicians hide in larger committees.',
 		abilities: [
-			'Vote during day phase',
-			'Participate in discussions',
-			'Your collective voice can turn the tide'
+			'Vote in jail votes and participate in Discussion',
+			'No Hidden Phase powers',
+			'The numbers in committees that obscure who backed corrupt projects'
 		],
-		alignment: 'neutral'
+		alignment: 'good'
 	}
 };
 

@@ -1,16 +1,20 @@
 <script lang="ts">
 	import type { Participant } from '$lib/stores/room.svelte';
 	import * as Card from '$lib/components/ui/card';
+	import { Button } from '$lib/components/ui/button';
 	import Crown from '@lucide/svelte/icons/crown';
 	import User from '@lucide/svelte/icons/user';
 	import Users from '@lucide/svelte/icons/users';
+	import UserX from '@lucide/svelte/icons/user-x';
 
 	interface Props {
 		participants: Participant[];
 		localParticipantId?: string;
+		isAdmin?: boolean;
+		onKick?: (participantId: string) => void;
 	}
 
-	let { participants, localParticipantId }: Props = $props();
+	let { participants, localParticipantId, isAdmin = false, onKick }: Props = $props();
 
 	const sortedParticipants = $derived(
 		[...participants].sort((a, b) => {
@@ -71,6 +75,18 @@
 								{participant.isAdmin ? 'Administrator' : 'Participant'}
 							</span>
 						</div>
+						{#if isAdmin && onKick && participant.id !== localParticipantId && !participant.isAdmin}
+							<Button
+								type="button"
+								variant="ghost"
+								size="icon"
+								class="shrink-0 text-muted-foreground hover:text-destructive"
+								title="Remove from room"
+								onclick={() => onKick(participant.id)}
+							>
+								<UserX class="h-4 w-4" />
+							</Button>
+						{/if}
 					</li>
 				{/each}
 			</ul>

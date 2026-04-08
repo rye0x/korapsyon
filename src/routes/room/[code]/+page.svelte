@@ -90,9 +90,10 @@
 
 	function handleLeaveRoom() {
 		gameStore.endGame();
-		roomStore.leaveRoom();
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(`${base}/`);
+		void roomStore.leaveRoom().then(() => {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			void goto(`${base}/`);
+		});
 	}
 
 	function handleStartGame() {
@@ -282,6 +283,8 @@
 					<ParticipantsList
 						participants={roomStore.participants}
 						localParticipantId={roomStore.localParticipant?.id}
+						isAdmin={roomStore.isAdmin}
+						onKick={(id) => roomStore.kickParticipant(id)}
 					/>
 				</div>
 			</div>

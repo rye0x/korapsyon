@@ -1,6 +1,6 @@
 import { browser } from '$app/environment';
 import type { Participant, PlayerRole } from '$lib/types/game';
-import Peer, { type DataConnection } from 'peerjs';
+import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 
 export type MessageType =
 	| 'participant-join'
@@ -10,7 +10,32 @@ export type MessageType =
 	| 'ping'
 	| 'pong'
 	| 'game-start'
-	| 'game-role-assignment';
+	| 'game-role-assignment'
+	| 'host-transfer'
+	| 'you-were-kicked';
+
+/** Extra STUN servers improve NAT traversal; WebRTC is still limited without TURN on strict NATs. */
+function getPeerOptions(): PeerOptions {
+	return {
+		debug: 0,
+		config: {
+			iceServers: [
+				{ urls: 'stun:stun.l.google.com:19302' },
+				{ urls: 'stun:stun1.l.google.com:19302' },
+				{ urls: 'stun:stun2.l.google.com:19302' }
+			]
+		}
+	};
+}
+
+export interface HostTransferPayload {
+	roomCode: string;
+	participants: Participant[];
+}
+
+export interface YouWereKickedPayload {
+	reason?: string;
+}
 
 export interface PeerMessage {
 	type: MessageType;
@@ -62,32 +87,69 @@ function createPeerService() {
 	let onConnectionStatusChange: ((status: ConnectionStatus) => void) | null = null;
 	let onGameStart: ((roleAssignments: PlayerRole[]) => void) | null = null;
 	let onGameRoleAssignment: ((role: PlayerRole) => void) | null = null;
-
-	function generatePeerId(roomCode: string, isAdmin: boolean): string {
-		if (isAdmin) {
-			return `room-${roomCode}-admin`;
-		}
-		return `room-${roomCode}-${crypto.randomUUID().slice(0, 8)}`;
-	}
+	let onHostConnectionLost: (() => void) | null = null;
+	let onHostTransfer: ((payload: HostTransferPayload) => void) | null = null;
+	let onKicked: ((payload: YouWereKickedPayload) => void) | null = null;
 
 	function getAdminPeerId(roomCode: string): string {
 		return `room-${roomCode}-admin`;
 	}
 
-	async function initializePeer(roomCode: string, isAdmin: boolean): Promise<string> {
+	function createPeerInstance(roomCode: string, isAdmin: boolean): Peer {
+		const opts = getPeerOptions();
+		if (isAdmin) {
+			const id = getAdminPeerId(roomCode);
+			return new Peer(id, opts);
+		}
+		/** Server-assigned IDs avoid collisions / invalid-id with custom strings and scale to many joiners. */
+		return new Peer(opts);
+	}
+
+	async function initializePeer(
+		roomCode: string,
+		isAdmin: boolean,
+		options?: { adminIdRetries?: number }
+	): Promise<string> {
 		if (!browser) {
 			throw new Error('PeerJS can only be initialized in the browser');
 		}
 
-		return new Promise((resolve, reject) => {
-			const peerId = generatePeerId(roomCode, isAdmin);
+		const maxAttempts = isAdmin
+			? Math.max(1, (options?.adminIdRetries ?? 6) + 1)
+			: 1;
+		let lastErr: Error | null = null;
 
+		for (let attempt = 0; attempt < maxAttempts; attempt++) {
+			if (attempt > 0) {
+				await new Promise((r) => setTimeout(r, 350 * attempt));
+			}
+
+			try {
+				const id = await initializePeerOnce(roomCode, isAdmin);
+				return id;
+			} catch (err) {
+				const e = err instanceof Error ? err : new Error(String(err));
+				lastErr = e;
+				const isIdTaken =
+					e.message === 'Room already exists' ||
+					(err as { type?: string }).type === 'unavailable-id';
+				destroy();
+				if (isAdmin && isIdTaken && attempt < maxAttempts - 1) {
+					continue;
+				}
+				throw e;
+			}
+		}
+
+		throw lastErr ?? new Error('Failed to initialize peer');
+	}
+
+	function initializePeerOnce(roomCode: string, isAdmin: boolean): Promise<string> {
+		return new Promise((resolve, reject) => {
 			state.status = 'connecting';
 			onConnectionStatusChange?.('connecting');
 
-			peer = new Peer(peerId, {
-				debug: 1
-			});
+			peer = createPeerInstance(roomCode, isAdmin);
 
 			peer.on('open', (id) => {
 				state.peerId = id;
@@ -148,6 +210,8 @@ function createPeerService() {
 		conn.on('close', () => {
 			state.connectedPeers.delete(conn.peer);
 			state.connectedPeers = new Map(state.connectedPeers);
+			/** Remote peer id — identifies who left (not the host id). */
+			onParticipantLeave?.(conn.peer);
 		});
 
 		conn.on('error', (err) => {
@@ -194,7 +258,29 @@ function createPeerService() {
 				onGameRoleAssignment?.(payload.role);
 				break;
 			}
+			case 'host-transfer': {
+				const payload = message.payload as HostTransferPayload;
+				onHostTransfer?.(payload);
+				break;
+			}
+			case 'you-were-kicked': {
+				const payload = message.payload as YouWereKickedPayload;
+				onKicked?.(payload);
+				break;
+			}
 		}
+	}
+
+	function wireOutgoingHostConnection(conn: DataConnection) {
+		conn.on('data', (data) => {
+			handleMessage(conn, data as PeerMessage);
+		});
+		conn.on('close', () => {
+			state.connectedPeers.delete(conn.peer);
+			state.connectedPeers = new Map(state.connectedPeers);
+			/** conn.peer is the host's id — do not call onParticipantLeave (that removes the admin from the roster). */
+			onHostConnectionLost?.();
+		});
 	}
 
 	async function connectToHost(roomCode: string): Promise<DataConnection> {
@@ -203,6 +289,8 @@ function createPeerService() {
 		}
 
 		const adminPeerId = getAdminPeerId(roomCode);
+		const existing = state.connectedPeers.get(adminPeerId);
+		existing?.close();
 
 		return new Promise((resolve, reject) => {
 			const conn = peer!.connect(adminPeerId, {
@@ -212,7 +300,15 @@ function createPeerService() {
 			const timeout = setTimeout(() => {
 				conn.close();
 				reject(new Error('Connection timeout - room may not exist'));
-			}, 10000);
+			}, 15000);
+
+			wireOutgoingHostConnection(conn);
+
+			conn.on('error', (err) => {
+				clearTimeout(timeout);
+				console.error('Connection error:', err);
+				reject(err);
+			});
 
 			conn.on('open', () => {
 				clearTimeout(timeout);
@@ -220,23 +316,50 @@ function createPeerService() {
 				state.connectedPeers = new Map(state.connectedPeers);
 				resolve(conn);
 			});
-
-			conn.on('data', (data) => {
-				handleMessage(conn, data as PeerMessage);
-			});
-
-			conn.on('close', () => {
-				state.connectedPeers.delete(conn.peer);
-				state.connectedPeers = new Map(state.connectedPeers);
-				onParticipantLeave?.(conn.peer);
-			});
-
-			conn.on('error', (err) => {
-				clearTimeout(timeout);
-				console.error('Connection error:', err);
-				reject(err);
-			});
 		});
+	}
+
+	async function reconnectToHostWithBackoff(roomCode: string, maxAttempts = 15): Promise<DataConnection> {
+		let lastErr: Error | null = null;
+		for (let i = 0; i < maxAttempts; i++) {
+			if (i > 0) {
+				await new Promise((r) => setTimeout(r, Math.min(350 * i, 4000)));
+			}
+			try {
+				return await connectToHost(roomCode);
+			} catch (e) {
+				lastErr = e instanceof Error ? e : new Error(String(e));
+			}
+		}
+		throw lastErr ?? new Error('Could not reconnect to the room host');
+	}
+
+	function getConnection(remotePeerId: string): DataConnection | undefined {
+		return state.connectedPeers.get(remotePeerId);
+	}
+
+	function sendHostTransfer(conn: DataConnection, payload: HostTransferPayload) {
+		sendMessageToConnection(conn, {
+			type: 'host-transfer',
+			payload,
+			timestamp: Date.now()
+		});
+	}
+
+	function notifyYouWereKicked(conn: DataConnection, payload: YouWereKickedPayload = {}) {
+		sendMessageToConnection(conn, {
+			type: 'you-were-kicked',
+			payload,
+			timestamp: Date.now()
+		});
+	}
+
+	function kickRemotePeer(remotePeerId: string): boolean {
+		const conn = state.connectedPeers.get(remotePeerId);
+		if (!conn?.open) return false;
+		notifyYouWereKicked(conn);
+		conn.close();
+		return true;
 	}
 
 	function sendMessageToConnection(conn: DataConnection, message: PeerMessage) {
@@ -347,6 +470,9 @@ function createPeerService() {
 		onConnectionStatusChange?: (status: ConnectionStatus) => void;
 		onGameStart?: (roleAssignments: PlayerRole[]) => void;
 		onGameRoleAssignment?: (role: PlayerRole) => void;
+		onHostConnectionLost?: () => void;
+		onHostTransfer?: (payload: HostTransferPayload) => void;
+		onKicked?: (payload: YouWereKickedPayload) => void;
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
@@ -356,6 +482,9 @@ function createPeerService() {
 			onConnectionStatusChange = callbacks.onConnectionStatusChange;
 		if (callbacks.onGameStart) onGameStart = callbacks.onGameStart;
 		if (callbacks.onGameRoleAssignment) onGameRoleAssignment = callbacks.onGameRoleAssignment;
+		if (callbacks.onHostConnectionLost) onHostConnectionLost = callbacks.onHostConnectionLost;
+		if (callbacks.onHostTransfer) onHostTransfer = callbacks.onHostTransfer;
+		if (callbacks.onKicked) onKicked = callbacks.onKicked;
 	}
 
 	return {
@@ -376,6 +505,11 @@ function createPeerService() {
 		},
 		initializePeer,
 		connectToHost,
+		reconnectToHostWithBackoff,
+		getConnection,
+		sendHostTransfer,
+		kickRemotePeer,
+		getAdminPeerId,
 		sendParticipantJoin,
 		sendParticipantLeave,
 		sendParticipantList,

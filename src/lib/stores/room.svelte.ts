@@ -1,6 +1,14 @@
 import { browser } from '$app/environment';
-import { peerService, type ConnectionStatus } from '$lib/services/peer.svelte';
+import {
+	peerService,
+	type ConnectionStatus,
+	type HostTransferPayload,
+	type YouWereKickedPayload
+} from '$lib/services/peer.svelte';
 import type { Participant, PlayerRole } from '$lib/types/game';
+
+let assumingHost = false;
+let hostReconnectInFlight: Promise<void> | null = null;
 
 export type { Participant };
 
@@ -84,6 +92,99 @@ function createRoomStore() {
 		if (callbacks.onGameRoleAssignment) gameRoleAssignmentCallback = callbacks.onGameRoleAssignment;
 	}
 
+	function pickHostSuccessor(participants: Participant[], leavingAdminId: string): Participant | null {
+		const others = participants.filter((p) => p.id !== leavingAdminId);
+		const candidates = others.filter((p) => !p.isAdmin);
+		if (candidates.length === 0) return null;
+		return [...candidates].sort((a, b) => a.joinedAt - b.joinedAt)[0] ?? null;
+	}
+
+	function buildParticipantsAfterHostTransfer(
+		participants: Participant[],
+		oldAdminId: string,
+		successorId: string
+	): Participant[] {
+		return participants
+			.filter((p) => p.id !== oldAdminId)
+			.map((p) => ({ ...p, isAdmin: p.id === successorId }));
+	}
+
+	async function assumeHostRole(payload: HostTransferPayload) {
+		if (!payload.roomCode || !state.localParticipant) return;
+		assumingHost = true;
+		try {
+			peerService.destroy();
+			const peerId = await peerService.initializePeer(payload.roomCode, true, { adminIdRetries: 12 });
+			const meId = state.localParticipant.id;
+			const merged = payload.participants.map((p) =>
+				p.id === meId ? { ...p, isAdmin: true, peerId } : { ...p, isAdmin: false }
+			);
+			const me = merged.find((p) => p.id === meId);
+			if (me) {
+				state.localParticipant = me;
+				state.participants = merged;
+				state.code = payload.roomCode;
+				state.isAdmin = true;
+				state.isConnected = true;
+				state.connectionStatus = 'connected';
+				state.error = null;
+				saveSession({
+					code: payload.roomCode,
+					participantId: me.id,
+					participantName: me.name,
+					isAdmin: true,
+					joinedAt: me.joinedAt
+				});
+				peerService.sendParticipantList(state.participants);
+			}
+		} catch (e) {
+			state.error = e instanceof Error ? e.message : 'Failed to become host';
+			state.connectionStatus = 'error';
+			state.isConnected = false;
+		} finally {
+			assumingHost = false;
+		}
+	}
+
+	async function handleHostReconnect() {
+		if (!state.code || !state.localParticipant || state.isAdmin || assumingHost) return;
+		if (hostReconnectInFlight) return hostReconnectInFlight;
+
+		hostReconnectInFlight = (async () => {
+			state.connectionStatus = 'connecting';
+			try {
+				const conn = await peerService.reconnectToHostWithBackoff(state.code!);
+				peerService.announceJoin(state.localParticipant!, conn);
+				state.isConnected = true;
+				state.connectionStatus = 'connected';
+				state.error = null;
+			} catch {
+				state.error = 'Lost connection to the room host';
+				state.isConnected = false;
+				state.connectionStatus = 'error';
+			} finally {
+				hostReconnectInFlight = null;
+			}
+		})();
+
+		return hostReconnectInFlight;
+	}
+
+	function handleKicked(_payload: YouWereKickedPayload) {
+		peerService.destroy();
+		clearStoredSession();
+		state = {
+			code: null,
+			isAdmin: false,
+			participants: [],
+			localParticipant: null,
+			isConnected: false,
+			connectionStatus: 'disconnected',
+			error: 'You were removed from the room by the host',
+			isReconnecting: false
+		};
+	}
+
 	function setupPeerCallbacks() {
 		peerService.setCallbacks({
 			onParticipantJoin: (participant) => {
@@ -125,6 +226,15 @@ function createRoomStore() {
 			},
 			onGameRoleAssignment: (role) => {
 				gameRoleAssignmentCallback?.(role);
+			},
+			onHostConnectionLost: () => {
+				void handleHostReconnect();
+			},
+			onHostTransfer: (payload) => {
+				void assumeHostRole(payload);
+			},
+			onKicked: (payload) => {
+				handleKicked(payload);
 			}
 		});
 	}
@@ -160,7 +270,7 @@ function createRoomStore() {
 		};
 
 		try {
-			const peerId = await peerService.initializePeer(code, true);
+			const peerId = await peerService.initializePeer(code, true, { adminIdRetries: 8 });
 
 			const localParticipant: Participant = {
 				id: participantId,
@@ -273,7 +383,11 @@ function createRoomStore() {
 		};
 
 		try {
-			const peerId = await peerService.initializePeer(session.code, session.isAdmin);
+			const peerId = await peerService.initializePeer(
+				session.code,
+				session.isAdmin,
+				session.isAdmin ? { adminIdRetries: 12 } : undefined
+			);
 
 			const localParticipant: Participant = {
 				id: session.participantId,
@@ -314,7 +428,25 @@ function createRoomStore() {
 		return true;
 	}
 
-	function leaveRoom(): void {
+	async function leaveRoom(): Promise<void> {
+		const admin = state.localParticipant;
+		const code = state.code;
+
+		if (admin?.isAdmin && code && state.participants.length > 1) {
+			const successor = pickHostSuccessor(state.participants, admin.id);
+			if (successor?.peerId) {
+				const conn = peerService.getConnection(successor.peerId);
+				if (conn) {
+					const nextList = buildParticipantsAfterHostTransfer(state.participants, admin.id, successor.id);
+					peerService.sendHostTransfer(conn, {
+						roomCode: code,
+						participants: nextList
+					});
+					await new Promise((r) => setTimeout(r, 550));
+				}
+			}
+		}
+
 		if (state.localParticipant) {
 			peerService.sendParticipantLeave(state.localParticipant.id);
 		}
@@ -332,6 +464,15 @@ function createRoomStore() {
 			error: null,
 			isReconnecting: false
 		};
+	}
+
+	function kickParticipant(targetParticipantId: string): boolean {
+		if (!state.isAdmin || !state.localParticipant || targetParticipantId === state.localParticipant.id) {
+			return false;
+		}
+		const target = state.participants.find((p) => p.id === targetParticipantId);
+		if (!target?.peerId) return false;
+		return peerService.kickRemotePeer(target.peerId);
 	}
 
 	function addParticipant(participant: Participant): void {
@@ -393,6 +534,7 @@ function createRoomStore() {
 		joinRoom,
 		reconnectToRoom,
 		leaveRoom,
+		kickParticipant,
 		addParticipant,
 		removeParticipant,
 		setError,
