@@ -6,15 +6,23 @@
 	import User from '@lucide/svelte/icons/user';
 	import Users from '@lucide/svelte/icons/users';
 	import UserX from '@lucide/svelte/icons/user-x';
+	import Star from '@lucide/svelte/icons/star';
 
 	interface Props {
 		participants: Participant[];
 		localParticipantId?: string;
 		isAdmin?: boolean;
+		presidentId?: string | null;
 		onKick?: (participantId: string) => void;
 	}
 
-	let { participants, localParticipantId, isAdmin = false, onKick }: Props = $props();
+	let {
+		participants,
+		localParticipantId,
+		isAdmin = false,
+		presidentId = null,
+		onKick
+	}: Props = $props();
 
 	const sortedParticipants = $derived(
 		[...participants].sort((a, b) => {
@@ -45,16 +53,22 @@
 						class="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors {participant.id ===
 						localParticipantId
 							? 'border-primary/50 bg-primary/5'
+							: ''} {participant.id === presidentId
+							? 'border-amber-500/50 bg-amber-500/5'
 							: ''}"
 					>
 						<div class="relative">
 							<div
 								class="flex h-9 w-9 items-center justify-center rounded-full {participant.isAdmin
 									? 'bg-amber-500/10 text-amber-500'
-									: 'bg-muted text-muted-foreground'}"
+									: participant.id === presidentId
+										? 'bg-amber-500/10 text-amber-500'
+										: 'bg-muted text-muted-foreground'}"
 							>
 								{#if participant.isAdmin}
 									<Crown class="h-4 w-4" />
+								{:else if participant.id === presidentId}
+									<Star class="h-4 w-4" />
 								{:else}
 									<User class="h-4 w-4" />
 								{/if}
@@ -72,7 +86,13 @@
 								{/if}
 							</span>
 							<span class="text-xs text-muted-foreground">
-								{participant.isAdmin ? 'Administrator' : 'Participant'}
+								{#if participant.isAdmin}
+									Administrator
+								{:else if participant.id === presidentId}
+									President
+								{:else}
+									Participant
+								{/if}
 							</span>
 						</div>
 						{#if isAdmin && onKick && participant.id !== localParticipantId && !participant.isAdmin}

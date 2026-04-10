@@ -1,5 +1,5 @@
 import { browser } from '$app/environment';
-import type { Participant, PlayerRole } from '$lib/types/game';
+import type { Participant, PlayerRole, AdminMessage } from '$lib/types/game';
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 
 export type MessageType =
@@ -12,7 +12,9 @@ export type MessageType =
 	| 'game-start'
 	| 'game-role-assignment'
 	| 'host-transfer'
-	| 'you-were-kicked';
+	| 'you-were-kicked'
+	| 'president-update'
+	| 'admin-message';
 
 function buildIceServers(): RTCIceServer[] {
 	const servers: RTCIceServer[] = [
@@ -96,6 +98,14 @@ export interface GameRoleAssignmentPayload {
 	role: PlayerRole;
 }
 
+export interface PresidentUpdatePayload {
+	presidentId: string | null;
+}
+
+export interface AdminMessagePayload {
+	message: AdminMessage;
+}
+
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 
 interface PeerServiceState {
@@ -123,6 +133,8 @@ function createPeerService() {
 	let onHostConnectionLost: (() => void) | null = null;
 	let onHostTransfer: ((payload: HostTransferPayload) => void) | null = null;
 	let onKicked: ((payload: YouWereKickedPayload) => void) | null = null;
+	let onPresidentUpdate: ((presidentId: string | null) => void) | null = null;
+	let onAdminMessage: ((message: AdminMessage) => void) | null = null;
 
 	function getAdminPeerId(roomCode: string): string {
 		return `room-${roomCode}-admin`;
@@ -308,6 +320,16 @@ function createPeerService() {
 			case 'you-were-kicked': {
 				const payload = message.payload as YouWereKickedPayload;
 				onKicked?.(payload);
+				break;
+			}
+			case 'president-update': {
+				const payload = message.payload as PresidentUpdatePayload;
+				onPresidentUpdate?.(payload.presidentId);
+				break;
+			}
+			case 'admin-message': {
+				const payload = message.payload as AdminMessagePayload;
+				onAdminMessage?.(payload.message);
 				break;
 			}
 		}
@@ -505,6 +527,10 @@ function createPeerService() {
 		broadcast(startMessage);
 	}
 
+	function sendMessageToConn(conn: DataConnection, message: PeerMessage) {
+		sendMessageToConnection(conn, message);
+	}
+
 	function setCallbacks(callbacks: {
 		onParticipantJoin?: (participant: Participant) => void;
 		onParticipantLeave?: (participantId: string) => void;
@@ -515,6 +541,8 @@ function createPeerService() {
 		onHostConnectionLost?: () => void;
 		onHostTransfer?: (payload: HostTransferPayload) => void;
 		onKicked?: (payload: YouWereKickedPayload) => void;
+		onPresidentUpdate?: (presidentId: string | null) => void;
+		onAdminMessage?: (message: AdminMessage) => void;
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
@@ -527,6 +555,8 @@ function createPeerService() {
 		if (callbacks.onHostConnectionLost) onHostConnectionLost = callbacks.onHostConnectionLost;
 		if (callbacks.onHostTransfer) onHostTransfer = callbacks.onHostTransfer;
 		if (callbacks.onKicked) onKicked = callbacks.onKicked;
+		if (callbacks.onPresidentUpdate) onPresidentUpdate = callbacks.onPresidentUpdate;
+		if (callbacks.onAdminMessage) onAdminMessage = callbacks.onAdminMessage;
 	}
 
 	return {
@@ -558,6 +588,7 @@ function createPeerService() {
 		announceJoin,
 		broadcast,
 		broadcastGameStart,
+		sendMessageToConn,
 		destroy,
 		setCallbacks
 	};

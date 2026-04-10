@@ -1,9 +1,9 @@
 import { browser } from '$app/environment';
 import { peerService } from '$lib/services/peer.svelte';
 import { roomStore } from '$lib/stores/room.svelte';
-import type { Participant, Role, RoleType, PlayerRole, GamePhase } from '$lib/types/game';
+import type { Participant, Role, RoleType, PlayerRole, GamePhase, AdminMessage } from '$lib/types/game';
 
-export type { Role, RoleType, PlayerRole, GamePhase };
+export type { Role, RoleType, PlayerRole, GamePhase, AdminMessage };
 
 export interface GameState {
 	phase: GamePhase;
@@ -12,6 +12,9 @@ export interface GameState {
 	round: number;
 	isStarting: boolean;
 	showRoleReveal: boolean;
+	presidentId: string | null;
+	showPresidentReveal: boolean;
+	incomingMessage: AdminMessage | null;
 }
 
 export const ROLES: Record<RoleType, Role> = {
@@ -19,12 +22,13 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'good-politician',
 		name: 'Good Politician',
 		description:
-			'May be elected President and serve on project committees. You have no Hidden Phase action — you are valuable as a trustworthy, kickback-free committee member. Your goal is to help the town reach the Public Works Threshold through clean projects.',
+			'You are a Good Politician. Your involvement in projects increases the Public Spending Threshold, helping the town reach its goal. You can be elected President and serve on project committees. You can also trigger Auto Jail on suspected corrupt players.',
 		abilities: [
+			'Auto Jail — Can vote to jail suspected corrupt politicians (3 Years Jail Time)',
+			'Good Projects — Involvement in projects increases the Public Spending Threshold',
 			'May be elected President; may serve on project committees',
 			'Vote in jail votes (2 votes if you are President)',
-			'No Hidden Phase action',
-			'Primary framing target for Corrupt — a first strike puts you one jail vote from permanent elimination'
+			'President is the only one who can see the selected committee (not open to public)'
 		],
 		alignment: 'good'
 	},
@@ -32,12 +36,13 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'corrupt-politician',
 		name: 'Corrupt Politician',
 		description:
-			'May be elected President and serve on project committees like a Good Politician. You steal and take kickbacks into the Corruption Fund while avoiding jail. If both Corrupt Politicians are permanently eliminated, Good wins immediately.',
+			'You are a Corrupt Politician. There are 3 of you. You steal from the Kaban ng Bayan and take kickbacks into the Corruption Fund while avoiding jail. If all 3 Corrupt Politicians are permanently eliminated, Good wins immediately.',
 		abilities: [
-			'At setup (before Year 1): open eyes and identify other Corrupt Politicians — your only guaranteed coordination window',
-			'Hidden Phase (optional each Year): collectively steal from Kaban ng Bayan (amount depends on how many free Corrupt steal; skip any Year to reduce suspicion)',
-			'Governance: on a successful project committee, the kickback printed on the project card is added to the Corruption Fund automatically',
-			'Hidden Phase: may Suppress Audit for 1 steal — COA gets a falsified report that Year (cannot be used if you chose not to steal)'
+			'Silence COA — Costs 2 coins to silence the COA during the public phase',
+			'Hitman — Costs 11 coins to permanently eliminate a player',
+			'Stealing: Amount depends on how many free Corrupt Politicians steal (3 → split three ways, 2 → split two ways, 1 → take all)',
+			'At setup: open eyes and identify other Corrupt Politicians',
+			'On a successful project committee, the kickback is added to the Corruption Fund automatically'
 		],
 		alignment: 'corrupt'
 	},
@@ -45,12 +50,12 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'lawyer',
 		name: 'Lawyer',
 		description:
-			'Each Year you grant legal protection so a majority jail vote can fail without recording a strike. Protection is secret until it triggers and does not carry over.',
+			'You are the Lawyer. You can protect players from being jailed and save players from being eliminated. Your protection abilities are crucial for keeping key players in the game.',
 		abilities: [
-			'Hidden Phase: choose one active player to protect for that Year',
-			'If that player would be jailed by a majority jail vote this Year, jailing is blocked — no strike',
-			'You may protect yourself; Lawyer protection applies to Witness runoff votes as normal',
-			'When triggered, moderator announces that jailing failed due to legal protection'
+			'Protect — Choose a player to protect from jailing this round',
+			'Save — Choose a player to save from elimination (Hitman)',
+			'You may protect yourself',
+			'When triggered, moderator announces that jailing/elimination was blocked'
 		],
 		alignment: 'good'
 	},
@@ -70,11 +75,14 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'coa',
 		name: 'COA (Commission on Audit)',
 		description:
-			'From Year 2 onward you get last Year\'s audit: spending, whether a kickback occurred, and how each committee member voted — information no one else has. Year 1 you receive no prior audit.',
+			'You are the COA. You receive critical financial information that no one else has access to. Use this information wisely during Discussion to expose corruption. Corrupt Politicians can silence you for 2 coins.',
 		abilities: [
-			'Hidden Phase (Year 2+): receive last Year\'s audit — official project spending, kickback yes/no, committee member votes (Support/Oppose)',
-			'Year 1: moderator tells you there is no prior audit',
-			'You may share any findings in Discussion; Corrupt may Suppress Audit when stealing — falsified reports look real (e.g. zero spending, no kickback)'
+			'Information — You can see the following each round:',
+			'  1. Public Spending Threshold',
+			'  2. Kaban ng Bayan (national treasury amount)',
+			'  3. Amount Stolen by corrupt politicians',
+			'  4. If there is a kickback + committee members involved',
+			'Can be silenced by Corrupt Politicians (costs them 2 coins)'
 		],
 		alignment: 'good'
 	},
@@ -92,9 +100,22 @@ export const ROLES: Record<RoleType, Role> = {
 	}
 };
 
+export const PRESIDENT_INFO = {
+	name: 'President',
+	description:
+		'You have been elected President. You are the only one who can see the selected committee — this information is not open to the public. Use your power wisely to guide projects and protect the nation.',
+	abilities: [
+		'Only the President can see the selected project committee members',
+		'Committee composition is hidden from all other players',
+		'Your jail vote counts as 2 votes',
+		'You may serve on project committees',
+		'Good Politicians involved in projects increase the Public Spending Threshold'
+	]
+};
+
 export const MIN_PLAYERS = 13;
 export const MAX_PLAYERS = 16;
-export const FIXED_ROLES_COUNT = 7;
+export const FIXED_ROLES_COUNT = 8; // 2 Good + 3 Corrupt + 1 Lawyer + 1 Ombudsperson + 1 COA
 
 const GAME_SESSION_KEY = 'game_session';
 
@@ -102,6 +123,7 @@ interface StoredGameSession {
 	phase: GamePhase;
 	localRole: Role | null;
 	round: number;
+	presidentId: string | null;
 }
 
 function createGameStore() {
@@ -111,7 +133,10 @@ function createGameStore() {
 		localRole: null,
 		round: 0,
 		isStarting: false,
-		showRoleReveal: false
+		showRoleReveal: false,
+		presidentId: null,
+		showPresidentReveal: false,
+		incomingMessage: null
 	});
 
 	function saveGameSession(): void {
@@ -119,7 +144,8 @@ function createGameStore() {
 			const session: StoredGameSession = {
 				phase: state.phase,
 				localRole: state.localRole,
-				round: state.round
+				round: state.round,
+				presidentId: state.presidentId
 			};
 			sessionStorage.setItem(GAME_SESSION_KEY, JSON.stringify(session));
 		}
@@ -148,6 +174,7 @@ function createGameStore() {
 			state.phase = session.phase;
 			state.localRole = session.localRole;
 			state.round = session.round;
+			state.presidentId = session.presidentId ?? null;
 			return true;
 		}
 		return false;
@@ -187,6 +214,7 @@ function createGameStore() {
 			'good-politician',
 			'corrupt-politician',
 			'corrupt-politician',
+			'corrupt-politician',
 			'lawyer',
 			'ombudsperson',
 			'coa'
@@ -224,6 +252,7 @@ function createGameStore() {
 		state.playerRoles = roleAssignments;
 		state.phase = 'role-reveal';
 		state.round = 1;
+		state.presidentId = null;
 
 		peerService.broadcastGameStart(roleAssignments, roomStore.participants);
 
@@ -269,6 +298,69 @@ function createGameStore() {
 		saveGameSession();
 	}
 
+	function setPresident(participantId: string): void {
+		state.presidentId = participantId;
+		saveGameSession();
+		// Broadcast to all players
+		peerService.broadcast({
+			type: 'president-update',
+			payload: { presidentId: participantId },
+			timestamp: Date.now()
+		});
+	}
+
+	function endPresidency(): void {
+		state.presidentId = null;
+		saveGameSession();
+		peerService.broadcast({
+			type: 'president-update',
+			payload: { presidentId: null },
+			timestamp: Date.now()
+		});
+	}
+
+	function receivePresidentUpdate(presidentId: string | null): void {
+		const localId = roomStore.localParticipant?.id;
+		const iAmPresident = presidentId != null && presidentId === localId;
+		state.presidentId = presidentId;
+		state.showPresidentReveal = iAmPresident;
+		saveGameSession();
+	}
+
+	function closePresidentReveal(): void {
+		state.showPresidentReveal = false;
+	}
+
+	function sendAdminMessage(toParticipantId: string, toName: string, message: string): void {
+		const target = roomStore.participants.find((p) => p.id === toParticipantId);
+		if (!target?.peerId) return;
+
+		const conn = peerService.getConnection(target.peerId);
+		if (!conn) return;
+
+		const adminMsg: AdminMessage = {
+			from: 'Admin',
+			to: toParticipantId,
+			toName,
+			message,
+			timestamp: Date.now()
+		};
+
+		peerService.sendMessageToConn(conn, {
+			type: 'admin-message',
+			payload: { message: adminMsg },
+			timestamp: Date.now()
+		});
+	}
+
+	function receiveAdminMessage(msg: AdminMessage): void {
+		state.incomingMessage = msg;
+	}
+
+	function dismissIncomingMessage(): void {
+		state.incomingMessage = null;
+	}
+
 	function endGame(): void {
 		state = {
 			phase: 'lobby',
@@ -276,7 +368,10 @@ function createGameStore() {
 			localRole: null,
 			round: 0,
 			isStarting: false,
-			showRoleReveal: false
+			showRoleReveal: false,
+			presidentId: null,
+			showPresidentReveal: false,
+			incomingMessage: null
 		};
 		clearGameSession();
 	}
@@ -289,6 +384,12 @@ function createGameStore() {
 
 		const playerRole = state.playerRoles.find((r) => r.participantId === localParticipantId);
 		return playerRole?.role ?? null;
+	}
+
+	function getPresidentName(): string | null {
+		if (!state.presidentId) return null;
+		const player = state.playerRoles.find((r) => r.participantId === state.presidentId);
+		return player?.participantName ?? null;
 	}
 
 	return {
@@ -322,6 +423,18 @@ function createGameStore() {
 		get canStart() {
 			return canStartGame();
 		},
+		get presidentId() {
+			return state.presidentId;
+		},
+		get presidentName() {
+			return getPresidentName();
+		},
+		get incomingMessage() {
+			return state.incomingMessage;
+		},
+		get showPresidentReveal() {
+			return state.showPresidentReveal;
+		},
 		getPlayersExcludingAdmin,
 		getLocalPlayerRole,
 		startGame,
@@ -329,6 +442,13 @@ function createGameStore() {
 		receiveRoleAssignment,
 		closeRoleReveal,
 		setPhase,
+		setPresident,
+		endPresidency,
+		receivePresidentUpdate,
+		closePresidentReveal,
+		sendAdminMessage,
+		receiveAdminMessage,
+		dismissIncomingMessage,
 		endGame,
 		restoreGameSession,
 		clearGameSession

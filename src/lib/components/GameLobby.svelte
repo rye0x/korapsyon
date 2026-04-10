@@ -4,11 +4,14 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import { cn } from '$lib/utils';
+	import { dev } from '$app/environment';
 	import Play from '@lucide/svelte/icons/play';
 	import Users from '@lucide/svelte/icons/users';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import AlertCircle from '@lucide/svelte/icons/alert-circle';
 	import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
+	import UserPlus from '@lucide/svelte/icons/user-plus';
+	import UserMinus from '@lucide/svelte/icons/user-minus';
 
 	interface Props {
 		onStartGame: () => void;
@@ -93,7 +96,7 @@
 				</div>
 				<div class="flex justify-between">
 					<span>Corrupt Politicians</span>
-					<span class="font-medium text-red-500">2</span>
+					<span class="font-medium text-red-500">3</span>
 				</div>
 				<div class="flex justify-between">
 					<span>Lawyer</span>
@@ -109,10 +112,33 @@
 				</div>
 				<div class="flex justify-between">
 					<span>Citizens</span>
-					<span class="font-medium text-blue-500">{Math.max(0, playerCount - 7)}</span>
+					<span class="font-medium text-blue-500">{Math.max(0, playerCount - 8)}</span>
 				</div>
 			</div>
 		</div>
+
+		{#if dev && isAdmin}
+			<div class="flex gap-2">
+				<Button
+					variant="outline"
+					size="sm"
+					class="flex-1 gap-1 border-dashed text-xs"
+					onclick={() => roomStore.populateFakePlayers(MIN_PLAYERS)}
+				>
+					<UserPlus class="h-3 w-3" />
+					Fill {MIN_PLAYERS} Players
+				</Button>
+				<Button
+					variant="outline"
+					size="sm"
+					class="flex-1 gap-1 border-dashed text-xs"
+					onclick={() => roomStore.clearFakePlayers()}
+				>
+					<UserMinus class="h-3 w-3" />
+					Clear Fake
+				</Button>
+			</div>
+		{/if}
 
 		{#if isAdmin}
 			<Button

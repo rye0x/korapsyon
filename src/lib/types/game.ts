@@ -39,4 +39,15 @@ export interface GameState {
 	round: number;
 	isStarting: boolean;
 	showRoleReveal: boolean;
+	presidentId: string | null;
+	showPresidentReveal: boolean;
+	incomingMessage: AdminMessage | null;
+}
+
+export interface AdminMessage {
+	from: string;
+	to: string;
+	toName: string;
+	message: string;
+	timestamp: number;
 }

@@ -5,7 +5,7 @@ import {
 	type HostTransferPayload,
 	type YouWereKickedPayload
 } from '$lib/services/peer.svelte';
-import type { Participant, PlayerRole } from '$lib/types/game';
+import type { Participant, PlayerRole, AdminMessage } from '$lib/types/game';
 
 let assumingHost = false;
 let hostReconnectInFlight: Promise<void> | null = null;
@@ -83,13 +83,19 @@ function createRoomStore() {
 
 	let gameStartCallback: ((roleAssignments: PlayerRole[]) => void) | null = null;
 	let gameRoleAssignmentCallback: ((role: PlayerRole) => void) | null = null;
+	let presidentUpdateCallback: ((presidentId: string | null) => void) | null = null;
+	let adminMessageCallback: ((message: AdminMessage) => void) | null = null;
 
 	function setGameCallbacks(callbacks: {
 		onGameStart?: (roleAssignments: PlayerRole[]) => void;
 		onGameRoleAssignment?: (role: PlayerRole) => void;
+		onPresidentUpdate?: (presidentId: string | null) => void;
+		onAdminMessage?: (message: AdminMessage) => void;
 	}) {
 		if (callbacks.onGameStart) gameStartCallback = callbacks.onGameStart;
 		if (callbacks.onGameRoleAssignment) gameRoleAssignmentCallback = callbacks.onGameRoleAssignment;
+		if (callbacks.onPresidentUpdate) presidentUpdateCallback = callbacks.onPresidentUpdate;
+		if (callbacks.onAdminMessage) adminMessageCallback = callbacks.onAdminMessage;
 	}
 
 	function pickHostSuccessor(participants: Participant[], leavingAdminId: string): Participant | null {
@@ -250,6 +256,12 @@ function createRoomStore() {
 			},
 			onKicked: (payload) => {
 				handleKicked(payload);
+			},
+			onPresidentUpdate: (presidentId) => {
+				presidentUpdateCallback?.(presidentId);
+			},
+			onAdminMessage: (message) => {
+				adminMessageCallback?.(message);
 			}
 		});
 	}
@@ -500,6 +512,32 @@ function createRoomStore() {
 		state.participants = state.participants.filter((p) => p.id !== participantId);
 	}
 
+	function populateFakePlayers(count: number): void {
+		const names = [
+			'Juan', 'Maria', 'Pedro', 'Ana', 'Carlos', 'Rosa', 'Miguel', 'Elena',
+			'Jose', 'Sofia', 'Luis', 'Carmen', 'Diego', 'Isabel', 'Rafael', 'Teresa'
+		];
+		const existing = state.participants.length;
+		const toAdd = Math.min(count, names.length) - existing + (state.localParticipant ? 1 : 0);
+		for (let i = 0; i < toAdd; i++) {
+			const idx = (existing - 1 + i) % names.length;
+			const participant: Participant = {
+				id: crypto.randomUUID(),
+				name: names[idx],
+				isAdmin: false,
+				joinedAt: Date.now() + i,
+				peerId: `fake-peer-${idx}`
+			};
+			state.participants = [...state.participants, participant];
+		}
+	}
+
+	function clearFakePlayers(): void {
+		state.participants = state.participants.filter(
+			(p) => p.id === state.localParticipant?.id || !p.peerId?.startsWith('fake-peer-')
+		);
+	}
+
 	function setError(error: string | null): void {
 		state.error = error;
 	}
@@ -552,6 +590,8 @@ function createRoomStore() {
 		kickParticipant,
 		addParticipant,
 		removeParticipant,
+		populateFakePlayers,
+		clearFakePlayers,
 		setError,
 		updateParticipantName,
 		setGameCallbacks
