@@ -19,9 +19,14 @@
 	import SendMessageDialog from '$lib/components/SendMessageDialog.svelte';
 	import IncomingMessageDialog from '$lib/components/IncomingMessageDialog.svelte';
 	import PresidentRevealDialog from '$lib/components/PresidentRevealDialog.svelte';
+	import ProjectSelectionDialog from '$lib/components/ProjectSelectionDialog.svelte';
+	import CommitteeSelectionDialog from '$lib/components/CommitteeSelectionDialog.svelte';
+	import CommitteeVoteDialog from '$lib/components/CommitteeVoteDialog.svelte';
+	import ProjectResultDialog from '$lib/components/ProjectResultDialog.svelte';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import { toast } from 'svelte-sonner';
 	import * as Popover from '$lib/components/ui/popover';
+	import type { ProjectCard, CommitteeVote, VoteChoice, ProjectPhase } from '$lib/types/game';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Crown from '@lucide/svelte/icons/crown';
@@ -33,6 +38,7 @@
 	import MessageSquare from '@lucide/svelte/icons/message-square';
 	import UserX from '@lucide/svelte/icons/user-x';
 	import MoreVertical from '@lucide/svelte/icons/more-vertical';
+	import Briefcase from '@lucide/svelte/icons/briefcase';
 
 	const code = $derived(page.params.code);
 	let isInitializing = $state(true);
@@ -43,6 +49,12 @@
 	let showIncomingMessage = $state(false);
 	let showPresidentDialog = $state(false);
 	let openPopoverId = $state<string | null>(null);
+
+	// Project system state
+	let showProjectSelection = $state(false);
+	let showCommitteeSelection = $state(false);
+	let showCommitteeVote = $state(false);
+	let showProjectResult = $state(false);
 
 	const isLocalPresident = $derived(
 		gameStore.presidentId != null &&
@@ -69,6 +81,51 @@
 			onAdminMessage: (message) => {
 				gameStore.receiveAdminMessage(message);
 				showIncomingMessage = true;
+			},
+			// Project callbacks
+			onProjectSelectionRequest: (payload) => {
+				gameStore.receiveProjectSelectionRequest(
+					payload.smallProject as ProjectCard,
+					payload.largeProject as ProjectCard
+				);
+				showProjectSelection = true;
+			},
+			onProjectSelected: (payload) => {
+				gameStore.receiveProjectSelected(payload.project as ProjectCard);
+				if (roomStore.isAdmin) {
+					showCommitteeSelection = true;
+					toast.info('President has selected a project. Choose the committee.');
+				}
+			},
+			onCommitteeAlert: (payload) => {
+				gameStore.receiveCommitteeAlert(
+					payload.project as ProjectCard,
+					payload.committeeIds
+				);
+				toast.info('You have been selected for a project committee!');
+			},
+			onVoteRequest: (payload) => {
+				gameStore.receiveVoteRequest(payload.project as ProjectCard);
+				showCommitteeVote = true;
+			},
+			onVoteSubmitted: (payload) => {
+				gameStore.receiveVoteSubmitted({
+					participantId: payload.participantId,
+					participantName: payload.participantName,
+					vote: payload.vote as VoteChoice
+				});
+				toast.info(`${payload.participantName} has voted`);
+			},
+			onProjectResolved: (payload) => {
+				gameStore.receiveProjectResolved(
+					payload.project as ProjectCard,
+					payload.result as 'success' | 'failure',
+					payload.votes as CommitteeVote[]
+				);
+				showProjectResult = true;
+			},
+			onProjectPhaseUpdate: (payload) => {
+				gameStore.receiveProjectPhaseUpdate(payload.phase as ProjectPhase);
 			}
 		});
 
@@ -112,6 +169,12 @@
 	$effect(() => {
 		if (gameStore.showPresidentReveal) {
 			showPresidentDialog = true;
+		}
+	});
+
+	$effect(() => {
+		if (gameStore.project.phase === 'resolved' && gameStore.project.result) {
+			showProjectResult = true;
 		}
 	});
 
@@ -199,6 +262,59 @@
 		showPresidentDialog = false;
 		gameStore.closePresidentReveal();
 	}
+
+	// --- Project handlers ---
+
+	function handleInitiateProject() {
+		if (!gameStore.presidentId) {
+			toast.error('Assign a President before starting a project.');
+			return;
+		}
+		const success = gameStore.initiateProjectSelection();
+		if (success) {
+			toast.success('Project cards sent to the President.');
+		} else {
+			toast.error('Could not initiate project selection.');
+		}
+	}
+
+	function handleProjectSelect(projectId: string) {
+		showProjectSelection = false;
+		gameStore.selectProject(projectId);
+		toast.success('Project selected! Waiting for moderator to assign committee.');
+	}
+
+	function handleCommitteeConfirm(memberIds: string[]) {
+		showCommitteeSelection = false;
+		const success = gameStore.setCommittee(memberIds);
+		if (success) {
+			toast.success('Committee alerted! You may now initiate voting.');
+		} else {
+			toast.error('Failed to set committee.');
+		}
+	}
+
+	function handleInitiateVoting() {
+		const success = gameStore.initiateVoting();
+		if (success) {
+			toast.success('Voting has started for committee members.');
+		} else {
+			toast.error('Could not start voting.');
+		}
+	}
+
+	function handleVoteSubmit(vote: VoteChoice) {
+		showCommitteeVote = false;
+		gameStore.submitVote(vote);
+		toast.success('Your vote has been submitted.');
+	}
+
+	function handleProjectResultClose() {
+		showProjectResult = false;
+		if (roomStore.isAdmin) {
+			gameStore.resetProject();
+		}
+	}
 </script>
 
 <Toaster position="top-center" />
@@ -226,6 +342,37 @@
 <PresidentRevealDialog
 	bind:open={showPresidentDialog}
 	onClose={handleClosePresidentReveal}
+/>
+
+<ProjectSelectionDialog
+	bind:open={showProjectSelection}
+	smallProject={gameStore.project.smallProject}
+	largeProject={gameStore.project.largeProject}
+	onSelect={handleProjectSelect}
+/>
+
+<CommitteeSelectionDialog
+	bind:open={showCommitteeSelection}
+	project={gameStore.project.selectedProject}
+	players={gameStore.playerRoles}
+	presidentId={gameStore.presidentId}
+	onConfirm={handleCommitteeConfirm}
+	onClose={() => { showCommitteeSelection = false; }}
+/>
+
+<CommitteeVoteDialog
+	bind:open={showCommitteeVote}
+	project={gameStore.project.selectedProject}
+	onVote={handleVoteSubmit}
+/>
+
+<ProjectResultDialog
+	bind:open={showProjectResult}
+	project={gameStore.project.selectedProject}
+	result={gameStore.project.result}
+	votes={gameStore.project.votes}
+	isAdmin={roomStore.isAdmin}
+	onClose={handleProjectResultClose}
 />
 
 {#if isInitializing || roomStore.isReconnecting}
@@ -333,6 +480,70 @@
 												As the moderator, you oversee the game but do not participate as a player. Click the menu on any player for actions.
 											</p>
 										</div>
+
+									<!-- Project Controls -->
+									<div class="rounded-lg border p-4 space-y-3">
+										<h4 class="font-medium flex items-center gap-2">
+											<Briefcase class="h-4 w-4" />
+											Project Management
+										</h4>
+										{#if gameStore.project.phase === 'idle'}
+											<Button
+												class="w-full gap-2"
+												onclick={handleInitiateProject}
+												disabled={!gameStore.presidentId}
+											>
+												<Briefcase class="h-4 w-4" />
+												Start Project Selection
+											</Button>
+											{#if !gameStore.presidentId}
+												<p class="text-xs text-muted-foreground text-center">Assign a President first to start a project.</p>
+											{/if}
+										{:else if gameStore.project.phase === 'president-selecting'}
+											<div class="flex items-center gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+												<Loader2 class="h-4 w-4 animate-spin" />
+												President is selecting a project...
+											</div>
+										{:else if gameStore.project.phase === 'committee-selection'}
+											<div class="space-y-2">
+												<div class="rounded-lg bg-muted/50 p-3 text-sm">
+													<span class="font-medium">{gameStore.project.selectedProject?.name}</span>
+													<span class="text-muted-foreground"> — Committee size: {gameStore.project.selectedProject?.committeeSize}</span>
+												</div>
+												<Button class="w-full gap-2" onclick={() => { showCommitteeSelection = true; }}>
+													<Briefcase class="h-4 w-4" />
+													Select Committee Members
+												</Button>
+											</div>
+										{:else if gameStore.project.phase === 'committee-alerted'}
+											<div class="space-y-2">
+												<div class="rounded-lg bg-muted/50 p-3 text-sm">
+													<span class="font-medium">{gameStore.project.selectedProject?.name}</span>
+													<span class="text-muted-foreground"> — Committee alerted ({gameStore.project.committeeIds.length} members)</span>
+												</div>
+												<Button class="w-full gap-2" onclick={handleInitiateVoting}>
+													<Briefcase class="h-4 w-4" />
+													Start Voting
+												</Button>
+											</div>
+										{:else if gameStore.project.phase === 'voting'}
+											<div class="space-y-2">
+												<div class="rounded-lg bg-muted/50 p-3 text-sm">
+													<span class="font-medium">{gameStore.project.selectedProject?.name}</span>
+												</div>
+												<div class="flex items-center gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
+													<Loader2 class="h-4 w-4 animate-spin" />
+													Votes: {gameStore.project.votes.length} / {gameStore.project.committeeIds.length}
+												</div>
+											</div>
+										{:else if gameStore.project.phase === 'resolved'}
+											<div class="rounded-lg p-3 text-sm text-center {gameStore.project.result === 'success' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}">
+												<span class="font-semibold">
+													{gameStore.project.selectedProject?.name}: {gameStore.project.result === 'success' ? 'Succeeded' : 'Failed'}
+												</span>
+											</div>
+										{/if}
+									</div>
 										<div class="space-y-2">
 											<h4 class="font-medium">Role Distribution</h4>
 											<div class="grid gap-2 sm:grid-cols-2">
@@ -407,6 +618,35 @@
 										{#if isLocalPresident}
 											<PresidentCard />
 										{/if}
+
+									{#if gameStore.project.phase !== 'idle'}
+										<div class="rounded-lg border p-4 space-y-2">
+											<h4 class="font-medium flex items-center gap-2">
+												<Briefcase class="h-4 w-4" />
+												Project Status
+											</h4>
+											{#if gameStore.project.phase === 'president-selecting' && isLocalPresident}
+												<p class="text-sm text-amber-500 font-medium">You are selecting a project. Check the dialog.</p>
+											{:else if gameStore.project.phase === 'president-selecting'}
+												<p class="text-sm text-muted-foreground">The President is selecting a project...</p>
+											{:else if gameStore.project.phase === 'committee-alerted' && gameStore.project.selectedProject}
+												{@const isOnCommittee = gameStore.project.committeeIds.includes(roomStore.localParticipant?.id ?? '')}
+												{#if isOnCommittee}
+													<div class="rounded-lg bg-blue-500/10 p-3 text-sm text-blue-500">
+														<p class="font-medium">You are on the committee!</p>
+														<p class="mt-1">Project: {gameStore.project.selectedProject.name}</p>
+														<p>Waiting for moderator to start voting...</p>
+													</div>
+												{:else}
+													<p class="text-sm text-muted-foreground">A committee has been selected. Waiting for voting...</p>
+												{/if}
+											{:else if gameStore.project.phase === 'voting'}
+												<p class="text-sm text-muted-foreground">Committee is voting on the project...</p>
+											{:else if gameStore.project.phase === 'committee-selection'}
+												<p class="text-sm text-muted-foreground">Moderator is selecting the committee...</p>
+											{/if}
+										</div>
+									{/if}
 									</div>
 								{:else}
 									<div class="flex min-h-[200px] items-center justify-center">

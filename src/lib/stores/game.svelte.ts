@@ -1,9 +1,21 @@
 import { browser } from '$app/environment';
 import { peerService } from '$lib/services/peer.svelte';
 import { roomStore } from '$lib/stores/room.svelte';
-import type { Participant, Role, RoleType, PlayerRole, GamePhase, AdminMessage } from '$lib/types/game';
+import type {
+	Participant,
+	Role,
+	RoleType,
+	PlayerRole,
+	GamePhase,
+	AdminMessage,
+	ProjectCard,
+	ProjectState,
+	ProjectPhase,
+	CommitteeVote,
+	VoteChoice
+} from '$lib/types/game';
 
-export type { Role, RoleType, PlayerRole, GamePhase, AdminMessage };
+export type { Role, RoleType, PlayerRole, GamePhase, AdminMessage, ProjectCard, ProjectState, ProjectPhase, CommitteeVote, VoteChoice };
 
 export interface GameState {
 	phase: GamePhase;
@@ -15,7 +27,43 @@ export interface GameState {
 	presidentId: string | null;
 	showPresidentReveal: boolean;
 	incomingMessage: AdminMessage | null;
+	project: ProjectState;
 }
+
+const DEFAULT_PROJECT_STATE: ProjectState = {
+	phase: 'idle',
+	smallProject: null,
+	largeProject: null,
+	selectedProject: null,
+	committeeIds: [],
+	votes: [],
+	result: null
+};
+
+// --- Project Card Pool ---
+// Based on docs/mechanics/projects.md
+
+const SMALL_PROJECTS: ProjectCard[] = [
+	{ id: 's1', name: 'Barangay Road Repair', size: 'small', cost: 2, kickback: 1, committeeSize: 1 },
+	{ id: 's2', name: 'Public School Supplies', size: 'small', cost: 2, kickback: 1, committeeSize: 3 },
+	{ id: 's3', name: 'Community Health Center', size: 'small', cost: 3, kickback: 1, committeeSize: 3 },
+	{ id: 's4', name: 'Street Lighting Project', size: 'small', cost: 2, kickback: 2, committeeSize: 1 },
+	{ id: 's5', name: 'Water System Upgrade', size: 'small', cost: 3, kickback: 2, committeeSize: 3 },
+	{ id: 's6', name: 'Daycare Center Construction', size: 'small', cost: 3, kickback: 1, committeeSize: 1 },
+	{ id: 's7', name: 'Flood Control Drainage', size: 'small', cost: 2, kickback: 2, committeeSize: 3 },
+	{ id: 's8', name: 'Public Market Renovation', size: 'small', cost: 3, kickback: 2, committeeSize: 3 }
+];
+
+const LARGE_PROJECTS: ProjectCard[] = [
+	{ id: 'l1', name: 'National Highway Extension', size: 'large', cost: 5, kickback: 4, committeeSize: 7 },
+	{ id: 'l2', name: 'Provincial Hospital Expansion', size: 'large', cost: 4, kickback: 3, committeeSize: 5 },
+	{ id: 'l3', name: 'Mass Transit System', size: 'large', cost: 6, kickback: 5, committeeSize: 7 },
+	{ id: 'l4', name: 'Public University Campus', size: 'large', cost: 5, kickback: 3, committeeSize: 5 },
+	{ id: 'l5', name: 'Irrigation Dam Project', size: 'large', cost: 4, kickback: 3, committeeSize: 5 },
+	{ id: 'l6', name: 'Airport Terminal Upgrade', size: 'large', cost: 6, kickback: 5, committeeSize: 7 },
+	{ id: 'l7', name: 'Seaport Modernization', size: 'large', cost: 5, kickback: 4, committeeSize: 7 },
+	{ id: 'l8', name: 'Disaster Relief Housing', size: 'large', cost: 4, kickback: 3, committeeSize: 5 }
+];
 
 export const ROLES: Record<RoleType, Role> = {
 	'good-politician': {
@@ -136,7 +184,8 @@ function createGameStore() {
 		showRoleReveal: false,
 		presidentId: null,
 		showPresidentReveal: false,
-		incomingMessage: null
+		incomingMessage: null,
+		project: { ...DEFAULT_PROJECT_STATE }
 	});
 
 	function saveGameSession(): void {
@@ -371,7 +420,8 @@ function createGameStore() {
 			showRoleReveal: false,
 			presidentId: null,
 			showPresidentReveal: false,
-			incomingMessage: null
+			incomingMessage: null,
+			project: { ...DEFAULT_PROJECT_STATE }
 		};
 		clearGameSession();
 	}
@@ -390,6 +440,250 @@ function createGameStore() {
 		if (!state.presidentId) return null;
 		const player = state.playerRoles.find((r) => r.participantId === state.presidentId);
 		return player?.participantName ?? null;
+	}
+
+	// --- Project System Functions ---
+
+	function randomPickOne<T>(arr: T[]): T {
+		return arr[Math.floor(Math.random() * arr.length)];
+	}
+
+	/** Admin initiates project selection — generates 2 random cards and sends to president */
+	function initiateProjectSelection(): boolean {
+		if (!roomStore.isAdmin || !state.presidentId) return false;
+		if (state.project.phase !== 'idle') return false;
+
+		const small = randomPickOne(SMALL_PROJECTS);
+		const large = randomPickOne(LARGE_PROJECTS);
+
+		state.project = {
+			...DEFAULT_PROJECT_STATE,
+			phase: 'president-selecting',
+			smallProject: small,
+			largeProject: large
+		};
+
+		// Send the two project options to the president
+		const president = roomStore.participants.find((p) => p.id === state.presidentId);
+		if (!president?.peerId) return false;
+
+		const conn = peerService.getConnection(president.peerId);
+		if (!conn) return false;
+
+		peerService.sendMessageToConn(conn, {
+			type: 'project-selection-request',
+			payload: { smallProject: small, largeProject: large },
+			timestamp: Date.now()
+		});
+
+		// Also broadcast phase update to all so they see "President is selecting a project..."
+		peerService.broadcast({
+			type: 'project-phase-update',
+			payload: { phase: 'president-selecting' as ProjectPhase },
+			timestamp: Date.now()
+		});
+
+		return true;
+	}
+
+	/** President receives the two project cards */
+	function receiveProjectSelectionRequest(smallProject: ProjectCard, largeProject: ProjectCard): void {
+		state.project = {
+			...DEFAULT_PROJECT_STATE,
+			phase: 'president-selecting',
+			smallProject,
+			largeProject
+		};
+	}
+
+	/** President picks a project — sends choice back to admin */
+	function selectProject(projectId: string): void {
+		const chosen =
+			state.project.smallProject?.id === projectId
+				? state.project.smallProject
+				: state.project.largeProject?.id === projectId
+					? state.project.largeProject
+					: null;
+
+		if (!chosen) return;
+
+		state.project.selectedProject = chosen;
+		state.project.phase = 'committee-selection';
+
+		// Send choice to admin (host)
+		peerService.broadcast({
+			type: 'project-selected',
+			payload: { project: chosen },
+			timestamp: Date.now()
+		});
+	}
+
+	/** Admin receives the president's project choice */
+	function receiveProjectSelected(project: ProjectCard): void {
+		state.project.selectedProject = project;
+		state.project.phase = 'committee-selection';
+	}
+
+	/** Admin selects committee members and alerts them */
+	function setCommittee(memberIds: string[]): boolean {
+		if (!roomStore.isAdmin || !state.project.selectedProject) return false;
+		if (memberIds.length !== state.project.selectedProject.committeeSize) return false;
+
+		state.project.committeeIds = memberIds;
+		state.project.phase = 'committee-alerted';
+
+		// Send project info to each committee member
+		for (const memberId of memberIds) {
+			const participant = roomStore.participants.find((p) => p.id === memberId);
+			if (!participant?.peerId) continue;
+
+			const conn = peerService.getConnection(participant.peerId);
+			if (!conn) continue;
+
+			peerService.sendMessageToConn(conn, {
+				type: 'committee-alert',
+				payload: {
+					project: state.project.selectedProject,
+					committeeIds: memberIds
+				},
+				timestamp: Date.now()
+			});
+		}
+
+		// Broadcast phase update
+		peerService.broadcast({
+			type: 'project-phase-update',
+			payload: { phase: 'committee-alerted' as ProjectPhase },
+			timestamp: Date.now()
+		});
+
+		return true;
+	}
+
+	/** Committee member receives alert about the project */
+	function receiveCommitteeAlert(project: ProjectCard, committeeIds: string[]): void {
+		state.project.selectedProject = project;
+		state.project.committeeIds = committeeIds;
+		state.project.phase = 'committee-alerted';
+	}
+
+	/** Admin initiates voting phase */
+	function initiateVoting(): boolean {
+		if (!roomStore.isAdmin || state.project.phase !== 'committee-alerted') return false;
+
+		state.project.phase = 'voting';
+		state.project.votes = [];
+
+		// Tell committee members to start voting
+		for (const memberId of state.project.committeeIds) {
+			const participant = roomStore.participants.find((p) => p.id === memberId);
+			if (!participant?.peerId) continue;
+
+			const conn = peerService.getConnection(participant.peerId);
+			if (!conn) continue;
+
+			peerService.sendMessageToConn(conn, {
+				type: 'vote-request',
+				payload: { project: state.project.selectedProject },
+				timestamp: Date.now()
+			});
+		}
+
+		// Broadcast phase update
+		peerService.broadcast({
+			type: 'project-phase-update',
+			payload: { phase: 'voting' as ProjectPhase },
+			timestamp: Date.now()
+		});
+
+		return true;
+	}
+
+	/** Committee member receives vote request */
+	function receiveVoteRequest(project: ProjectCard): void {
+		state.project.selectedProject = project;
+		state.project.phase = 'voting';
+	}
+
+	/** Committee member submits their vote — sends to admin */
+	function submitVote(vote: VoteChoice): void {
+		const localId = roomStore.localParticipant?.id;
+		const localName = roomStore.localParticipant?.name;
+		if (!localId || !localName) return;
+
+		peerService.broadcast({
+			type: 'vote-submitted',
+			payload: {
+				participantId: localId,
+				participantName: localName,
+				vote
+			},
+			timestamp: Date.now()
+		});
+
+		// Mark locally that we voted
+		state.project.phase = 'idle'; // hide vote UI for this player
+	}
+
+	/** Admin receives a vote from a committee member */
+	function receiveVoteSubmitted(vote: CommitteeVote): void {
+		if (!state.project.committeeIds.includes(vote.participantId)) return;
+		// Avoid duplicate votes
+		if (state.project.votes.find((v) => v.participantId === vote.participantId)) return;
+
+		state.project.votes = [...state.project.votes, vote];
+
+		// Check if all votes are in
+		if (state.project.votes.length === state.project.committeeIds.length) {
+			resolveProject();
+		}
+	}
+
+	/** Admin resolves the project after all votes are in */
+	function resolveProject(): void {
+		const project = state.project.selectedProject;
+		if (!project) return;
+
+		const supportCount = state.project.votes.filter((v) => v.vote === 'support').length;
+		const needed = Math.ceil(project.committeeSize / 2);
+		const result = supportCount >= needed ? 'success' : 'failure';
+
+		state.project.result = result;
+		state.project.phase = 'resolved';
+
+		// Broadcast result to all players
+		peerService.broadcast({
+			type: 'project-resolved',
+			payload: {
+				project,
+				result,
+				votes: state.project.votes
+			},
+			timestamp: Date.now()
+		});
+	}
+
+	/** All players receive the project result */
+	function receiveProjectResolved(project: ProjectCard, result: 'success' | 'failure', votes: CommitteeVote[]): void {
+		state.project.selectedProject = project;
+		state.project.result = result;
+		state.project.votes = votes;
+		state.project.phase = 'resolved';
+	}
+
+	/** Receive a phase-only update (for non-involved players to see status) */
+	function receiveProjectPhaseUpdate(phase: ProjectPhase): void {
+		state.project.phase = phase;
+	}
+
+	/** Reset project state for next round */
+	function resetProject(): void {
+		state.project = { ...DEFAULT_PROJECT_STATE };
+		peerService.broadcast({
+			type: 'project-phase-update',
+			payload: { phase: 'idle' as ProjectPhase },
+			timestamp: Date.now()
+		});
 	}
 
 	return {
@@ -435,6 +729,9 @@ function createGameStore() {
 		get showPresidentReveal() {
 			return state.showPresidentReveal;
 		},
+		get project() {
+			return state.project;
+		},
 		getPlayersExcludingAdmin,
 		getLocalPlayerRole,
 		startGame,
@@ -451,7 +748,21 @@ function createGameStore() {
 		dismissIncomingMessage,
 		endGame,
 		restoreGameSession,
-		clearGameSession
+		clearGameSession,
+		// Project system
+		initiateProjectSelection,
+		receiveProjectSelectionRequest,
+		selectProject,
+		receiveProjectSelected,
+		setCommittee,
+		receiveCommitteeAlert,
+		initiateVoting,
+		receiveVoteRequest,
+		submitVote,
+		receiveVoteSubmitted,
+		receiveProjectResolved,
+		receiveProjectPhaseUpdate,
+		resetProject
 	};
 }
 

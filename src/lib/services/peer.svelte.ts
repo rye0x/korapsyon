@@ -14,7 +14,14 @@ export type MessageType =
 	| 'host-transfer'
 	| 'you-were-kicked'
 	| 'president-update'
-	| 'admin-message';
+	| 'admin-message'
+	| 'project-selection-request'
+	| 'project-selected'
+	| 'committee-alert'
+	| 'vote-request'
+	| 'vote-submitted'
+	| 'project-resolved'
+	| 'project-phase-update';
 
 function buildIceServers(): RTCIceServer[] {
 	const servers: RTCIceServer[] = [
@@ -135,6 +142,14 @@ function createPeerService() {
 	let onKicked: ((payload: YouWereKickedPayload) => void) | null = null;
 	let onPresidentUpdate: ((presidentId: string | null) => void) | null = null;
 	let onAdminMessage: ((message: AdminMessage) => void) | null = null;
+	// Project callbacks
+	let onProjectSelectionRequest: ((payload: { smallProject: unknown; largeProject: unknown }) => void) | null = null;
+	let onProjectSelected: ((payload: { project: unknown }) => void) | null = null;
+	let onCommitteeAlert: ((payload: { project: unknown; committeeIds: string[] }) => void) | null = null;
+	let onVoteRequest: ((payload: { project: unknown }) => void) | null = null;
+	let onVoteSubmitted: ((payload: { participantId: string; participantName: string; vote: string }) => void) | null = null;
+	let onProjectResolved: ((payload: { project: unknown; result: string; votes: unknown[] }) => void) | null = null;
+	let onProjectPhaseUpdate: ((payload: { phase: string }) => void) | null = null;
 
 	function getAdminPeerId(roomCode: string): string {
 		return `room-${roomCode}-admin`;
@@ -330,6 +345,34 @@ function createPeerService() {
 			case 'admin-message': {
 				const payload = message.payload as AdminMessagePayload;
 				onAdminMessage?.(payload.message);
+				break;
+			}
+			case 'project-selection-request': {
+				onProjectSelectionRequest?.(message.payload as { smallProject: unknown; largeProject: unknown });
+				break;
+			}
+			case 'project-selected': {
+				onProjectSelected?.(message.payload as { project: unknown });
+				break;
+			}
+			case 'committee-alert': {
+				onCommitteeAlert?.(message.payload as { project: unknown; committeeIds: string[] });
+				break;
+			}
+			case 'vote-request': {
+				onVoteRequest?.(message.payload as { project: unknown });
+				break;
+			}
+			case 'vote-submitted': {
+				onVoteSubmitted?.(message.payload as { participantId: string; participantName: string; vote: string });
+				break;
+			}
+			case 'project-resolved': {
+				onProjectResolved?.(message.payload as { project: unknown; result: string; votes: unknown[] });
+				break;
+			}
+			case 'project-phase-update': {
+				onProjectPhaseUpdate?.(message.payload as { phase: string });
 				break;
 			}
 		}
@@ -543,6 +586,13 @@ function createPeerService() {
 		onKicked?: (payload: YouWereKickedPayload) => void;
 		onPresidentUpdate?: (presidentId: string | null) => void;
 		onAdminMessage?: (message: AdminMessage) => void;
+		onProjectSelectionRequest?: (payload: { smallProject: unknown; largeProject: unknown }) => void;
+		onProjectSelected?: (payload: { project: unknown }) => void;
+		onCommitteeAlert?: (payload: { project: unknown; committeeIds: string[] }) => void;
+		onVoteRequest?: (payload: { project: unknown }) => void;
+		onVoteSubmitted?: (payload: { participantId: string; participantName: string; vote: string }) => void;
+		onProjectResolved?: (payload: { project: unknown; result: string; votes: unknown[] }) => void;
+		onProjectPhaseUpdate?: (payload: { phase: string }) => void;
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
@@ -557,6 +607,13 @@ function createPeerService() {
 		if (callbacks.onKicked) onKicked = callbacks.onKicked;
 		if (callbacks.onPresidentUpdate) onPresidentUpdate = callbacks.onPresidentUpdate;
 		if (callbacks.onAdminMessage) onAdminMessage = callbacks.onAdminMessage;
+		if (callbacks.onProjectSelectionRequest) onProjectSelectionRequest = callbacks.onProjectSelectionRequest;
+		if (callbacks.onProjectSelected) onProjectSelected = callbacks.onProjectSelected;
+		if (callbacks.onCommitteeAlert) onCommitteeAlert = callbacks.onCommitteeAlert;
+		if (callbacks.onVoteRequest) onVoteRequest = callbacks.onVoteRequest;
+		if (callbacks.onVoteSubmitted) onVoteSubmitted = callbacks.onVoteSubmitted;
+		if (callbacks.onProjectResolved) onProjectResolved = callbacks.onProjectResolved;
+		if (callbacks.onProjectPhaseUpdate) onProjectPhaseUpdate = callbacks.onProjectPhaseUpdate;
 	}
 
 	return {

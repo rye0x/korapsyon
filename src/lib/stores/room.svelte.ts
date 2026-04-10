@@ -85,17 +85,38 @@ function createRoomStore() {
 	let gameRoleAssignmentCallback: ((role: PlayerRole) => void) | null = null;
 	let presidentUpdateCallback: ((presidentId: string | null) => void) | null = null;
 	let adminMessageCallback: ((message: AdminMessage) => void) | null = null;
+	let projectSelectionRequestCallback: ((payload: { smallProject: unknown; largeProject: unknown }) => void) | null = null;
+	let projectSelectedCallback: ((payload: { project: unknown }) => void) | null = null;
+	let committeeAlertCallback: ((payload: { project: unknown; committeeIds: string[] }) => void) | null = null;
+	let voteRequestCallback: ((payload: { project: unknown }) => void) | null = null;
+	let voteSubmittedCallback: ((payload: { participantId: string; participantName: string; vote: string }) => void) | null = null;
+	let projectResolvedCallback: ((payload: { project: unknown; result: string; votes: unknown[] }) => void) | null = null;
+	let projectPhaseUpdateCallback: ((payload: { phase: string }) => void) | null = null;
 
 	function setGameCallbacks(callbacks: {
 		onGameStart?: (roleAssignments: PlayerRole[]) => void;
 		onGameRoleAssignment?: (role: PlayerRole) => void;
 		onPresidentUpdate?: (presidentId: string | null) => void;
 		onAdminMessage?: (message: AdminMessage) => void;
+		onProjectSelectionRequest?: (payload: { smallProject: unknown; largeProject: unknown }) => void;
+		onProjectSelected?: (payload: { project: unknown }) => void;
+		onCommitteeAlert?: (payload: { project: unknown; committeeIds: string[] }) => void;
+		onVoteRequest?: (payload: { project: unknown }) => void;
+		onVoteSubmitted?: (payload: { participantId: string; participantName: string; vote: string }) => void;
+		onProjectResolved?: (payload: { project: unknown; result: string; votes: unknown[] }) => void;
+		onProjectPhaseUpdate?: (payload: { phase: string }) => void;
 	}) {
 		if (callbacks.onGameStart) gameStartCallback = callbacks.onGameStart;
 		if (callbacks.onGameRoleAssignment) gameRoleAssignmentCallback = callbacks.onGameRoleAssignment;
 		if (callbacks.onPresidentUpdate) presidentUpdateCallback = callbacks.onPresidentUpdate;
 		if (callbacks.onAdminMessage) adminMessageCallback = callbacks.onAdminMessage;
+		if (callbacks.onProjectSelectionRequest) projectSelectionRequestCallback = callbacks.onProjectSelectionRequest;
+		if (callbacks.onProjectSelected) projectSelectedCallback = callbacks.onProjectSelected;
+		if (callbacks.onCommitteeAlert) committeeAlertCallback = callbacks.onCommitteeAlert;
+		if (callbacks.onVoteRequest) voteRequestCallback = callbacks.onVoteRequest;
+		if (callbacks.onVoteSubmitted) voteSubmittedCallback = callbacks.onVoteSubmitted;
+		if (callbacks.onProjectResolved) projectResolvedCallback = callbacks.onProjectResolved;
+		if (callbacks.onProjectPhaseUpdate) projectPhaseUpdateCallback = callbacks.onProjectPhaseUpdate;
 	}
 
 	function pickHostSuccessor(participants: Participant[], leavingAdminId: string): Participant | null {
@@ -262,6 +283,27 @@ function createRoomStore() {
 			},
 			onAdminMessage: (message) => {
 				adminMessageCallback?.(message);
+			},
+			onProjectSelectionRequest: (payload) => {
+				projectSelectionRequestCallback?.(payload);
+			},
+			onProjectSelected: (payload) => {
+				projectSelectedCallback?.(payload);
+			},
+			onCommitteeAlert: (payload) => {
+				committeeAlertCallback?.(payload);
+			},
+			onVoteRequest: (payload) => {
+				voteRequestCallback?.(payload);
+			},
+			onVoteSubmitted: (payload) => {
+				voteSubmittedCallback?.(payload);
+			},
+			onProjectResolved: (payload) => {
+				projectResolvedCallback?.(payload);
+			},
+			onProjectPhaseUpdate: (payload) => {
+				projectPhaseUpdateCallback?.(payload);
 			}
 		});
 	}
