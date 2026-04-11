@@ -172,6 +172,7 @@ interface StoredGameSession {
 	localRole: Role | null;
 	round: number;
 	presidentId: string | null;
+	playerRoles: PlayerRole[];
 }
 
 function createGameStore() {
@@ -194,7 +195,8 @@ function createGameStore() {
 				phase: state.phase,
 				localRole: state.localRole,
 				round: state.round,
-				presidentId: state.presidentId
+				presidentId: state.presidentId,
+				playerRoles: state.playerRoles
 			};
 			sessionStorage.setItem(GAME_SESSION_KEY, JSON.stringify(session));
 		}
@@ -224,6 +226,7 @@ function createGameStore() {
 			state.localRole = session.localRole;
 			state.round = session.round;
 			state.presidentId = session.presidentId ?? null;
+			state.playerRoles = session.playerRoles ?? [];
 			return true;
 		}
 		return false;
@@ -382,10 +385,16 @@ function createGameStore() {
 
 	function sendAdminMessage(toParticipantId: string, toName: string, message: string): void {
 		const target = roomStore.participants.find((p) => p.id === toParticipantId);
-		if (!target?.peerId) return;
+		if (!target?.peerId) {
+			console.warn('sendAdminMessage: target has no peerId', toParticipantId);
+			return;
+		}
 
 		const conn = peerService.getConnection(target.peerId);
-		if (!conn) return;
+		if (!conn) {
+			console.warn('sendAdminMessage: no connection for peerId', target.peerId);
+			return;
+		}
 
 		const adminMsg: AdminMessage = {
 			from: 'Admin',

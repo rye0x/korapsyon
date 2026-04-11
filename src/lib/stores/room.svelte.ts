@@ -545,7 +545,15 @@ function createRoomStore() {
 	}
 
 	function addParticipant(participant: Participant): void {
-		if (!state.participants.find((p) => p.id === participant.id)) {
+		const existing = state.participants.find((p) => p.id === participant.id);
+		if (existing) {
+			// Update peerId if the player reconnected with a new peer connection
+			if (participant.peerId && existing.peerId !== participant.peerId) {
+				state.participants = state.participants.map((p) =>
+					p.id === participant.id ? { ...p, peerId: participant.peerId } : p
+				);
+			}
+		} else {
 			state.participants = [...state.participants, participant];
 		}
 	}
