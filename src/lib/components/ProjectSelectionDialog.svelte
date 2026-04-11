@@ -24,7 +24,7 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="max-w-2xl" showCloseButton={false}>
+	<Dialog.Content class="sm:max-w-2xl" showCloseButton={false}>
 		<div class="flex flex-col gap-6 py-4">
 			<div class="flex flex-col items-center gap-2 text-center">
 				<div class="flex h-12 w-12 items-center justify-center rounded-full bg-amber-500/10">

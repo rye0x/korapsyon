@@ -173,6 +173,7 @@ interface StoredGameSession {
 	round: number;
 	presidentId: string | null;
 	playerRoles: PlayerRole[];
+	project: ProjectState;
 }
 
 function createGameStore() {
@@ -196,7 +197,8 @@ function createGameStore() {
 				localRole: state.localRole,
 				round: state.round,
 				presidentId: state.presidentId,
-				playerRoles: state.playerRoles
+				playerRoles: state.playerRoles,
+				project: state.project
 			};
 			sessionStorage.setItem(GAME_SESSION_KEY, JSON.stringify(session));
 		}
@@ -227,6 +229,7 @@ function createGameStore() {
 			state.round = session.round;
 			state.presidentId = session.presidentId ?? null;
 			state.playerRoles = session.playerRoles ?? [];
+			state.project = session.project ?? { ...DEFAULT_PROJECT_STATE };
 			return true;
 		}
 		return false;
@@ -471,6 +474,7 @@ function createGameStore() {
 			smallProject: small,
 			largeProject: large
 		};
+		saveGameSession();
 
 		// Send the two project options to the president
 		const president = roomStore.participants.find((p) => p.id === state.presidentId);
@@ -503,6 +507,7 @@ function createGameStore() {
 			smallProject,
 			largeProject
 		};
+		saveGameSession();
 	}
 
 	/** President picks a project — sends choice back to admin */
@@ -518,6 +523,7 @@ function createGameStore() {
 
 		state.project.selectedProject = chosen;
 		state.project.phase = 'committee-selection';
+		saveGameSession();
 
 		// Send choice to admin (host)
 		peerService.broadcast({
@@ -531,6 +537,7 @@ function createGameStore() {
 	function receiveProjectSelected(project: ProjectCard): void {
 		state.project.selectedProject = project;
 		state.project.phase = 'committee-selection';
+		saveGameSession();
 	}
 
 	/** Admin selects committee members and alerts them */
@@ -540,6 +547,7 @@ function createGameStore() {
 
 		state.project.committeeIds = memberIds;
 		state.project.phase = 'committee-alerted';
+		saveGameSession();
 
 		// Send project info to each committee member
 		for (const memberId of memberIds) {
@@ -574,6 +582,7 @@ function createGameStore() {
 		state.project.selectedProject = project;
 		state.project.committeeIds = committeeIds;
 		state.project.phase = 'committee-alerted';
+		saveGameSession();
 	}
 
 	/** Admin initiates voting phase */
@@ -582,6 +591,7 @@ function createGameStore() {
 
 		state.project.phase = 'voting';
 		state.project.votes = [];
+		saveGameSession();
 
 		// Tell committee members to start voting
 		for (const memberId of state.project.committeeIds) {
@@ -612,6 +622,7 @@ function createGameStore() {
 	function receiveVoteRequest(project: ProjectCard): void {
 		state.project.selectedProject = project;
 		state.project.phase = 'voting';
+		saveGameSession();
 	}
 
 	/** Committee member submits their vote — sends to admin */
@@ -632,6 +643,7 @@ function createGameStore() {
 
 		// Mark locally that we voted
 		state.project.phase = 'idle'; // hide vote UI for this player
+		saveGameSession();
 	}
 
 	/** Admin receives a vote from a committee member */
@@ -659,6 +671,7 @@ function createGameStore() {
 
 		state.project.result = result;
 		state.project.phase = 'resolved';
+		saveGameSession();
 
 		// Broadcast result to all players
 		peerService.broadcast({
@@ -678,6 +691,7 @@ function createGameStore() {
 		state.project.result = result;
 		state.project.votes = votes;
 		state.project.phase = 'resolved';
+		saveGameSession();
 	}
 
 	/** Receive a phase-only update (for non-involved players to see status) */

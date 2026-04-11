@@ -178,6 +178,20 @@
 		}
 	});
 
+	// Re-show project dialogs after session restore (e.g. president reloads during selection)
+	$effect(() => {
+		const phase = gameStore.project.phase;
+		if (phase === 'president-selecting' && isLocalPresident && gameStore.project.smallProject) {
+			showProjectSelection = true;
+		}
+		if (phase === 'voting' && !roomStore.isAdmin && gameStore.project.selectedProject) {
+			const localId = roomStore.localParticipant?.id ?? '';
+			if (gameStore.project.committeeIds.includes(localId)) {
+				showCommitteeVote = true;
+			}
+		}
+	});
+
 	$effect(() => {
 		if (
 			browser &&
@@ -386,13 +400,12 @@
 {:else}
 	<div class="min-h-screen bg-background">
 		<header class="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-			<div class="container mx-auto flex h-14 items-center justify-between px-4">
-				<div class="flex items-center gap-3">
-					<Button variant="ghost" size="icon" href="/" onclick={handleLeaveRoom}>
+			<div class="container mx-auto flex h-auto min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-2">
+				<div class="flex items-center gap-2 min-w-0">
+					<Button variant="ghost" size="icon" class="shrink-0" href="/" onclick={handleLeaveRoom}>
 						<ArrowLeft class="h-5 w-5" />
 					</Button>
-					<div class="flex items-center gap-2">
-						<span class="font-mono text-sm font-medium text-muted-foreground">Room:</span>
+					<div class="flex flex-wrap items-center gap-1.5 min-w-0">
 						<span class="font-mono text-sm font-bold">{code}</span>
 						{#if roomStore.isAdmin}
 							<span class="flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500">
@@ -401,9 +414,9 @@
 							</span>
 						{/if}
 						{#if gameStore.presidentName}
-							<span class="flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-600">
-								<Star class="h-3 w-3" />
-								President: {gameStore.presidentName}
+							<span class="flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-600 truncate max-w-[10rem]">
+								<Star class="h-3 w-3 shrink-0" />
+								<span class="truncate">Pres: {gameStore.presidentName}</span>
 							</span>
 						{/if}
 						<ConnectionStatus
@@ -412,22 +425,22 @@
 						/>
 					</div>
 				</div>
-				<div class="flex items-center gap-2">
+				<div class="flex items-center gap-2 shrink-0">
 					{#if gameStore.phase !== 'lobby' && gameStore.localRole && !roomStore.isAdmin}
-						<Button variant="outline" size="sm" class="gap-2" onclick={handleViewRole}>
+						<Button variant="outline" size="sm" class="gap-1.5" onclick={handleViewRole}>
 							<Eye class="h-4 w-4" />
-							View Role
+							<span class="hidden sm:inline">View Role</span>
 						</Button>
 					{/if}
-					<Button variant="outline" size="sm" class="gap-2" onclick={handleLeaveRoom}>
+					<Button variant="outline" size="sm" class="gap-1.5" onclick={handleLeaveRoom}>
 						<LogOut class="h-4 w-4" />
-						Leave
+						<span class="hidden sm:inline">Leave</span>
 					</Button>
 				</div>
 			</div>
 		</header>
 
-		<main class="container mx-auto px-4 py-6">
+		<main class="container mx-auto px-4 py-4 sm:py-6">
 			<div class="grid gap-6 lg:grid-cols-3">
 				<div class="lg:col-span-2">
 					{#if gameStore.phase === 'lobby'}
