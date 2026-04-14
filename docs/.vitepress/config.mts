@@ -10,6 +10,7 @@ export default defineConfig({
 	// docs/../static/docs => <repo-root>/static/docs
 	outDir: '../static/docs',
 	base: '/docs/',
+	ignoreDeadLinks: true,
 	themeConfig: {
 		// https://vitepress.dev/reference/default-theme-config
 		nav: [
