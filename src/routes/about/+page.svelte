@@ -3,10 +3,10 @@
 </script>
 
 <svelte:head>
-	<title>About · Korupsyon</title>
+	<title>About · Korapsyon</title>
 	<meta
 		name="description"
-		content="About Korupsyon — a Math 197 (Game Theory) project."
+		content="About Korupsiyon — a Math 197 (Game Theory) project."
 	/>
 </svelte:head>
 

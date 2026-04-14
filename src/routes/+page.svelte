@@ -6,7 +6,7 @@
 <main style="background-image: url({bgImage});">
 	<div class="overlay"></div>
 	<div class="content">
-		<h1 class="title">Korupsyon</h1>
+		<h1 class="title">Korapsyon</h1>
 		<p class="subtitle">A social deduction game of governance, theft, and accountability</p>
 		<nav class="nav-links">
 			<Button href="/play" size="lg" class="nav-btn">Play</Button>

@@ -12,23 +12,35 @@ import type {
 	ProjectState,
 	ProjectPhase,
 	CommitteeVote,
-	VoteChoice
+	VoteChoice,
+	PlayerGameState,
+	PlayerStatus,
+	Trackers,
+	AuditEntry,
+	CoaReport,
+	WinResult,
+	GameState
 } from '$lib/types/game';
+import { computeTargets, computeAbilityCosts, BALANCE } from '$lib/types/game';
 
-export type { Role, RoleType, PlayerRole, GamePhase, AdminMessage, ProjectCard, ProjectState, ProjectPhase, CommitteeVote, VoteChoice };
-
-export interface GameState {
-	phase: GamePhase;
-	playerRoles: PlayerRole[];
-	localRole: Role | null;
-	round: number;
-	isStarting: boolean;
-	showRoleReveal: boolean;
-	presidentId: string | null;
-	showPresidentReveal: boolean;
-	incomingMessage: AdminMessage | null;
-	project: ProjectState;
-}
+export type {
+	Role,
+	RoleType,
+	PlayerRole,
+	GamePhase,
+	AdminMessage,
+	ProjectCard,
+	ProjectState,
+	ProjectPhase,
+	CommitteeVote,
+	VoteChoice,
+	PlayerGameState,
+	Trackers,
+	AuditEntry,
+	CoaReport,
+	WinResult,
+	GameState
+};
 
 const DEFAULT_PROJECT_STATE: ProjectState = {
 	phase: 'idle',
@@ -40,8 +52,16 @@ const DEFAULT_PROJECT_STATE: ProjectState = {
 	result: null
 };
 
+const DEFAULT_TRACKERS: Trackers = {
+	publicSpending: 0,
+	publicSpendingTarget: 24,
+	corruptionFund: 0,
+	corruptionFundTarget: 20,
+	kabanNgBayan: 0,
+	year: 1
+};
+
 // --- Project Card Pool ---
-// Based on docs/mechanics/projects.md
 
 const SMALL_PROJECTS: ProjectCard[] = [
 	{ id: 's1', name: 'Barangay Road Repair', size: 'small', cost: 2, kickback: 1, committeeSize: 1 },
@@ -72,7 +92,7 @@ export const ROLES: Record<RoleType, Role> = {
 		description:
 			'You are a Good Politician. Your involvement in projects increases the Public Spending Threshold, helping the town reach its goal. You can be elected President and serve on project committees. You can also trigger Auto Jail on suspected corrupt players.',
 		abilities: [
-			'Auto Jail — Can vote to jail suspected corrupt politicians (3 Years Jail Time)',
+			`Auto Jail — Costs half of your Public Spending goal. Forces a jail vote on a target`,
 			'Good Projects — Involvement in projects increases the Public Spending Threshold',
 			'May be elected President; may serve on project committees',
 			'Vote in jail votes (2 votes if you are President)',
@@ -84,11 +104,11 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'corrupt-politician',
 		name: 'Corrupt Politician',
 		description:
-			'You are a Corrupt Politician. There are 3 of you. You steal from the Kaban ng Bayan and take kickbacks into the Corruption Fund while avoiding jail. If all 3 Corrupt Politicians are permanently eliminated, Good wins immediately.',
+			'You are a Corrupt Politician. You steal from the Kaban ng Bayan and take kickbacks into the Corruption Fund while avoiding jail.',
 		abilities: [
-			'Silence COA — Costs 2 coins to silence the COA during the public phase',
-			'Hitman — Costs 11 coins to permanently eliminate a player',
-			'Stealing: Amount depends on how many free Corrupt Politicians steal (3 → split three ways, 2 → split two ways, 1 → take all)',
+			`Nakaw — During the Night phase all free Corrupt Politicians must unanimously agree to steal. If everyone approves, the group steals 1 per free Corrupt from the Kaban ng Bayan into the Corruption Fund. A single "No" cancels the heist for that year`,
+			`Suhol — Costs ${BALANCE.SILENCE_COA_COST} from Corruption Fund. COA still receives their audit but cannot speak during Discussion that round`,
+			`Tokhang — Costs half of your Corruption Fund goal. Permanently eliminate a player (Lawyer Save may block)`,
 			'At setup: open eyes and identify other Corrupt Politicians',
 			'On a successful project committee, the kickback is added to the Corruption Fund automatically'
 		],
@@ -100,8 +120,8 @@ export const ROLES: Record<RoleType, Role> = {
 		description:
 			'You are the Lawyer. You can protect players from being jailed and save players from being eliminated. Your protection abilities are crucial for keeping key players in the game.',
 		abilities: [
-			'Protect — Choose a player to protect from jailing this round',
-			'Save — Choose a player to save from elimination (Hitman)',
+			'Protect — Choose a player to protect from jailing this round (free, 1×/Year)',
+			'Save — Choose a player to save from Tokhang elimination (free, 1×/game)',
 			'You may protect yourself',
 			'When triggered, moderator announces that jailing/elimination was blocked'
 		],
@@ -114,7 +134,7 @@ export const ROLES: Record<RoleType, Role> = {
 			'Investigate alignments privately, then decide what to share. Once per game you may force a public runoff on a suspect.',
 		abilities: [
 			'Hidden Phase: investigate one player — moderator privately reveals Good-aligned or Bad-aligned (for you only; result expires end of Year)',
-			'Once per game during Discussion: Witness — publicly reveal this Year\'s investigation and trigger a runoff jail vote on that player only',
+			"Once per game during Discussion: Witness — publicly reveal this Year's investigation and trigger a runoff jail vote on that player only",
 			'After Witness, the normal jail vote still happens; using Witness exposes you as Ombudsperson'
 		],
 		alignment: 'good'
@@ -123,14 +143,15 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'coa',
 		name: 'COA (Commission on Audit)',
 		description:
-			'You are the COA. You receive critical financial information that no one else has access to. Use this information wisely during Discussion to expose corruption. Corrupt Politicians can silence you for 2 coins.',
+			'You are the COA. You receive critical financial information that no one else has access to. Use this information wisely during Discussion to expose corruption.',
 		abilities: [
-			'Information — You can see the following each round:',
-			'  1. Public Spending Threshold',
-			'  2. Kaban ng Bayan (national treasury amount)',
-			'  3. Amount Stolen by corrupt politicians',
-			'  4. If there is a kickback + committee members involved',
-			'Can be silenced by Corrupt Politicians (costs them 2 coins)'
+			'Each year you receive an automated audit report showing:',
+			'  1. Public Spending Threshold progress',
+			'  2. Corruption Fund total',
+			'  3. Kaban ng Bayan (treasury) amount',
+			'  4. Whether a kickback occurred last project',
+			'  5. Committee members and how they voted last project',
+			`Suhol — Corrupt Politicians may pay ${BALANCE.SILENCE_COA_COST} from the Corruption Fund to silence you. You still receive the accurate audit, but you cannot speak during Discussion that round`
 		],
 		alignment: 'good'
 	},
@@ -174,10 +195,17 @@ interface StoredGameSession {
 	presidentId: string | null;
 	playerRoles: PlayerRole[];
 	project: ProjectState;
+	trackers: Trackers;
+	playerStates: Record<string, PlayerGameState>;
+	audits: AuditEntry[];
+	coaInbox: CoaReport[];
+	stealThisYear: number;
+	coaSilencedThisYear: boolean;
+	winCondition: WinResult | null;
 }
 
-function createGameStore() {
-	let state = $state<GameState>({
+function createInitialState(): GameState {
+	return {
 		phase: 'lobby',
 		playerRoles: [],
 		localRole: null,
@@ -187,8 +215,28 @@ function createGameStore() {
 		presidentId: null,
 		showPresidentReveal: false,
 		incomingMessage: null,
-		project: { ...DEFAULT_PROJECT_STATE }
-	});
+		project: { ...DEFAULT_PROJECT_STATE },
+		trackers: { ...DEFAULT_TRACKERS },
+		playerStates: {},
+		audits: [],
+		coaInbox: [],
+		stealThisYear: 0,
+		coaSilencedThisYear: false,
+		winCondition: null,
+		showNightAction: false,
+		showCoaInbox: false
+	};
+}
+
+function createGameStore() {
+	let state = $state<GameState>(createInitialState());
+
+	// --- Ephemeral admin-only state for Nakaw (steal) consensus ---
+	// Maps "year-<n>" → map of corruptId → approved?
+	// Cleared when the year ends. Not persisted.
+	const pendingStealVotes = new Map<string, boolean>();
+
+	// --- Session persistence ---
 
 	function saveGameSession(): void {
 		if (browser && state.phase !== 'lobby') {
@@ -198,7 +246,14 @@ function createGameStore() {
 				round: state.round,
 				presidentId: state.presidentId,
 				playerRoles: state.playerRoles,
-				project: state.project
+				project: state.project,
+				trackers: state.trackers,
+				playerStates: state.playerStates,
+				audits: state.audits,
+				coaInbox: state.coaInbox,
+				stealThisYear: state.stealThisYear,
+				coaSilencedThisYear: state.coaSilencedThisYear,
+				winCondition: state.winCondition
 			};
 			sessionStorage.setItem(GAME_SESSION_KEY, JSON.stringify(session));
 		}
@@ -230,10 +285,19 @@ function createGameStore() {
 			state.presidentId = session.presidentId ?? null;
 			state.playerRoles = session.playerRoles ?? [];
 			state.project = session.project ?? { ...DEFAULT_PROJECT_STATE };
+			state.trackers = session.trackers ?? { ...DEFAULT_TRACKERS };
+			state.playerStates = session.playerStates ?? {};
+			state.audits = session.audits ?? [];
+			state.coaInbox = session.coaInbox ?? [];
+			state.stealThisYear = session.stealThisYear ?? 0;
+			state.coaSilencedThisYear = session.coaSilencedThisYear ?? false;
+			state.winCondition = session.winCondition ?? null;
 			return true;
 		}
 		return false;
 	}
+
+	// --- Player helpers ---
 
 	function getPlayersExcludingAdmin(): Participant[] {
 		return roomStore.participants.filter((p) => !p.isAdmin);
@@ -290,24 +354,174 @@ function createGameStore() {
 		}));
 	}
 
-	function startGame(): boolean {
-		if (!roomStore.isAdmin) {
-			return false;
+	/** Initialize PlayerGameState records for all players */
+	function initPlayerStates(playerRoles: PlayerRole[]): Record<string, PlayerGameState> {
+		const states: Record<string, PlayerGameState> = {};
+		for (const pr of playerRoles) {
+			states[pr.participantId] = {
+				participantId: pr.participantId,
+				status: 'active',
+				strikes: 0,
+				jailYearsRemaining: 0
+			};
+		}
+		return states;
+	}
+
+	// --- Active player counts ---
+
+	function getActivePlayers(): PlayerRole[] {
+		return state.playerRoles.filter((pr) => {
+			const ps = state.playerStates[pr.participantId];
+			return !ps || ps.status === 'active';
+		});
+	}
+
+	function getFreeCorruptCount(): number {
+		return state.playerRoles.filter((pr) => {
+			const ps = state.playerStates[pr.participantId];
+			return pr.role.type === 'corrupt-politician' && (!ps || ps.status === 'active');
+		}).length;
+	}
+
+	// --- Win condition checker ---
+
+	function checkWinConditions(): WinResult | null {
+		// Count eliminated Good Politicians
+		const goodPoliticians = state.playerRoles.filter((pr) => pr.role.type === 'good-politician');
+		const eliminatedGood = goodPoliticians.filter(
+			(pr) => state.playerStates[pr.participantId]?.status === 'eliminated'
+		).length;
+
+		// Count eliminated Corrupt Politicians
+		const corruptPoliticians = state.playerRoles.filter((pr) => pr.role.type === 'corrupt-politician');
+		const eliminatedCorrupt = corruptPoliticians.filter(
+			(pr) => state.playerStates[pr.participantId]?.status === 'eliminated'
+		).length;
+
+		// Good wins: dual elimination of both corrupt
+		if (eliminatedCorrupt >= corruptPoliticians.length && corruptPoliticians.length > 0) {
+			return { winner: 'good', reason: 'All Corrupt Politicians have been permanently eliminated.' };
 		}
 
-		if (!canStartGame()) {
-			return false;
+		// Good wins: public spending threshold reached
+		if (state.trackers.publicSpending >= state.trackers.publicSpendingTarget) {
+			return {
+				winner: 'good',
+				reason: `Public Spending reached ${state.trackers.publicSpending} / ${state.trackers.publicSpendingTarget}.`
+			};
 		}
+
+		// Bad wins: good purge
+		if (eliminatedGood >= goodPoliticians.length && goodPoliticians.length > 0) {
+			return { winner: 'bad', reason: 'All Good Politicians have been permanently eliminated.' };
+		}
+
+		// Bad wins: corruption fund threshold
+		if (state.trackers.corruptionFund >= state.trackers.corruptionFundTarget) {
+			return {
+				winner: 'bad',
+				reason: `Corruption Fund reached ${state.trackers.corruptionFund} / ${state.trackers.corruptionFundTarget}.`
+			};
+		}
+
+		return null;
+	}
+
+	function triggerWinIfMet(): WinResult | null {
+		const result = checkWinConditions();
+		if (result) {
+			state.winCondition = result;
+			peerService.broadcast({
+				type: 'win-condition-triggered',
+				payload: { result },
+				timestamp: Date.now()
+			});
+		}
+		return result;
+	}
+
+	// --- Tracker helpers ---
+
+	/** Deduct from publicSpending (Good ability cost). Returns false if insufficient. */
+	function spendPublicSpending(amount: number): boolean {
+		if (state.trackers.publicSpending < amount) return false;
+		state.trackers.publicSpending -= amount;
+		broadcastTrackerUpdate();
+		saveGameSession();
+		return true;
+	}
+
+	/** Deduct from corruptionFund (Corrupt ability cost). Returns false if insufficient. */
+	function spendCorruptionFund(amount: number): boolean {
+		if (state.trackers.corruptionFund < amount) return false;
+		state.trackers.corruptionFund -= amount;
+		broadcastTrackerUpdate();
+		saveGameSession();
+		return true;
+	}
+
+	function broadcastTrackerUpdate(): void {
+		// Broadcast filtered tracker info to each player by role
+		for (const pr of state.playerRoles) {
+			const participant = roomStore.participants.find((p) => p.id === pr.participantId);
+			if (!participant?.peerId) continue;
+			const conn = peerService.getConnection(participant.peerId);
+			if (!conn) continue;
+
+			if (pr.role.type === 'good-politician') {
+				peerService.sendMessageToConn(conn, {
+					type: 'tracker-update',
+					payload: {
+						publicSpending: state.trackers.publicSpending,
+						publicSpendingTarget: state.trackers.publicSpendingTarget
+					},
+					timestamp: Date.now()
+				});
+			} else if (pr.role.type === 'corrupt-politician') {
+				peerService.sendMessageToConn(conn, {
+					type: 'tracker-update',
+					payload: {
+						corruptionFund: state.trackers.corruptionFund,
+						corruptionFundTarget: state.trackers.corruptionFundTarget
+					},
+					timestamp: Date.now()
+				});
+			}
+			// COA gets tracker info via coa-audit messages
+		}
+	}
+
+	// --- Game start ---
+
+	function startGame(): boolean {
+		if (!roomStore.isAdmin) return false;
+		if (!canStartGame()) return false;
 
 		state.isStarting = true;
 
 		const players = getPlayersExcludingAdmin();
 		const roleAssignments = generateRoleAssignments(players);
+		const targets = computeTargets(players.length);
 
 		state.playerRoles = roleAssignments;
 		state.phase = 'role-reveal';
 		state.round = 1;
 		state.presidentId = null;
+		state.playerStates = initPlayerStates(roleAssignments);
+		state.trackers = {
+			publicSpending: 0,
+			publicSpendingTarget: targets.publicSpendingTarget,
+			corruptionFund: 0,
+			corruptionFundTarget: targets.corruptionFundTarget,
+			kabanNgBayan: players.length,
+			year: 1
+		};
+		state.audits = [];
+		state.coaInbox = [];
+		state.stealThisYear = 0;
+		state.coaSilencedThisYear = false;
+		state.winCondition = null;
 
 		peerService.broadcastGameStart(roleAssignments, roomStore.participants);
 
@@ -353,10 +567,11 @@ function createGameStore() {
 		saveGameSession();
 	}
 
+	// --- President ---
+
 	function setPresident(participantId: string): void {
 		state.presidentId = participantId;
 		saveGameSession();
-		// Broadcast to all players
 		peerService.broadcast({
 			type: 'president-update',
 			payload: { presidentId: participantId },
@@ -385,6 +600,8 @@ function createGameStore() {
 	function closePresidentReveal(): void {
 		state.showPresidentReveal = false;
 	}
+
+	// --- Admin messaging ---
 
 	function sendAdminMessage(toParticipantId: string, toName: string, message: string): void {
 		const target = roomStore.participants.find((p) => p.id === toParticipantId);
@@ -422,20 +639,459 @@ function createGameStore() {
 		state.incomingMessage = null;
 	}
 
-	function endGame(): void {
-		state = {
-			phase: 'lobby',
-			playerRoles: [],
-			localRole: null,
-			round: 0,
-			isStarting: false,
-			showRoleReveal: false,
-			presidentId: null,
-			showPresidentReveal: false,
-			incomingMessage: null,
-			project: { ...DEFAULT_PROJECT_STATE }
+	// --- Year advancement ---
+
+	/** Advance to next year: tax treasury, release suspended players, reset night state */
+	function advanceYear(): void {
+		if (!roomStore.isAdmin) return;
+
+		state.trackers.year += 1;
+		state.round += 1;
+
+		// Tax: +1 per active (not jailed / eliminated) player.
+		// Jailed players lose all privileges, including contributing tax.
+		const activeCount = getActivePlayers().length;
+		state.trackers.kabanNgBayan += activeCount;
+
+		// Release suspended players whose time is up
+		for (const id of Object.keys(state.playerStates)) {
+			const ps = state.playerStates[id];
+			if (ps.status === 'suspended') {
+				ps.jailYearsRemaining -= 1;
+				if (ps.jailYearsRemaining <= 0) {
+					ps.status = 'active';
+					ps.jailYearsRemaining = 0;
+				}
+			}
+		}
+
+		// Reset night-phase trackers
+		state.stealThisYear = 0;
+		state.coaSilencedThisYear = false;
+		pendingStealVotes.clear();
+
+		saveGameSession();
+
+		peerService.broadcast({
+			type: 'year-advanced',
+			payload: {
+				year: state.trackers.year,
+				kabanNgBayan: state.trackers.kabanNgBayan,
+				playerStates: state.playerStates
+			},
+			timestamp: Date.now()
+		});
+
+		// Send night action request to free corrupt politicians
+		const freeCorruptCount = getFreeCorruptCount();
+		if (freeCorruptCount > 0) {
+			for (const pr of state.playerRoles) {
+				if (pr.role.type !== 'corrupt-politician') continue;
+				const ps = state.playerStates[pr.participantId];
+				if (ps?.status !== 'active') continue;
+
+				const participant = roomStore.participants.find((p) => p.id === pr.participantId);
+				if (!participant?.peerId) continue;
+				const conn = peerService.getConnection(participant.peerId);
+				if (!conn) continue;
+
+				peerService.sendMessageToConn(conn, {
+					type: 'night-action-request',
+					payload: {
+						maxSteal: freeCorruptCount,
+						canSilenceCoa: state.trackers.corruptionFund >= BALANCE.SILENCE_COA_COST,
+						canHitman: state.trackers.corruptionFund >= computeAbilityCosts(state.trackers.publicSpendingTarget, state.trackers.corruptionFundTarget).HITMAN_COST,
+						silenceCost: BALANCE.SILENCE_COA_COST,
+						hitmanCost: computeAbilityCosts(state.trackers.publicSpendingTarget, state.trackers.corruptionFundTarget).HITMAN_COST
+					},
+					timestamp: Date.now()
+				});
+			}
+		}
+	}
+
+	function receiveYearAdvanced(year: number, kabanNgBayan: number, playerStates: Record<string, PlayerGameState>): void {
+		state.trackers.year = year;
+		state.round = year;
+		state.trackers.kabanNgBayan = kabanNgBayan;
+		state.playerStates = playerStates;
+		state.stealThisYear = 0;
+		state.coaSilencedThisYear = false;
+		saveGameSession();
+
+		// Show night action dialog to free corrupt politicians
+		const localId = roomStore.localParticipant?.id;
+		const localRole = state.playerRoles.find((pr) => pr.participantId === localId);
+		if (localRole?.role.type === 'corrupt-politician') {
+			const ps = state.playerStates[localId ?? ''];
+			if (ps?.status === 'active') {
+				state.showNightAction = true;
+			}
+		}
+	}
+
+	// --- Night phase: Nakaw (steal) with Corrupt consensus ---
+
+	/**
+	 * Admin-side: register a free Corrupt Politician's vote on whether to Nakaw this year.
+	 * If all free Corrupt have voted:
+	 *   - unanimous YES: apply the steal (kabanNgBayan → corruptionFund).
+	 *   - any NO: no steal happens this year.
+	 * Returns the consensus result once resolved, or null while still waiting.
+	 */
+	function recordStealVote(participantId: string, approve: boolean): 'approved' | 'rejected' | null {
+		if (!roomStore.isAdmin) return null;
+		pendingStealVotes.set(participantId, approve);
+
+		const freeCorrupt = state.playerRoles.filter((pr) => {
+			if (pr.role.type !== 'corrupt-politician') return false;
+			const ps = state.playerStates[pr.participantId];
+			return !ps || ps.status === 'active';
+		});
+		if (freeCorrupt.length === 0) return null;
+
+		// Still waiting on someone?
+		for (const pr of freeCorrupt) {
+			if (!pendingStealVotes.has(pr.participantId)) return null;
+		}
+
+		// All free Corrupt have voted.
+		const allApproved = freeCorrupt.every((pr) => pendingStealVotes.get(pr.participantId) === true);
+		pendingStealVotes.clear();
+
+		if (!allApproved) {
+			// No steal this year — no state mutation needed.
+			return 'rejected';
+		}
+
+		// Unanimous — steal exactly `freeCorrupt.length` (the max Nakaw).
+		const amount = Math.min(freeCorrupt.length, state.trackers.kabanNgBayan);
+		state.stealThisYear = amount;
+		state.trackers.kabanNgBayan = Math.max(0, state.trackers.kabanNgBayan - amount);
+		state.trackers.corruptionFund += amount;
+
+		saveGameSession();
+		triggerWinIfMet();
+		broadcastTrackerUpdate();
+		return 'approved';
+	}
+
+	/** Corrupt player submits their night action to admin. `approveSteal` joins the Nakaw consensus. */
+	function submitNightAction(
+		approveSteal: boolean,
+		hitmanTarget?: string,
+		silenceCoa?: boolean
+	): void {
+		const localId = roomStore.localParticipant?.id;
+		const localName = roomStore.localParticipant?.name;
+		if (!localId || !localName) return;
+
+		state.showNightAction = false;
+
+		peerService.broadcast({
+			type: 'night-action-submitted',
+			payload: { participantId: localId, participantName: localName, approveSteal, hitmanTarget, silenceCoa },
+			timestamp: Date.now()
+		});
+	}
+
+	function closeNightAction(): void {
+		state.showNightAction = false;
+	}
+
+	// --- Night phase: Hitman ---
+
+	/** Admin applies hitman ability — permanently eliminates a player (costs HITMAN_COST from corruptionFund) */
+	function applyHitman(targetId: string): boolean {
+		if (!roomStore.isAdmin) return false;
+		const { HITMAN_COST } = computeAbilityCosts(state.trackers.publicSpendingTarget, state.trackers.corruptionFundTarget);
+		if (!spendCorruptionFund(HITMAN_COST)) return false;
+
+		const ps = state.playerStates[targetId];
+		if (!ps || ps.status === 'eliminated') return false;
+
+		ps.status = 'eliminated';
+		ps.strikes = 2;
+
+		saveGameSession();
+
+		peerService.broadcast({
+			type: 'player-jailed',
+			payload: {
+				participantId: targetId,
+				playerStates: state.playerStates,
+				reason: 'hitman'
+			},
+			timestamp: Date.now()
+		});
+
+		triggerWinIfMet();
+		return true;
+	}
+
+	// --- Night phase: Silence COA ---
+
+	/** Admin applies silence COA — COA is muted for the round. Charges corruptionFund. */
+	function applySilenceCoa(): boolean {
+		if (!roomStore.isAdmin) return false;
+		if (!spendCorruptionFund(BALANCE.SILENCE_COA_COST)) return false;
+
+		state.coaSilencedThisYear = true;
+		saveGameSession();
+
+		// Notify the COA player that they are silenced this round
+		const coaPlayer = state.playerRoles.find((pr) => pr.role.type === 'coa');
+		if (coaPlayer) {
+			const participant = roomStore.participants.find((p) => p.id === coaPlayer.participantId);
+			if (participant?.peerId) {
+				const conn = peerService.getConnection(participant.peerId);
+				if (conn) {
+					peerService.sendMessageToConn(conn, {
+						type: 'coa-silenced',
+						payload: { year: state.trackers.year },
+						timestamp: Date.now()
+					});
+				}
+			}
+		}
+		return true;
+	}
+
+	// --- Jail system ---
+
+	/** Admin jails a player. Returns false if player is already eliminated. */
+	function jailPlayer(participantId: string): boolean {
+		if (!roomStore.isAdmin) return false;
+
+		const ps = state.playerStates[participantId];
+		if (!ps || ps.status === 'eliminated') return false;
+
+		ps.strikes += 1;
+
+		if (ps.strikes === 1) {
+			ps.status = 'suspended';
+			ps.jailYearsRemaining = BALANCE.JAIL_SUSPENSION_YEARS;
+		} else {
+			ps.status = 'eliminated';
+			ps.jailYearsRemaining = 0;
+		}
+
+		saveGameSession();
+
+		peerService.broadcast({
+			type: 'player-jailed',
+			payload: {
+				participantId,
+				playerStates: state.playerStates,
+				reason: 'jail'
+			},
+			timestamp: Date.now()
+		});
+
+		triggerWinIfMet();
+		return true;
+	}
+
+	function receivePlayerJailed(participantId: string, playerStates: Record<string, PlayerGameState>): void {
+		state.playerStates = playerStates;
+		saveGameSession();
+	}
+
+	// --- Auto Jail (Good Politician ability) ---
+
+	/** Good politician triggers Auto Jail — costs AUTO_JAIL_COST from publicSpending */
+	function triggerAutoJail(targetId: string): boolean {
+		const { AUTO_JAIL_COST } = computeAbilityCosts(state.trackers.publicSpendingTarget, state.trackers.corruptionFundTarget);
+		if (!spendPublicSpending(AUTO_JAIL_COST)) return false;
+
+		const localId = roomStore.localParticipant?.id;
+		peerService.broadcast({
+			type: 'auto-jail-triggered',
+			payload: { targetId, triggeredBy: localId },
+			timestamp: Date.now()
+		});
+		return true;
+	}
+
+	// --- Kaban ng Bayan announcement ---
+
+	function announceKaban(): void {
+		if (!roomStore.isAdmin) return;
+		peerService.broadcast({
+			type: 'kaban-announcement',
+			payload: { kabanNgBayan: state.trackers.kabanNgBayan },
+			timestamp: Date.now()
+		});
+	}
+
+	// --- COA audit ---
+
+	/**
+	 * Admin sends the automated audit report to the COA player.
+	 * COA always receives the real, accurate report. If Suhol was paid this round,
+	 * the report is flagged `silenced: true` so the COA UI shows a mute banner —
+	 * they still see the numbers but cannot speak during Discussion.
+	 */
+	function sendAuditToCoa(): boolean {
+		if (!roomStore.isAdmin) return false;
+
+		const coaPlayer = state.playerRoles.find((pr) => pr.role.type === 'coa');
+		if (!coaPlayer) return false;
+
+		const participant = roomStore.participants.find((p) => p.id === coaPlayer.participantId);
+		if (!participant?.peerId) return false;
+
+		const conn = peerService.getConnection(participant.peerId);
+		if (!conn) return false;
+
+		const lastProject = state.project.selectedProject;
+
+		// Determine if kickback occurred (corrupt voted support on a successful project)
+		let kickbackOccurred = false;
+		if (lastProject && state.project.result === 'success') {
+			for (const vote of state.project.votes) {
+				const playerRole = state.playerRoles.find((pr) => pr.participantId === vote.participantId);
+				if (playerRole?.role.type === 'corrupt-politician' && vote.vote === 'support') {
+					kickbackOccurred = true;
+					break;
+				}
+			}
+		}
+
+		const committee = state.project.votes.map((v) => ({
+			id: v.participantId,
+			name: v.participantName,
+			vote: v.vote
+		}));
+
+		const report: CoaReport = {
+			year: state.trackers.year,
+			projectName: lastProject?.name ?? 'No project this year',
+			committee,
+			kickbackOccurred,
+			kabanNgBayan: state.trackers.kabanNgBayan,
+			publicSpending: state.trackers.publicSpending,
+			publicSpendingTarget: state.trackers.publicSpendingTarget,
+			corruptionFund: state.trackers.corruptionFund,
+			corruptionFundTarget: state.trackers.corruptionFundTarget,
+			silenced: state.coaSilencedThisYear
 		};
+
+		const auditEntry: AuditEntry = {
+			year: state.trackers.year,
+			projectName: lastProject?.name ?? 'No project this year',
+			committee,
+			kickbackOccurred
+		};
+		state.audits = [...state.audits, auditEntry];
+
+		peerService.sendMessageToConn(conn, {
+			type: 'coa-audit',
+			payload: { report },
+			timestamp: Date.now()
+		});
+
+		saveGameSession();
+		return true;
+	}
+
+	function receiveCoaSilenced(): void {
+		state.coaSilencedThisYear = true;
+		saveGameSession();
+	}
+
+	function receiveCoaAudit(report: CoaReport): void {
+		state.coaInbox = [...state.coaInbox, report];
+		state.showCoaInbox = true;
+		saveGameSession();
+	}
+
+	function closeCoaInbox(): void {
+		state.showCoaInbox = false;
+	}
+
+	// --- Tracker updates received by players ---
+
+	function receiveTrackerUpdate(payload: Partial<Trackers>): void {
+		if (payload.publicSpending !== undefined) state.trackers.publicSpending = payload.publicSpending;
+		if (payload.publicSpendingTarget !== undefined) state.trackers.publicSpendingTarget = payload.publicSpendingTarget;
+		if (payload.corruptionFund !== undefined) state.trackers.corruptionFund = payload.corruptionFund;
+		if (payload.corruptionFundTarget !== undefined) state.trackers.corruptionFundTarget = payload.corruptionFundTarget;
+		saveGameSession();
+	}
+
+	// --- Game end ---
+
+	function endGame(): void {
+		const fresh = createInitialState();
+		state.phase = fresh.phase;
+		state.playerRoles = fresh.playerRoles;
+		state.localRole = fresh.localRole;
+		state.round = fresh.round;
+		state.isStarting = fresh.isStarting;
+		state.showRoleReveal = fresh.showRoleReveal;
+		state.presidentId = fresh.presidentId;
+		state.showPresidentReveal = fresh.showPresidentReveal;
+		state.incomingMessage = fresh.incomingMessage;
+		state.project = fresh.project;
+		state.trackers = fresh.trackers;
+		state.playerStates = fresh.playerStates;
+		state.audits = fresh.audits;
+		state.coaInbox = fresh.coaInbox;
+		state.stealThisYear = fresh.stealThisYear;
+		state.coaSilencedThisYear = fresh.coaSilencedThisYear;
+		state.winCondition = fresh.winCondition;
+		state.showNightAction = fresh.showNightAction;
+		state.showCoaInbox = fresh.showCoaInbox;
 		clearGameSession();
+	}
+
+	// --- Admin testing utility ---
+
+	/** Admin-only: change a player's role in-place and notify that player. For local testing only. */
+	function changePlayerRole(participantId: string, newRoleType: RoleType): boolean {
+		if (!roomStore.isAdmin) return false;
+
+		const idx = state.playerRoles.findIndex((pr) => pr.participantId === participantId);
+		if (idx === -1) return false;
+
+		const newRole = ROLES[newRoleType];
+		state.playerRoles[idx] = { ...state.playerRoles[idx], role: newRole };
+
+		// If this is the local participant (shouldn't be — admin has no role — but guard anyway)
+		if (participantId === roomStore.localParticipant?.id) {
+			state.localRole = newRole;
+		}
+
+		// Notify the player of their new role
+		const participant = roomStore.participants.find((p) => p.id === participantId);
+		if (participant?.peerId) {
+			const conn = peerService.getConnection(participant.peerId);
+			if (conn) {
+				peerService.sendMessageToConn(conn, {
+					type: 'role-changed',
+					payload: { role: newRole },
+					timestamp: Date.now()
+				});
+			}
+		}
+
+		saveGameSession();
+		return true;
+	}
+
+	function receiveRoleChanged(newRole: Role): void {
+		state.localRole = newRole;
+		state.showRoleReveal = true;
+		// Also update playerRoles array
+		const localId = roomStore.localParticipant?.id;
+		if (localId) {
+			const idx = state.playerRoles.findIndex((pr) => pr.participantId === localId);
+			if (idx !== -1) {
+				state.playerRoles[idx] = { ...state.playerRoles[idx], role: newRole };
+			}
+		}
+		saveGameSession();
 	}
 
 	function getLocalPlayerRole(): Role | null {
@@ -454,29 +1110,48 @@ function createGameStore() {
 		return player?.participantName ?? null;
 	}
 
-	// --- Project System Functions ---
+	// --- Project System ---
 
 	function randomPickOne<T>(arr: T[]): T {
 		return arr[Math.floor(Math.random() * arr.length)];
 	}
 
-	/** Admin initiates project selection — generates 2 random cards and sends to president */
+	/** Effective committee size clamped to active player count */
+	function effectiveCommitteeSize(card: ProjectCard): number {
+		const activePlayers = getActivePlayers().length;
+		const maxAllowed = Math.max(1, activePlayers - 1); // leave at least 1 player out
+		return Math.min(card.committeeSize, maxAllowed);
+	}
+
+	/** Admin initiates project selection — filters cards to fit active player count */
 	function initiateProjectSelection(): boolean {
 		if (!roomStore.isAdmin || !state.presidentId) return false;
 		if (state.project.phase !== 'idle') return false;
 
-		const small = randomPickOne(SMALL_PROJECTS);
-		const large = randomPickOne(LARGE_PROJECTS);
+		const activePlayers = getActivePlayers().length;
+
+		// Filter cards whose committeeSize fits current active player count
+		const availableSmall = SMALL_PROJECTS.filter((c) => c.committeeSize <= activePlayers - 1 || activePlayers <= 2);
+		const availableLarge = LARGE_PROJECTS.filter((c) => c.committeeSize <= activePlayers - 1);
+
+		const smallPool = availableSmall.length > 0 ? availableSmall : SMALL_PROJECTS;
+		const largePool = availableLarge.length > 0 ? availableLarge : LARGE_PROJECTS;
+
+		const small = randomPickOne(smallPool);
+		const large = randomPickOne(largePool);
+
+		// Attach effective committee sizes
+		const smallWithEffective = { ...small, committeeSize: effectiveCommitteeSize(small) as 1 | 3 | 5 | 7 };
+		const largeWithEffective = { ...large, committeeSize: effectiveCommitteeSize(large) as 1 | 3 | 5 | 7 };
 
 		state.project = {
 			...DEFAULT_PROJECT_STATE,
 			phase: 'president-selecting',
-			smallProject: small,
-			largeProject: large
+			smallProject: smallWithEffective,
+			largeProject: largeWithEffective
 		};
 		saveGameSession();
 
-		// Send the two project options to the president
 		const president = roomStore.participants.find((p) => p.id === state.presidentId);
 		if (!president?.peerId) return false;
 
@@ -485,11 +1160,10 @@ function createGameStore() {
 
 		peerService.sendMessageToConn(conn, {
 			type: 'project-selection-request',
-			payload: { smallProject: small, largeProject: large },
+			payload: { smallProject: smallWithEffective, largeProject: largeWithEffective },
 			timestamp: Date.now()
 		});
 
-		// Also broadcast phase update to all so they see "President is selecting a project..."
 		peerService.broadcast({
 			type: 'project-phase-update',
 			payload: { phase: 'president-selecting' as ProjectPhase },
@@ -499,7 +1173,6 @@ function createGameStore() {
 		return true;
 	}
 
-	/** President receives the two project cards */
 	function receiveProjectSelectionRequest(smallProject: ProjectCard, largeProject: ProjectCard): void {
 		state.project = {
 			...DEFAULT_PROJECT_STATE,
@@ -510,7 +1183,6 @@ function createGameStore() {
 		saveGameSession();
 	}
 
-	/** President picks a project — sends choice back to admin */
 	function selectProject(projectId: string): void {
 		const chosen =
 			state.project.smallProject?.id === projectId
@@ -525,7 +1197,6 @@ function createGameStore() {
 		state.project.phase = 'committee-selection';
 		saveGameSession();
 
-		// Send choice to admin (host)
 		peerService.broadcast({
 			type: 'project-selected',
 			payload: { project: chosen },
@@ -533,23 +1204,21 @@ function createGameStore() {
 		});
 	}
 
-	/** Admin receives the president's project choice */
 	function receiveProjectSelected(project: ProjectCard): void {
 		state.project.selectedProject = project;
 		state.project.phase = 'committee-selection';
 		saveGameSession();
 	}
 
-	/** Admin selects committee members and alerts them */
 	function setCommittee(memberIds: string[]): boolean {
 		if (!roomStore.isAdmin || !state.project.selectedProject) return false;
-		if (memberIds.length !== state.project.selectedProject.committeeSize) return false;
+		const expected = state.project.selectedProject.committeeSize;
+		if (memberIds.length !== expected) return false;
 
 		state.project.committeeIds = memberIds;
 		state.project.phase = 'committee-alerted';
 		saveGameSession();
 
-		// Send project info to each committee member
 		for (const memberId of memberIds) {
 			const participant = roomStore.participants.find((p) => p.id === memberId);
 			if (!participant?.peerId) continue;
@@ -567,7 +1236,6 @@ function createGameStore() {
 			});
 		}
 
-		// Broadcast phase update
 		peerService.broadcast({
 			type: 'project-phase-update',
 			payload: { phase: 'committee-alerted' as ProjectPhase },
@@ -577,7 +1245,6 @@ function createGameStore() {
 		return true;
 	}
 
-	/** Committee member receives alert about the project */
 	function receiveCommitteeAlert(project: ProjectCard, committeeIds: string[]): void {
 		state.project.selectedProject = project;
 		state.project.committeeIds = committeeIds;
@@ -585,7 +1252,6 @@ function createGameStore() {
 		saveGameSession();
 	}
 
-	/** Admin initiates voting phase */
 	function initiateVoting(): boolean {
 		if (!roomStore.isAdmin || state.project.phase !== 'committee-alerted') return false;
 
@@ -593,7 +1259,6 @@ function createGameStore() {
 		state.project.votes = [];
 		saveGameSession();
 
-		// Tell committee members to start voting
 		for (const memberId of state.project.committeeIds) {
 			const participant = roomStore.participants.find((p) => p.id === memberId);
 			if (!participant?.peerId) continue;
@@ -608,7 +1273,6 @@ function createGameStore() {
 			});
 		}
 
-		// Broadcast phase update
 		peerService.broadcast({
 			type: 'project-phase-update',
 			payload: { phase: 'voting' as ProjectPhase },
@@ -618,14 +1282,12 @@ function createGameStore() {
 		return true;
 	}
 
-	/** Committee member receives vote request */
 	function receiveVoteRequest(project: ProjectCard): void {
 		state.project.selectedProject = project;
 		state.project.phase = 'voting';
 		saveGameSession();
 	}
 
-	/** Committee member submits their vote — sends to admin */
 	function submitVote(vote: VoteChoice): void {
 		const localId = roomStore.localParticipant?.id;
 		const localName = roomStore.localParticipant?.name;
@@ -641,26 +1303,21 @@ function createGameStore() {
 			timestamp: Date.now()
 		});
 
-		// Mark locally that we voted
-		state.project.phase = 'idle'; // hide vote UI for this player
+		state.project.phase = 'idle';
 		saveGameSession();
 	}
 
-	/** Admin receives a vote from a committee member */
 	function receiveVoteSubmitted(vote: CommitteeVote): void {
 		if (!state.project.committeeIds.includes(vote.participantId)) return;
-		// Avoid duplicate votes
 		if (state.project.votes.find((v) => v.participantId === vote.participantId)) return;
 
 		state.project.votes = [...state.project.votes, vote];
 
-		// Check if all votes are in
 		if (state.project.votes.length === state.project.committeeIds.length) {
 			resolveProject();
 		}
 	}
 
-	/** Admin resolves the project after all votes are in */
 	function resolveProject(): void {
 		const project = state.project.selectedProject;
 		if (!project) return;
@@ -671,9 +1328,35 @@ function createGameStore() {
 
 		state.project.result = result;
 		state.project.phase = 'resolved';
-		saveGameSession();
 
-		// Broadcast result to all players
+		// --- Auto-update thresholds ---
+		if (result === 'success') {
+			// Public Spending: add project cost if any Good Politician on committee voted Support
+			const committeeGoodPoliticians = state.project.votes.filter((v) => {
+				const pr = state.playerRoles.find((r) => r.participantId === v.participantId);
+				return pr?.role.type === 'good-politician' && v.vote === 'support';
+			});
+			if (committeeGoodPoliticians.length > 0) {
+				state.trackers.publicSpending += project.cost;
+			}
+
+			// Corruption Fund: add kickback if any Corrupt Politician voted Support
+			const committeeCorrupt = state.project.votes.filter((v) => {
+				const pr = state.playerRoles.find((r) => r.participantId === v.participantId);
+				return pr?.role.type === 'corrupt-politician' && v.vote === 'support';
+			});
+			if (committeeCorrupt.length > 0) {
+				state.trackers.corruptionFund += project.kickback;
+			}
+
+			// Kaban ng Bayan decreases by project cost
+			state.trackers.kabanNgBayan = Math.max(0, state.trackers.kabanNgBayan - project.cost);
+		}
+
+		saveGameSession();
+		broadcastTrackerUpdate();
+		triggerWinIfMet();
+
 		peerService.broadcast({
 			type: 'project-resolved',
 			payload: {
@@ -685,7 +1368,6 @@ function createGameStore() {
 		});
 	}
 
-	/** All players receive the project result */
 	function receiveProjectResolved(project: ProjectCard, result: 'success' | 'failure', votes: CommitteeVote[]): void {
 		state.project.selectedProject = project;
 		state.project.result = result;
@@ -694,12 +1376,10 @@ function createGameStore() {
 		saveGameSession();
 	}
 
-	/** Receive a phase-only update (for non-involved players to see status) */
 	function receiveProjectPhaseUpdate(phase: ProjectPhase): void {
 		state.project.phase = phase;
 	}
 
-	/** Reset project state for next round */
 	function resetProject(): void {
 		state.project = { ...DEFAULT_PROJECT_STATE };
 		peerService.broadcast({
@@ -707,6 +1387,11 @@ function createGameStore() {
 			payload: { phase: 'idle' as ProjectPhase },
 			timestamp: Date.now()
 		});
+	}
+
+	function receiveWinCondition(result: WinResult): void {
+		state.winCondition = result;
+		saveGameSession();
 	}
 
 	return {
@@ -755,8 +1440,43 @@ function createGameStore() {
 		get project() {
 			return state.project;
 		},
+		get trackers() {
+			return state.trackers;
+		},
+		get playerStates() {
+			return state.playerStates;
+		},
+		get audits() {
+			return state.audits;
+		},
+		get coaInbox() {
+			return state.coaInbox;
+		},
+		get winCondition() {
+			return state.winCondition;
+		},
+		get showNightAction() {
+			return state.showNightAction;
+		},
+		get showCoaInbox() {
+			return state.showCoaInbox;
+		},
+		get freeCorruptCount() {
+			return getFreeCorruptCount();
+		},
+		get coaSilencedThisYear() {
+			return state.coaSilencedThisYear;
+		},
+		get hitmanCost() {
+			return computeAbilityCosts(state.trackers.publicSpendingTarget, state.trackers.corruptionFundTarget).HITMAN_COST;
+		},
+		get autoJailCost() {
+			return computeAbilityCosts(state.trackers.publicSpendingTarget, state.trackers.corruptionFundTarget).AUTO_JAIL_COST;
+		},
 		getPlayersExcludingAdmin,
 		getLocalPlayerRole,
+		getActivePlayers,
+		getFreeCorruptCount,
 		startGame,
 		receiveGameStart,
 		receiveRoleAssignment,
@@ -772,6 +1492,31 @@ function createGameStore() {
 		endGame,
 		restoreGameSession,
 		clearGameSession,
+		// Year / treasury
+		advanceYear,
+		receiveYearAdvanced,
+		announceKaban,
+		// Night phase
+		recordStealVote,
+		submitNightAction,
+		closeNightAction,
+		applyHitman,
+		applySilenceCoa,
+		// Jail
+		jailPlayer,
+		receivePlayerJailed,
+		triggerAutoJail,
+		// COA
+		sendAuditToCoa,
+		receiveCoaAudit,
+		receiveCoaSilenced,
+		closeCoaInbox,
+		receiveTrackerUpdate,
+		// Win condition
+		receiveWinCondition,
+		// Admin testing utilities
+		changePlayerRole,
+		receiveRoleChanged,
 		// Project system
 		initiateProjectSelection,
 		receiveProjectSelectionRequest,

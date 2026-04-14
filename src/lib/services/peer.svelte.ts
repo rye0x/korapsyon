@@ -21,7 +21,19 @@ export type MessageType =
 	| 'vote-request'
 	| 'vote-submitted'
 	| 'project-resolved'
-	| 'project-phase-update';
+	| 'project-phase-update'
+	// New message types
+	| 'tracker-update'
+	| 'player-jailed'
+	| 'night-action-request'
+	| 'night-action-submitted'
+	| 'coa-audit'
+	| 'kaban-announcement'
+	| 'win-condition-triggered'
+	| 'year-advanced'
+	| 'auto-jail-triggered'
+	| 'coa-silenced'
+	| 'role-changed';
 
 function buildIceServers(): RTCIceServer[] {
 	const servers: RTCIceServer[] = [
@@ -150,6 +162,18 @@ function createPeerService() {
 	let onVoteSubmitted: ((payload: { participantId: string; participantName: string; vote: string }) => void) | null = null;
 	let onProjectResolved: ((payload: { project: unknown; result: string; votes: unknown[] }) => void) | null = null;
 	let onProjectPhaseUpdate: ((payload: { phase: string }) => void) | null = null;
+	// New callbacks
+	let onTrackerUpdate: ((payload: unknown) => void) | null = null;
+	let onPlayerJailed: ((payload: unknown) => void) | null = null;
+	let onNightActionRequest: ((payload: unknown) => void) | null = null;
+	let onNightActionSubmitted: ((payload: unknown) => void) | null = null;
+	let onCoaAudit: ((payload: unknown) => void) | null = null;
+	let onKabanAnnouncement: ((payload: unknown) => void) | null = null;
+	let onWinConditionTriggered: ((payload: unknown) => void) | null = null;
+	let onYearAdvanced: ((payload: unknown) => void) | null = null;
+	let onAutoJailTriggered: ((payload: unknown) => void) | null = null;
+	let onCoaSilenced: ((payload: unknown) => void) | null = null;
+	let onRoleChanged: ((payload: unknown) => void) | null = null;
 
 	function getAdminPeerId(roomCode: string): string {
 		return `room-${roomCode}-admin`;
@@ -375,6 +399,50 @@ function createPeerService() {
 				onProjectPhaseUpdate?.(message.payload as { phase: string });
 				break;
 			}
+			case 'tracker-update': {
+				onTrackerUpdate?.(message.payload);
+				break;
+			}
+			case 'player-jailed': {
+				onPlayerJailed?.(message.payload);
+				break;
+			}
+			case 'night-action-request': {
+				onNightActionRequest?.(message.payload);
+				break;
+			}
+			case 'night-action-submitted': {
+				onNightActionSubmitted?.(message.payload);
+				break;
+			}
+			case 'coa-audit': {
+				onCoaAudit?.(message.payload);
+				break;
+			}
+			case 'kaban-announcement': {
+				onKabanAnnouncement?.(message.payload);
+				break;
+			}
+			case 'win-condition-triggered': {
+				onWinConditionTriggered?.(message.payload);
+				break;
+			}
+			case 'year-advanced': {
+				onYearAdvanced?.(message.payload);
+				break;
+			}
+			case 'auto-jail-triggered': {
+				onAutoJailTriggered?.(message.payload);
+				break;
+			}
+			case 'coa-silenced': {
+				onCoaSilenced?.(message.payload);
+				break;
+			}
+			case 'role-changed': {
+				onRoleChanged?.(message.payload);
+				break;
+			}
 		}
 	}
 
@@ -593,6 +661,17 @@ function createPeerService() {
 		onVoteSubmitted?: (payload: { participantId: string; participantName: string; vote: string }) => void;
 		onProjectResolved?: (payload: { project: unknown; result: string; votes: unknown[] }) => void;
 		onProjectPhaseUpdate?: (payload: { phase: string }) => void;
+		onTrackerUpdate?: (payload: unknown) => void;
+		onPlayerJailed?: (payload: unknown) => void;
+		onNightActionRequest?: (payload: unknown) => void;
+		onNightActionSubmitted?: (payload: unknown) => void;
+		onCoaAudit?: (payload: unknown) => void;
+		onKabanAnnouncement?: (payload: unknown) => void;
+		onWinConditionTriggered?: (payload: unknown) => void;
+		onYearAdvanced?: (payload: unknown) => void;
+		onAutoJailTriggered?: (payload: unknown) => void;
+		onCoaSilenced?: (payload: unknown) => void;
+		onRoleChanged?: (payload: unknown) => void;
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
@@ -614,6 +693,17 @@ function createPeerService() {
 		if (callbacks.onVoteSubmitted) onVoteSubmitted = callbacks.onVoteSubmitted;
 		if (callbacks.onProjectResolved) onProjectResolved = callbacks.onProjectResolved;
 		if (callbacks.onProjectPhaseUpdate) onProjectPhaseUpdate = callbacks.onProjectPhaseUpdate;
+		if (callbacks.onTrackerUpdate) onTrackerUpdate = callbacks.onTrackerUpdate;
+		if (callbacks.onPlayerJailed) onPlayerJailed = callbacks.onPlayerJailed;
+		if (callbacks.onNightActionRequest) onNightActionRequest = callbacks.onNightActionRequest;
+		if (callbacks.onNightActionSubmitted) onNightActionSubmitted = callbacks.onNightActionSubmitted;
+		if (callbacks.onCoaAudit) onCoaAudit = callbacks.onCoaAudit;
+		if (callbacks.onKabanAnnouncement) onKabanAnnouncement = callbacks.onKabanAnnouncement;
+		if (callbacks.onWinConditionTriggered) onWinConditionTriggered = callbacks.onWinConditionTriggered;
+		if (callbacks.onYearAdvanced) onYearAdvanced = callbacks.onYearAdvanced;
+		if (callbacks.onAutoJailTriggered) onAutoJailTriggered = callbacks.onAutoJailTriggered;
+		if (callbacks.onCoaSilenced) onCoaSilenced = callbacks.onCoaSilenced;
+		if (callbacks.onRoleChanged) onRoleChanged = callbacks.onRoleChanged;
 	}
 
 	return {

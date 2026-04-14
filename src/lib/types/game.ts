@@ -32,6 +32,59 @@ export interface Participant {
 	peerId?: string;
 }
 
+// --- Player in-game status ---
+
+export type PlayerStatus = 'active' | 'suspended' | 'eliminated';
+
+export interface PlayerGameState {
+	participantId: string;
+	status: PlayerStatus;
+	strikes: number; // 0 | 1 | 2
+	jailYearsRemaining: number; // 0 when active; 3 on first suspension
+}
+
+// --- Trackers ---
+
+export interface Trackers {
+	publicSpending: number; // Good's race — incremented on project success when a Good Politician is on committee
+	publicSpendingTarget: number; // derived from player count (24 @ 13p)
+	corruptionFund: number; // Bad's race — incremented by theft + kickbacks
+	corruptionFundTarget: number; // derived from player count (20 @ 13p)
+	kabanNgBayan: number; // treasury
+	year: number;
+}
+
+// --- Audit system ---
+
+export interface AuditCommitteeMember {
+	id: string;
+	name: string;
+	vote: VoteChoice;
+}
+
+export interface AuditEntry {
+	year: number;
+	projectName: string;
+	committee: AuditCommitteeMember[];
+	kickbackOccurred: boolean; // true if any Corrupt voted Support on success
+}
+
+// --- COA report sent to COA player ---
+
+export interface CoaReport {
+	year: number;
+	projectName: string;
+	committee: AuditCommitteeMember[];
+	kickbackOccurred: boolean;
+	kabanNgBayan: number;
+	publicSpending: number;
+	publicSpendingTarget: number;
+	corruptionFund: number;
+	corruptionFundTarget: number;
+	// If true, COA is muted this round — the audit is still accurate but they cannot speak during Discussion.
+	silenced?: boolean;
+}
+
 export interface GameState {
 	phase: GamePhase;
 	playerRoles: PlayerRole[];
@@ -43,6 +96,21 @@ export interface GameState {
 	showPresidentReveal: boolean;
 	incomingMessage: AdminMessage | null;
 	project: ProjectState;
+	// New fields
+	trackers: Trackers;
+	playerStates: Record<string, PlayerGameState>;
+	audits: AuditEntry[]; // admin-only full audit log
+	coaInbox: CoaReport[]; // what COA has received
+	stealThisYear: number; // night phase steal amount (only applied if all free Corrupt agreed)
+	coaSilencedThisYear: boolean; // Suhol (Silence COA): COA still sees the audit but cannot speak this round
+	winCondition: WinResult | null;
+	showNightAction: boolean; // for corrupt politicians
+	showCoaInbox: boolean; // for COA
+}
+
+export interface WinResult {
+	winner: 'good' | 'bad';
+	reason: string;
 }
 
 export interface AdminMessage {
@@ -90,4 +158,30 @@ export interface ProjectState {
 	committeeIds: string[];
 	votes: CommitteeVote[];
 	result: 'success' | 'failure' | null;
+}
+
+// --- Balance constants (adjustable) ---
+
+export const BALANCE = {
+	// Static costs
+	SILENCE_COA_COST: 3, // from corruptionFund
+	JAIL_SUSPENSION_YEARS: 3,
+	// Target scaling (canonical at 13 players)
+	PUBLIC_SPENDING_TARGET_PER_PLAYER: 24 / 13,
+	CORRUPTION_FUND_TARGET_PER_PLAYER: 20 / 13
+} as const;
+
+export function computeTargets(playerCount: number): { publicSpendingTarget: number; corruptionFundTarget: number } {
+	return {
+		publicSpendingTarget: Math.round(BALANCE.PUBLIC_SPENDING_TARGET_PER_PLAYER * playerCount),
+		corruptionFundTarget: Math.round(BALANCE.CORRUPTION_FUND_TARGET_PER_PLAYER * playerCount)
+	};
+}
+
+/** Dynamic ability costs: Hitman = ½ corruptionFundTarget, Auto Jail = ½ publicSpendingTarget */
+export function computeAbilityCosts(publicSpendingTarget: number, corruptionFundTarget: number) {
+	return {
+		HITMAN_COST: Math.ceil(corruptionFundTarget / 2),
+		AUTO_JAIL_COST: Math.ceil(publicSpendingTarget / 2)
+	};
 }
