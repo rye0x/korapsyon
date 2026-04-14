@@ -193,6 +193,7 @@ interface StoredGameSession {
 	localRole: Role | null;
 	round: number;
 	presidentId: string | null;
+	presidentTermStartYear: number | null;
 	playerRoles: PlayerRole[];
 	project: ProjectState;
 	trackers: Trackers;
@@ -213,6 +214,7 @@ function createInitialState(): GameState {
 		isStarting: false,
 		showRoleReveal: false,
 		presidentId: null,
+		presidentTermStartYear: null,
 		showPresidentReveal: false,
 		incomingMessage: null,
 		project: { ...DEFAULT_PROJECT_STATE },
@@ -245,6 +247,7 @@ function createGameStore() {
 				localRole: state.localRole,
 				round: state.round,
 				presidentId: state.presidentId,
+				presidentTermStartYear: state.presidentTermStartYear,
 				playerRoles: state.playerRoles,
 				project: state.project,
 				trackers: state.trackers,
@@ -283,6 +286,7 @@ function createGameStore() {
 			state.localRole = session.localRole;
 			state.round = session.round;
 			state.presidentId = session.presidentId ?? null;
+			state.presidentTermStartYear = session.presidentTermStartYear ?? null;
 			state.playerRoles = session.playerRoles ?? [];
 			state.project = session.project ?? { ...DEFAULT_PROJECT_STATE };
 			state.trackers = session.trackers ?? { ...DEFAULT_TRACKERS };
@@ -508,6 +512,7 @@ function createGameStore() {
 		state.phase = 'role-reveal';
 		state.round = 1;
 		state.presidentId = null;
+		state.presidentTermStartYear = null;
 		state.playerStates = initPlayerStates(roleAssignments);
 		state.trackers = {
 			publicSpending: 0,
@@ -571,6 +576,7 @@ function createGameStore() {
 
 	function setPresident(participantId: string): void {
 		state.presidentId = participantId;
+		state.presidentTermStartYear = state.trackers.year;
 		saveGameSession();
 		peerService.broadcast({
 			type: 'president-update',
@@ -581,6 +587,7 @@ function createGameStore() {
 
 	function endPresidency(): void {
 		state.presidentId = null;
+		state.presidentTermStartYear = null;
 		saveGameSession();
 		peerService.broadcast({
 			type: 'president-update',
@@ -647,6 +654,15 @@ function createGameStore() {
 
 		state.trackers.year += 1;
 		state.round += 1;
+
+		// Presidential term: 2 years. Auto-end after the second year completes.
+		if (
+			state.presidentId != null &&
+			state.presidentTermStartYear != null &&
+			state.trackers.year - state.presidentTermStartYear >= 2
+		) {
+			endPresidency();
+		}
 
 		// Tax: +1 per active (not jailed / eliminated) player.
 		// Jailed players lose all privileges, including contributing tax.
@@ -966,7 +982,7 @@ function createGameStore() {
 
 		const report: CoaReport = {
 			year: state.trackers.year,
-			projectName: lastProject?.name ?? 'No project this year',
+			projectName: lastProject?.name ?? 'No project last year',
 			committee,
 			kickbackOccurred,
 			kabanNgBayan: state.trackers.kabanNgBayan,
@@ -979,7 +995,7 @@ function createGameStore() {
 
 		const auditEntry: AuditEntry = {
 			year: state.trackers.year,
-			projectName: lastProject?.name ?? 'No project this year',
+			projectName: lastProject?.name ?? 'No project last year',
 			committee,
 			kickbackOccurred
 		};
@@ -1031,6 +1047,7 @@ function createGameStore() {
 		state.isStarting = fresh.isStarting;
 		state.showRoleReveal = fresh.showRoleReveal;
 		state.presidentId = fresh.presidentId;
+		state.presidentTermStartYear = fresh.presidentTermStartYear;
 		state.showPresidentReveal = fresh.showPresidentReveal;
 		state.incomingMessage = fresh.incomingMessage;
 		state.project = fresh.project;

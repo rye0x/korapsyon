@@ -116,7 +116,7 @@
 								</div>
 							</div>
 						{:else}
-							<p class="text-xs text-muted-foreground italic">No committee data available (no project this year).</p>
+							<p class="text-xs text-muted-foreground italic">No committee data available (no project last year).</p>
 						{/if}
 					</div>
 				{/if}

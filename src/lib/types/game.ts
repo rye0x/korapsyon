@@ -93,6 +93,7 @@ export interface GameState {
 	isStarting: boolean;
 	showRoleReveal: boolean;
 	presidentId: string | null;
+	presidentTermStartYear: number | null;
 	showPresidentReveal: boolean;
 	incomingMessage: AdminMessage | null;
 	project: ProjectState;
