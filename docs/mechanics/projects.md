@@ -21,10 +21,44 @@ Project cost and project value are the same number. If a project costs 4, it als
 
 | | Small Project | Large Project |
 |---|---|---|
-| Cost / Value | Lower (e.g. 2–3) | Higher (e.g. 4–6) |
+| Cost / Value | Lower (2–3) | Higher (4–6) |
 | Kickback on card | 1 – 2 | 3 – 5 |
 | Committee size | Smaller (1–3) | Larger (5–7) |
 | Corruption opportunity | Less | More — larger pool for Corrupt to hide in |
+
+## Full Project List
+
+These are every project card currently in the pool. Each Year the President is offered one random Small card and one random Large card to choose between.
+
+### Small Projects
+
+| # | Name | Cost / Value | Kickback | Committee Size |
+|---|---|---|---|---|
+| S1 | Barangay Road Repair | 2 | 1 | 1 |
+| S2 | Public School Supplies | 2 | 1 | 3 |
+| S3 | Community Health Center | 3 | 1 | 3 |
+| S4 | Street Lighting Project | 2 | 2 | 1 |
+| S5 | Water System Upgrade | 3 | 2 | 3 |
+| S6 | Daycare Center Construction | 3 | 1 | 1 |
+| S7 | Flood Control Drainage | 2 | 2 | 3 |
+| S8 | Public Market Renovation | 3 | 2 | 3 |
+
+### Large Projects
+
+| # | Name | Cost / Value | Kickback | Committee Size |
+|---|---|---|---|---|
+| L1 | National Highway Extension | 5 | 4 | 7 |
+| L2 | Provincial Hospital Expansion | 4 | 3 | 5 |
+| L3 | Mass Transit System | 6 | 5 | 7 |
+| L4 | Public University Campus | 5 | 3 | 5 |
+| L5 | Irrigation Dam Project | 4 | 3 | 5 |
+| L6 | Airport Terminal Upgrade | 6 | 5 | 7 |
+| L7 | Seaport Modernization | 5 | 4 | 7 |
+| L8 | Disaster Relief Housing | 4 | 3 | 5 |
+
+::: info Reading the card
+Cost / Value is the same number — it is deducted from the Kaban ng Bayan on success and also added to Approved Public Spending. The Kickback column is the bonus added to the Corruption Fund if any Corrupt Politician is on the committee when the project succeeds.
+:::
 
 ## Committee Selection
 

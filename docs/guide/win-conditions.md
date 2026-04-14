@@ -6,15 +6,15 @@ Win conditions are checked at the end of each Year's Public Phase, after the jai
 
 Check in this order:
 
-1. **Dual Elimination** — Both Corrupt Politicians have been permanently eliminated (jailed twice).
+1. **Corrupt Purge** — All Corrupt Politicians have been permanently eliminated (jailed twice, or killed via Auto Jail second-strike).
 2. **Public Works Threshold** — Approved Public Spending reaches or exceeds the target (e.g., 24 for 13 players).
 
 ## Bad Wins
 
 Check in this order:
 
-1. **Good Purge** — Both Good Politicians have been permanently eliminated (jailed twice).
-2. **Corruption Fund Threshold** — The Bad team's Corruption Fund (theft + kickbacks combined) reaches or exceeds the target (e.g., 20 for 13 players).
+1. **Good Purge** — Both Good Politicians have been permanently eliminated (jailed twice, or killed via Tokhang).
+2. **Corruption Fund Threshold** — The Bad team's Corruption Fund (theft + kickbacks combined) reaches or exceeds the target (e.g., 20 for 13 players). Note that Suhol and Tokhang spend *from* this fund, so a Year that steals +3 and immediately spends 3 on Suhol contributes 0 to the threshold.
 
 ::: tip Why check order matters
 Good conditions are checked first. If both a Good and Bad condition trigger in the same Year, Good wins.
@@ -43,7 +43,14 @@ First strikes are public knowledge — everyone knows who has one. A player on a
 | Accumulate Approved Public Spending to target | Accumulate theft + kickbacks (Corruption Fund) to target |
 | Permanently eliminate both Corrupt Politicians | Permanently eliminate both Good Politicians |
 
-Both races run simultaneously. The Witness mechanic (Ombudsperson) and the Suppress Audit mechanic (Corrupt) are the key tools each side uses to accelerate or block the other.
+Both races run simultaneously. Each side has a menu of paid abilities that trade their own race for direct action:
+
+| Side | Ability | Cost | Effect |
+|---|---|---|---|
+| Good | Auto Jail | ½ Public Spending target | Force a jail vote on a target |
+| Corrupt | Suhol | 3 from Corruption Fund | Silence COA for one Discussion phase |
+| Corrupt | Tokhang | ½ Corruption Fund target | Permanently eliminate a target (Lawyer can block) |
+| Ombudsperson | Witness | Once per game | Publicly reveal an investigation result, triggering a runoff vote |
 
 ## Corruption Fund Tracker
 

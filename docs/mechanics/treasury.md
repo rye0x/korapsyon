@@ -42,27 +42,19 @@ The decrease figure bundles theft and project cost together. Players cannot tell
 ::: tip The COA gap
 The COA's audit reveals official project spending and whether a kickback occurred. By subtracting that from the public decrease, COA can tell whether theft happened and roughly how much.
 
-Example: public decrease = 7, COA audit shows spending = 4 → estimated theft = 3. If Corrupt chose not to steal that year, decrease = project cost only.
+Example: public decrease = 7, COA audit shows spending = 4 → estimated theft = 3. If Corrupt chose not to steal that year, decrease = project cost only. (Note that Suhol and Tokhang costs are deducted from the Corruption Fund, not the Kaban ng Bayan, so they do not show up in the public decrease.)
 :::
 
 ## Steal Amounts (When Corrupt Choose to Steal)
 
+Stealing requires **unanimous agreement** from all free Corrupt. The steal amount equals the number of free Corrupt Politicians.
+
 | Free Corrupt Politicians | Amount Stolen |
 |---|---|
-| 2 | 4 |
-| 1 | 2 |
+| 3 | 3 |
+| 2 | 2 |
+| 1 | 1 |
 
 Stealing is optional each Year. Stolen amount is added to the Corruption Fund tracker and deducted from the Kaban ng Bayan privately.
 
-For how/when Corrupt players choose to steal and what the steal/suppress options mean, see [Corrupt Politician](/guide/roles).
-
-## Suppress Audit Cost
-
-If Corrupt suppress the audit the same Year they steal, their steal amount is reduced by 1:
-
-Suppress Audit is the Corrupt option during the Hidden Phase; the step-by-step sequence is in [Moderator Reference](/guide/moderator-reference).
-
-| Free Corrupt | Normal Steal | Steal + Suppress |
-|---|---|---|
-| 2 | 4 | 3 |
-| 1 | 2 | 1 |
+For how/when Corrupt players choose to steal, and for the Suhol / Tokhang spend options, see [Corrupt Politician](/guide/roles).

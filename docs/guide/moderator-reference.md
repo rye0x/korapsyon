@@ -4,11 +4,13 @@
 
 | Tracker | What it tracks | Updated when |
 |---|---|---|
-| Corruption Fund *(private)* | Bad's accumulated wealth — theft + kickbacks | After each Midnight Transaction; after each successful project with Corrupt on committee |
+| Corruption Fund *(private)* | Bad's net wealth — theft + kickbacks − Suhol − Tokhang spends | After Nakaw; after kickbacks; after every Suhol / Tokhang payment |
 | Current Year treasury decrease *(private)* | Amount to announce as last Year's decrease next Year | End of Hidden Phase (theft) + end of Governance (project cost if succeeded) |
-| COA audit report *(private)* | Official spending + kickback yes/no + committee vote breakdown (real or falsified) | After project resolution; updated if Suppress Audit was used |
+| COA audit report *(private)* | Official spending + kickback yes/no + committee vote breakdown (always accurate) | After project resolution |
 | Strike counter *(public)* | Per-player jail count | After each successful jail |
 | Witness used *(private)* | Whether the Ombudsperson has used Witness this game | When invoked |
+| Last Lawyer target *(private)* | Who the Lawyer protected last Year — not legal to protect again this Year | After each Lawyer choice |
+| President term *(public)* | Which Year the current President took office | On election; auto-ends after 2 Years |
 
 ---
 
@@ -75,24 +77,35 @@ Everyone, open your eyes.
 Everyone close your eyes.
 
 Lawyer, open your eyes. Choose one active player to protect this Year.
+(You cannot choose the same player you protected last Year.)
 Lawyer, close your eyes.
 
 Ombudsperson, open your eyes. Choose one active player to investigate.
 [Privately indicate: Good-aligned or Bad-aligned.]
 Ombudsperson, close your eyes.
 
+Good Politicians, open your eyes.
+Do any of you wish to trigger Auto Jail? Signal yes or no silently.
+(Auto Jail costs ½ Public Spending target — forces a jail vote on a chosen target in the Public Phase.)
+Good Politicians, close your eyes.
+
 Corrupt Politicians, open your eyes.
-Will you steal this Year? Signal yes or no silently.
+Will you ALL steal this Year? Signal yes or no silently — must be unanimous.
+Do any of you wish to use Suhol (silence COA, costs 3 from Corruption Fund)?
+Do any of you wish to use Tokhang (eliminate a player, costs ½ Corruption Fund target)?
 Corrupt Politicians, close your eyes.
 
 COA, open your eyes.
-No prior audit available.
+No project last year.
 COA, close your eyes.
 
 Everyone, open your eyes.
 ```
 
-If Corrupt steal: record 4 (both free) or 2 (one free) to the Corruption Fund and deduct from Kaban ng Bayan privately. Add to Year 1 treasury decrease tracker.
+If Corrupt steal: record the steal amount (= number of free Corrupt) to the Corruption Fund and deduct from Kaban ng Bayan privately. Add to Year 1 treasury decrease tracker.
+If Suhol is used: deduct 3 from the Corruption Fund and mark COA as silenced this Year.
+If Tokhang is used: deduct ½ Corruption Fund target from the Corruption Fund, and eliminate the target unless the Lawyer protected them this Year.
+If Auto Jail is triggered: deduct ½ Public Spending target from Approved Public Spending, and queue a forced jail vote on the target during the Public Phase (applies Lawyer protection rules normally).
 
 ### Public Phase
 

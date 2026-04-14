@@ -24,19 +24,28 @@ The exact value is fixed per card — neither the Corrupt nor the Good players c
 
 ## The Corruption Fund
 
-The Corruption Fund is the combined total of:
-- All Midnight Transaction theft amounts across all Years
-- All kickbacks from successful project committees
+The Corruption Fund is the **net** running total of:
+
+- **+** all Nakaw (Midnight Transaction) theft across all Years
+- **+** all kickbacks from successful project committees
+- **−** every Suhol (silence COA) paid: 3
+- **−** every Tokhang (hitman) paid: ½ of the Corruption Fund target
 
 **Bad wins when the Corruption Fund reaches the threshold** (e.g., 20 for 13 players). See [Win Conditions](/guide/win-conditions) for the exact check order.
 
-::: info Pace reference (13 players)
-Assuming Bad steals roughly 5 out of 7 years and gets kickbacks on ~3 projects:
-- Theft contribution: ~5 years × 4 (avg) × 0.7 steal rate ≈ 14
-- Kickback contribution: ~3 kickbacks × avg 4 (large) ≈ 12
-- Total ≈ 26 over 7 years — enough to hit threshold 20 around Year 5–6
+::: info Why the deduction matters
+Because Suhol and Tokhang spend *from* the same tracker that measures Bad's progress, every ability use is a real cost. A Year where 3 free Corrupt steal +3 and then immediately pay 3 for Suhol contributes **0** toward the win threshold — the Corrupt traded threshold progress for a silent COA.
+:::
 
-Good reaches spending target (24) in roughly the same window at ~3.8 value/year. The race is genuinely equal.
+::: info Pace reference (13 players)
+Assuming Bad steals roughly 5 out of 7 Years (+3 each) and gets kickbacks on ~3 projects:
+
+- Theft contribution: ~5 × 3 ≈ 15
+- Kickback contribution: ~3 × 4 (avg large) ≈ 12
+- Ability spend: 1–2 Suhols (−3 to −6), possibly 1 Tokhang (−10)
+- Net contribution: ≈ 11–17 over 7 Years
+
+Good reaches spending target (24) in roughly the same window. The race is tuned so abilities genuinely tax both sides.
 :::
 
 ## The Kickback Decision

@@ -57,9 +57,22 @@ Each Year, after Discussion (and after any Witness runoff), all active non-elimi
 
 ## Lawyer Interaction
 
-Lawyer protection blocks a jail vote entirely — no strike is applied, even if the player is on their first strike. (See [Lawyer](/guide/roles).)
+Lawyer protection blocks a jail vote entirely — no strike is applied, even if the player is on their first strike. Protection also blocks Tokhang (Hitman) against the protected player. (See [Lawyer](/guide/roles).)
 
 > *"The attempted jailing of [Name] has failed due to legal protection."*
+
+**No consecutive protection.** The Lawyer cannot protect the same player two Years in a row. Whoever they protected last Year is off-limits this Year and must be exposed for one round before they can be covered again.
+
+## Direct Elimination Abilities
+
+Two paid abilities bypass the normal jail vote entirely:
+
+| Ability | Used by | Cost | Effect | Blocked by Lawyer? |
+|---|---|---|---|---|
+| Auto Jail | Good Politician | ½ Public Spending target | Forces a jail vote on a target | Yes (if target is protected) |
+| Tokhang | Corrupt Politicians | ½ Corruption Fund target | Permanently eliminates a target | Yes (if target is protected) |
+
+Auto Jail still routes through a normal jail vote — it just forces the question. Tokhang skips voting entirely and deletes the player from the game. Because of the no-consecutive-protection rule, even a revealed Ombudsperson has an unprotected Year within Tokhang's reach.
 
 ## Strategic Impact of the Strike System
 
