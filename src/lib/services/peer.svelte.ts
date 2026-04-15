@@ -463,6 +463,11 @@ function createPeerService() {
 			handleMessage(conn, data as PeerMessage);
 		});
 		conn.on('close', () => {
+			/** Stale-close guard: if this conn has already been replaced in the map
+			 *  (e.g. by a deliberate reconnect), do not fire host-lost — that would
+			 *  kick off a reentrant reconnect loop and wedge status at 'connecting'. */
+			const current = state.connectedPeers.get(conn.peer);
+			if (current && current !== conn) return;
 			state.connectedPeers.delete(conn.peer);
 			state.connectedPeers = new Map(state.connectedPeers);
 			/** conn.peer is the host's id — do not call onParticipantLeave (that removes the admin from the roster). */
@@ -476,14 +481,6 @@ function createPeerService() {
 		}
 
 		const adminPeerId = getAdminPeerId(roomCode);
-		const existing = state.connectedPeers.get(adminPeerId);
-		if (existing) {
-			try { existing.close(); } catch { /* ignore */ }
-			state.connectedPeers.delete(adminPeerId);
-			state.connectedPeers = new Map(state.connectedPeers);
-			/** Give PeerJS a tick to tear down the old DataChannel before opening a new one. */
-			await new Promise((r) => setTimeout(r, 120));
-		}
 
 		return new Promise((resolve, reject) => {
 			const conn = peer!.connect(adminPeerId, {
@@ -505,8 +502,15 @@ function createPeerService() {
 
 			conn.on('open', () => {
 				clearTimeout(timeout);
+				/** Atomic swap: if a prior host conn exists, close it *after* installing
+				 *  the new one so its stale close fires against a non-matching entry
+				 *  and is filtered by the wireOutgoingHostConnection close guard. */
+				const prior = state.connectedPeers.get(conn.peer);
 				state.connectedPeers.set(conn.peer, conn);
 				state.connectedPeers = new Map(state.connectedPeers);
+				if (prior && prior !== conn) {
+					try { prior.close(); } catch { /* ignore */ }
+				}
 				resolve(conn);
 			});
 		});
