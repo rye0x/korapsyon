@@ -11,7 +11,6 @@ export type MessageType =
 	| 'pong'
 	| 'game-start'
 	| 'game-role-assignment'
-	| 'host-transfer'
 	| 'you-were-kicked'
 	| 'president-update'
 	| 'admin-message'
@@ -82,11 +81,6 @@ function getPeerOptions(): PeerOptions {
 	};
 }
 
-export interface HostTransferPayload {
-	roomCode: string;
-	participants: Participant[];
-}
-
 export interface YouWereKickedPayload {
 	reason?: string;
 }
@@ -150,7 +144,6 @@ function createPeerService() {
 	let onGameStart: ((roleAssignments: PlayerRole[]) => void) | null = null;
 	let onGameRoleAssignment: ((role: PlayerRole) => void) | null = null;
 	let onHostConnectionLost: (() => void) | null = null;
-	let onHostTransfer: ((payload: HostTransferPayload) => void) | null = null;
 	let onKicked: ((payload: YouWereKickedPayload) => void) | null = null;
 	let onPresidentUpdate: ((presidentId: string | null) => void) | null = null;
 	let onAdminMessage: ((message: AdminMessage) => void) | null = null;
@@ -363,11 +356,6 @@ function createPeerService() {
 				onGameRoleAssignment?.(payload.role);
 				break;
 			}
-			case 'host-transfer': {
-				const payload = message.payload as HostTransferPayload;
-				onHostTransfer?.(payload);
-				break;
-			}
 			case 'you-were-kicked': {
 				const payload = message.payload as YouWereKickedPayload;
 				onKicked?.(payload);
@@ -535,19 +523,19 @@ function createPeerService() {
 		return state.connectedPeers.get(remotePeerId);
 	}
 
-	function sendHostTransfer(conn: DataConnection, payload: HostTransferPayload) {
-		sendMessageToConnection(conn, {
-			type: 'host-transfer',
-			payload,
-			timestamp: Date.now()
-		});
-	}
-
 	function notifyYouWereKicked(conn: DataConnection, payload: YouWereKickedPayload = {}) {
 		sendMessageToConnection(conn, {
 			type: 'you-were-kicked',
 			payload,
 			timestamp: Date.now()
+		});
+	}
+
+	/** Admin-only: notify every connected peer that the room is closing so they
+	 *  clean up their own state and navigate home. */
+	function closeRoomForAll(reason = 'Room closed by host'): void {
+		state.connectedPeers.forEach((conn) => {
+			if (conn.open) notifyYouWereKicked(conn, { reason });
 		});
 	}
 
@@ -672,7 +660,6 @@ function createPeerService() {
 		onGameStart?: (roleAssignments: PlayerRole[]) => void;
 		onGameRoleAssignment?: (role: PlayerRole) => void;
 		onHostConnectionLost?: () => void;
-		onHostTransfer?: (payload: HostTransferPayload) => void;
 		onKicked?: (payload: YouWereKickedPayload) => void;
 		onPresidentUpdate?: (presidentId: string | null) => void;
 		onAdminMessage?: (message: AdminMessage) => void;
@@ -704,7 +691,6 @@ function createPeerService() {
 		if (callbacks.onGameStart) onGameStart = callbacks.onGameStart;
 		if (callbacks.onGameRoleAssignment) onGameRoleAssignment = callbacks.onGameRoleAssignment;
 		if (callbacks.onHostConnectionLost) onHostConnectionLost = callbacks.onHostConnectionLost;
-		if (callbacks.onHostTransfer) onHostTransfer = callbacks.onHostTransfer;
 		if (callbacks.onKicked) onKicked = callbacks.onKicked;
 		if (callbacks.onPresidentUpdate) onPresidentUpdate = callbacks.onPresidentUpdate;
 		if (callbacks.onAdminMessage) onAdminMessage = callbacks.onAdminMessage;
@@ -748,8 +734,8 @@ function createPeerService() {
 		connectToHost,
 		reconnectToHostWithBackoff,
 		getConnection,
-		sendHostTransfer,
 		kickRemotePeer,
+		closeRoomForAll,
 		getAdminPeerId,
 		sendParticipantJoin,
 		sendParticipantLeave,

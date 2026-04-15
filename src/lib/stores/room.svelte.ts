@@ -197,7 +197,7 @@ function createRoomStore() {
 		return hostReconnectInFlight;
 	}
 
-	function handleKicked(_payload: YouWereKickedPayload) {
+	function handleKicked(payload: YouWereKickedPayload) {
 		peerService.destroy();
 		clearStoredSession();
 		state = {
@@ -207,7 +207,7 @@ function createRoomStore() {
 			localParticipant: null,
 			isConnected: false,
 			connectionStatus: 'disconnected',
-			error: 'You were removed from the room by the host',
+			error: payload.reason || 'You were removed from the room by the host',
 			isReconnecting: false
 		};
 	}
@@ -501,26 +501,16 @@ function createRoomStore() {
 	}
 
 	async function leaveRoom(): Promise<void> {
-		const admin = state.localParticipant;
-		const code = state.code;
+		const local = state.localParticipant;
 
-		if (admin?.isAdmin && code && state.participants.length > 1) {
-			const successor = pickHostSuccessor(state.participants, admin.id);
-			if (successor?.peerId) {
-				const conn = peerService.getConnection(successor.peerId);
-				if (conn) {
-					const nextList = buildParticipantsAfterHostTransfer(state.participants, admin.id, successor.id);
-					peerService.sendHostTransfer(conn, {
-						roomCode: code,
-						participants: nextList
-					});
-					await new Promise((r) => setTimeout(r, 550));
-				}
-			}
-		}
-
-		if (state.localParticipant) {
-			peerService.sendParticipantLeave(state.localParticipant.id);
+		if (local?.isAdmin && state.participants.length > 1) {
+			/** Admin leaves → dissolve the room. Tell every connected peer the room is
+			 *  closed so they clear their own session and navigate home. */
+			peerService.closeRoomForAll('Room closed by host');
+			/** Small tick so the messages flush over the DataChannels before destroy(). */
+			await new Promise((r) => setTimeout(r, 300));
+		} else if (local) {
+			peerService.sendParticipantLeave(local.id);
 		}
 
 		peerService.destroy();
