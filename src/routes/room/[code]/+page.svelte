@@ -262,6 +262,26 @@
 		}
 	});
 
+	/** When the local player is the admin, tearing down their tab must dissolve the room.
+	 *  beforeunload fires for close/reload/navigate-away on desktop; pagehide is the Safari /
+	 *  mobile-reliable counterpart. Both dispatch synchronously, so we send the close broadcast
+	 *  and destroy the peer inline — any awaits would be skipped by the browser. */
+	$effect(() => {
+		if (!browser || !roomStore.isAdmin) return;
+		const dissolve = () => {
+			try {
+				peerService.closeRoomForAll('Room closed by host');
+				peerService.destroy();
+			} catch { /* best effort during unload */ }
+		};
+		window.addEventListener('beforeunload', dissolve);
+		window.addEventListener('pagehide', dissolve);
+		return () => {
+			window.removeEventListener('beforeunload', dissolve);
+			window.removeEventListener('pagehide', dissolve);
+		};
+	});
+
 	$effect(() => {
 		if (gameStore.showRoleReveal) {
 			showRoleDialog = true;

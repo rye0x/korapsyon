@@ -130,9 +130,20 @@ function createRoomStore() {
 				state.connectionStatus = 'connected';
 				state.error = null;
 			} catch {
-				state.error = 'Lost connection to the room host';
-				state.isConnected = false;
-				state.connectionStatus = 'error';
+				/** Host is really gone — dissolve the room on this client too so the user
+				 *  is navigated home instead of sitting on a dead room page. */
+				peerService.destroy();
+				clearStoredSession();
+				state = {
+					code: null,
+					isAdmin: false,
+					participants: [],
+					localParticipant: null,
+					isConnected: false,
+					connectionStatus: 'disconnected',
+					error: 'Room closed — host disconnected',
+					isReconnecting: false
+				};
 			} finally {
 				hostReconnectInFlight = null;
 			}

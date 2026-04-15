@@ -34,38 +34,47 @@ export type MessageType =
 	| 'coa-silenced'
 	| 'role-changed';
 
-function buildIceServers(): RTCIceServer[] {
-	const servers: RTCIceServer[] = [
-		{ urls: 'stun:stun.l.google.com:19302' },
-		{ urls: 'stun:stun1.l.google.com:19302' },
-		{ urls: 'stun:stun2.l.google.com:19302' },
-		{ urls: 'stun:stun3.l.google.com:19302' },
-		{ urls: 'stun:stun4.l.google.com:19302' }
-	];
+/** Log which ICE candidate type actually won the connection.
+ *  host = same LAN, srflx = STUN (direct across NAT), relay = TURN (firewall-proof but slowest).
+ *  Seeing "relay" in production means TURN is saving us. Seeing "host"/"srflx" means TURN wasn't needed. */
+function logSelectedCandidate(conn: DataConnection, label: string): void {
+	const pc = (conn as unknown as { peerConnection?: RTCPeerConnection }).peerConnection;
+	if (!pc) return;
+	pc.getStats().then((stats) => {
+		let localType: string | undefined;
+		let remoteType: string | undefined;
+		let protocol: string | undefined;
+		stats.forEach((report) => {
+			if (report.type === 'candidate-pair' && (report as RTCIceCandidatePairStats).state === 'succeeded' && (report as RTCIceCandidatePairStats).nominated) {
+				const pair = report as RTCIceCandidatePairStats & { localCandidateId: string; remoteCandidateId: string };
+				const local = stats.get(pair.localCandidateId) as (RTCIceCandidate & { candidateType?: string; protocol?: string }) | undefined;
+				const remote = stats.get(pair.remoteCandidateId) as (RTCIceCandidate & { candidateType?: string }) | undefined;
+				localType = local?.candidateType;
+				remoteType = remote?.candidateType;
+				protocol = local?.protocol;
+			}
+		});
+		if (localType) {
+			console.info(`[ice ${label}] local=${localType} remote=${remoteType} proto=${protocol}`);
+		}
+	}).catch(() => { /* stats unavailable, ignore */ });
+}
 
-	const turnUrl = import.meta.env.VITE_TURN_URL as string | undefined;
+function buildIceServers(): RTCIceServer[] {
 	const turnUser = import.meta.env.VITE_TURN_USERNAME as string | undefined;
 	const turnCred = import.meta.env.VITE_TURN_CREDENTIAL as string | undefined;
 
-	if (turnUrl && turnUser && turnCred) {
-		servers.push({ urls: turnUrl, username: turnUser, credential: turnCred });
-	} else {
+	const servers: RTCIceServer[] = [
+		{ urls: 'stun:stun.relay.metered.ca:80' },
+		{ urls: 'stun:stun.l.google.com:19302' }
+	];
+
+	if (turnUser && turnCred) {
 		servers.push(
-			{
-				urls: 'turn:openrelay.metered.ca:80',
-				username: 'openrelayproject',
-				credential: 'openrelayproject'
-			},
-			{
-				urls: 'turn:openrelay.metered.ca:443',
-				username: 'openrelayproject',
-				credential: 'openrelayproject'
-			},
-			{
-				urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-				username: 'openrelayproject',
-				credential: 'openrelayproject'
-			}
+			{ urls: 'turn:global.relay.metered.ca:80', username: turnUser, credential: turnCred },
+			{ urls: 'turn:global.relay.metered.ca:80?transport=tcp', username: turnUser, credential: turnCred },
+			{ urls: 'turn:global.relay.metered.ca:443', username: turnUser, credential: turnCred },
+			{ urls: 'turns:global.relay.metered.ca:443?transport=tcp', username: turnUser, credential: turnCred }
 		);
 	}
 
@@ -292,6 +301,7 @@ function createPeerService() {
 			}
 			state.connectedPeers.set(conn.peer, conn);
 			state.connectedPeers = new Map(state.connectedPeers);
+			logSelectedCandidate(conn, `incoming:${conn.peer.slice(0, 8)}`);
 		});
 
 		conn.on('data', (data) => {
@@ -499,6 +509,7 @@ function createPeerService() {
 				if (prior && prior !== conn) {
 					try { prior.close(); } catch { /* ignore */ }
 				}
+				logSelectedCandidate(conn, 'host');
 				resolve(conn);
 			});
 		});
