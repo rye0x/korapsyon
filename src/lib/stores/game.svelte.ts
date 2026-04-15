@@ -189,6 +189,7 @@ export const FIXED_ROLES_COUNT = 8; // 2 Good + 3 Corrupt + 1 Lawyer + 1 Ombudsp
 const GAME_SESSION_KEY = 'game_session';
 
 interface StoredGameSession {
+	roomCode: string;
 	phase: GamePhase;
 	localRole: Role | null;
 	round: number;
@@ -238,11 +239,19 @@ function createGameStore() {
 	// Cleared when the year ends. Not persisted.
 	const pendingStealVotes = new Map<string, boolean>();
 
+	/** Wipes in-memory game state back to a fresh lobby. Paired with clearGameSession()
+	 *  to guarantee no stale role/trackers/etc. leak across room memberships. */
+	function resetGameState(): void {
+		state = createInitialState();
+		pendingStealVotes.clear();
+	}
+
 	// --- Session persistence ---
 
 	function saveGameSession(): void {
-		if (browser && state.phase !== 'lobby') {
+		if (browser && state.phase !== 'lobby' && roomStore.code) {
 			const session: StoredGameSession = {
+				roomCode: roomStore.code,
 				phase: state.phase,
 				localRole: state.localRole,
 				round: state.round,
@@ -281,6 +290,13 @@ function createGameStore() {
 
 	function restoreGameSession(): boolean {
 		const session = loadGameSession();
+		/** Refuse to restore game state that belongs to a different room —
+		 *  stale state from a prior room must not leak into a fresh one. */
+		if (session && session.roomCode && session.roomCode !== roomStore.code) {
+			clearGameSession();
+			resetGameState();
+			return false;
+		}
 		if (session && session.phase !== 'lobby') {
 			state.phase = session.phase;
 			state.localRole = session.localRole;
@@ -1509,6 +1525,7 @@ function createGameStore() {
 		endGame,
 		restoreGameSession,
 		clearGameSession,
+		resetGameState,
 		// Year / treasury
 		advanceYear,
 		receiveYearAdvanced,
