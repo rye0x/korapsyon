@@ -236,6 +236,9 @@ function createRoomStore() {
 				}
 			},
 			onParticipantLeave: (participantId) => {
+				/** participantId may be a peerId (from a conn close) or a stable id
+				 *  (from a participant-leave broadcast). Stale closes for replaced
+				 *  connections are already filtered upstream in peer.svelte.ts. */
 				const participant = state.participants.find(
 					(p) => p.peerId === participantId || p.id === participantId
 				);
@@ -470,7 +473,7 @@ function createRoomStore() {
 			state.participants = [localParticipant];
 
 			if (!session.isAdmin) {
-				const conn = await peerService.connectToHost(session.code);
+				const conn = await connectToHostWithRetry(session.code, 5);
 				peerService.announceJoin(localParticipant, conn);
 			}
 

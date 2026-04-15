@@ -292,6 +292,11 @@ function createPeerService() {
 
 	function handleIncomingConnection(conn: DataConnection) {
 		conn.on('open', () => {
+			/** If a prior conn for this peer exists (stale from a reload), close it without firing leave. */
+			const prior = state.connectedPeers.get(conn.peer);
+			if (prior && prior !== conn) {
+				try { prior.close(); } catch { /* ignore */ }
+			}
 			state.connectedPeers.set(conn.peer, conn);
 			state.connectedPeers = new Map(state.connectedPeers);
 		});
@@ -301,16 +306,23 @@ function createPeerService() {
 		});
 
 		conn.on('close', () => {
-			state.connectedPeers.delete(conn.peer);
-			state.connectedPeers = new Map(state.connectedPeers);
-			/** Remote peer id — identifies who left (not the host id). */
-			onParticipantLeave?.(conn.peer);
+			/** Only treat as a real leave if this conn is still the active one for that peer.
+			 *  A stale close from a replaced connection must not remove the just-rejoined player. */
+			const current = state.connectedPeers.get(conn.peer);
+			if (current === conn) {
+				state.connectedPeers.delete(conn.peer);
+				state.connectedPeers = new Map(state.connectedPeers);
+				onParticipantLeave?.(conn.peer);
+			}
 		});
 
 		conn.on('error', (err) => {
 			console.error('Connection error:', err);
-			state.connectedPeers.delete(conn.peer);
-			state.connectedPeers = new Map(state.connectedPeers);
+			const current = state.connectedPeers.get(conn.peer);
+			if (current === conn) {
+				state.connectedPeers.delete(conn.peer);
+				state.connectedPeers = new Map(state.connectedPeers);
+			}
 		});
 	}
 
@@ -465,7 +477,13 @@ function createPeerService() {
 
 		const adminPeerId = getAdminPeerId(roomCode);
 		const existing = state.connectedPeers.get(adminPeerId);
-		existing?.close();
+		if (existing) {
+			try { existing.close(); } catch { /* ignore */ }
+			state.connectedPeers.delete(adminPeerId);
+			state.connectedPeers = new Map(state.connectedPeers);
+			/** Give PeerJS a tick to tear down the old DataChannel before opening a new one. */
+			await new Promise((r) => setTimeout(r, 120));
+		}
 
 		return new Promise((resolve, reject) => {
 			const conn = peer!.connect(adminPeerId, {
