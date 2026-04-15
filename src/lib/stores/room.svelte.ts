@@ -2,12 +2,10 @@ import { browser } from '$app/environment';
 import {
 	peerService,
 	type ConnectionStatus,
-	type HostTransferPayload,
 	type YouWereKickedPayload
 } from '$lib/services/peer.svelte';
 import type { Participant, PlayerRole, AdminMessage } from '$lib/types/game';
 
-let assumingHost = false;
 let hostReconnectInFlight: Promise<void> | null = null;
 
 export type { Participant };
@@ -119,62 +117,8 @@ function createRoomStore() {
 		if (callbacks.onProjectPhaseUpdate) projectPhaseUpdateCallback = callbacks.onProjectPhaseUpdate;
 	}
 
-	function pickHostSuccessor(participants: Participant[], leavingAdminId: string): Participant | null {
-		const others = participants.filter((p) => p.id !== leavingAdminId);
-		const candidates = others.filter((p) => !p.isAdmin);
-		if (candidates.length === 0) return null;
-		return [...candidates].sort((a, b) => a.joinedAt - b.joinedAt)[0] ?? null;
-	}
-
-	function buildParticipantsAfterHostTransfer(
-		participants: Participant[],
-		oldAdminId: string,
-		successorId: string
-	): Participant[] {
-		return participants
-			.filter((p) => p.id !== oldAdminId)
-			.map((p) => ({ ...p, isAdmin: p.id === successorId }));
-	}
-
-	async function assumeHostRole(payload: HostTransferPayload) {
-		if (!payload.roomCode || !state.localParticipant) return;
-		assumingHost = true;
-		try {
-			peerService.destroy();
-			const peerId = await peerService.initializePeer(payload.roomCode, true, { adminIdRetries: 12 });
-			const meId = state.localParticipant.id;
-			const merged = payload.participants.map((p) =>
-				p.id === meId ? { ...p, isAdmin: true, peerId } : { ...p, isAdmin: false }
-			);
-			const me = merged.find((p) => p.id === meId);
-			if (me) {
-				state.localParticipant = me;
-				state.participants = merged;
-				state.code = payload.roomCode;
-				state.isAdmin = true;
-				state.isConnected = true;
-				state.connectionStatus = 'connected';
-				state.error = null;
-				saveSession({
-					code: payload.roomCode,
-					participantId: me.id,
-					participantName: me.name,
-					isAdmin: true,
-					joinedAt: me.joinedAt
-				});
-				peerService.sendParticipantList(state.participants);
-			}
-		} catch (e) {
-			state.error = e instanceof Error ? e.message : 'Failed to become host';
-			state.connectionStatus = 'error';
-			state.isConnected = false;
-		} finally {
-			assumingHost = false;
-		}
-	}
-
 	async function handleHostReconnect() {
-		if (!state.code || !state.localParticipant || state.isAdmin || assumingHost) return;
+		if (!state.code || !state.localParticipant || state.isAdmin) return;
 		if (hostReconnectInFlight) return hostReconnectInFlight;
 
 		hostReconnectInFlight = (async () => {
@@ -274,9 +218,6 @@ function createRoomStore() {
 			},
 			onHostConnectionLost: () => {
 				void handleHostReconnect();
-			},
-			onHostTransfer: (payload) => {
-				void assumeHostRole(payload);
 			},
 			onKicked: (payload) => {
 				handleKicked(payload);
