@@ -19,7 +19,8 @@ import type {
 	AuditEntry,
 	CoaReport,
 	WinResult,
-	GameState
+	GameState,
+	ExportedGameState
 } from '$lib/types/game';
 import { computeTargets, computeAbilityCosts, BALANCE } from '$lib/types/game';
 
@@ -1079,6 +1080,73 @@ function createGameStore() {
 		clearGameSession();
 	}
 
+	// --- Admin transfer ---
+
+	function exportGameState(): ExportedGameState {
+		return {
+			phase: state.phase,
+			playerRoles: [...state.playerRoles],
+			round: state.round,
+			presidentId: state.presidentId,
+			presidentTermStartYear: state.presidentTermStartYear,
+			project: { ...state.project },
+			trackers: { ...state.trackers },
+			playerStates: { ...state.playerStates },
+			audits: [...state.audits],
+			stealThisYear: state.stealThisYear,
+			coaSilencedThisYear: state.coaSilencedThisYear,
+			winCondition: state.winCondition
+		};
+	}
+
+	function importGameState(imported: ExportedGameState): void {
+		state.phase = imported.phase;
+		state.playerRoles = imported.playerRoles;
+		state.round = imported.round;
+		state.presidentId = imported.presidentId;
+		state.presidentTermStartYear = imported.presidentTermStartYear;
+		state.project = imported.project;
+		state.trackers = imported.trackers;
+		state.playerStates = imported.playerStates;
+		state.audits = imported.audits;
+		state.coaInbox = [];
+		state.stealThisYear = imported.stealThisYear;
+		state.coaSilencedThisYear = imported.coaSilencedThisYear;
+		state.winCondition = imported.winCondition;
+		state.localRole = null;
+		state.showRoleReveal = false;
+		state.showNightAction = false;
+		state.showCoaInbox = false;
+		state.incomingMessage = null;
+		saveGameSession();
+	}
+
+	/** Set the local player's role and game state for an incoming admin transfer. */
+	function applyTransferAsOldAdmin(
+		gameStateSnapshot: ExportedGameState,
+		newLocalRole: Role | null
+	): void {
+		state.phase = gameStateSnapshot.phase;
+		state.playerRoles = gameStateSnapshot.playerRoles;
+		state.round = gameStateSnapshot.round;
+		state.presidentId = gameStateSnapshot.presidentId;
+		state.presidentTermStartYear = gameStateSnapshot.presidentTermStartYear;
+		state.project = gameStateSnapshot.project;
+		state.trackers = gameStateSnapshot.trackers;
+		state.playerStates = gameStateSnapshot.playerStates;
+		state.audits = [];
+		state.coaInbox = [];
+		state.stealThisYear = 0;
+		state.coaSilencedThisYear = false;
+		state.winCondition = gameStateSnapshot.winCondition;
+		state.localRole = newLocalRole;
+		state.showRoleReveal = !!newLocalRole;
+		state.showNightAction = false;
+		state.showCoaInbox = false;
+		state.incomingMessage = null;
+		saveGameSession();
+	}
+
 	// --- Admin testing utility ---
 
 	/** Admin-only: change a player's role in-place and notify that player. For local testing only. */
@@ -1526,6 +1594,10 @@ function createGameStore() {
 		restoreGameSession,
 		clearGameSession,
 		resetGameState,
+		// Admin transfer
+		exportGameState,
+		importGameState,
+		applyTransferAsOldAdmin,
 		// Year / treasury
 		advanceYear,
 		receiveYearAdvanced,

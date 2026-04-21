@@ -32,7 +32,9 @@ export type MessageType =
 	| 'year-advanced'
 	| 'auto-jail-triggered'
 	| 'coa-silenced'
-	| 'role-changed';
+	| 'role-changed'
+	| 'admin-transfer'
+	| 'admin-transfer-notice';
 
 /** Log which ICE candidate type actually won the connection.
  *  host = same LAN, srflx = STUN (direct across NAT), relay = TURN (firewall-proof but slowest).
@@ -177,6 +179,8 @@ function createPeerService() {
 	let onAutoJailTriggered: ((payload: unknown) => void) | null = null;
 	let onCoaSilenced: ((payload: unknown) => void) | null = null;
 	let onRoleChanged: ((payload: unknown) => void) | null = null;
+	let onAdminTransfer: ((payload: unknown) => void) | null = null;
+	let onAdminTransferNotice: ((payload: unknown) => void) | null = null;
 
 	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 	const lastPongTime = new Map<string, number>();
@@ -487,6 +491,14 @@ function createPeerService() {
 				onRoleChanged?.(message.payload);
 				break;
 			}
+			case 'admin-transfer': {
+				onAdminTransfer?.(message.payload);
+				break;
+			}
+			case 'admin-transfer-notice': {
+				onAdminTransferNotice?.(message.payload);
+				break;
+			}
 		}
 	}
 
@@ -648,6 +660,15 @@ function createPeerService() {
 		}
 	}
 
+	/** Release the peer ID on the signaling server without sending any messages
+	 *  to connected peers. Used on beforeunload so an admin refresh frees the ID
+	 *  for fast reclamation without kicking players. */
+	function disconnectSignaling(): void {
+		if (peer && !peer.disconnected) {
+			peer.disconnect();
+		}
+	}
+
 	function destroy() {
 		stopHeartbeat();
 		state.connectedPeers.forEach((conn) => {
@@ -727,6 +748,8 @@ function createPeerService() {
 		onAutoJailTriggered?: (payload: unknown) => void;
 		onCoaSilenced?: (payload: unknown) => void;
 		onRoleChanged?: (payload: unknown) => void;
+		onAdminTransfer?: (payload: unknown) => void;
+		onAdminTransferNotice?: (payload: unknown) => void;
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
@@ -758,6 +781,8 @@ function createPeerService() {
 		if (callbacks.onAutoJailTriggered) onAutoJailTriggered = callbacks.onAutoJailTriggered;
 		if (callbacks.onCoaSilenced) onCoaSilenced = callbacks.onCoaSilenced;
 		if (callbacks.onRoleChanged) onRoleChanged = callbacks.onRoleChanged;
+		if (callbacks.onAdminTransfer) onAdminTransfer = callbacks.onAdminTransfer;
+		if (callbacks.onAdminTransferNotice) onAdminTransferNotice = callbacks.onAdminTransferNotice;
 	}
 
 	return {
@@ -790,6 +815,7 @@ function createPeerService() {
 		broadcast,
 		broadcastGameStart,
 		sendMessageToConn,
+		disconnectSignaling,
 		destroy,
 		setCallbacks
 	};

@@ -161,6 +161,30 @@ export interface ProjectState {
 	result: 'success' | 'failure' | null;
 }
 
+// --- Admin transfer ---
+
+export interface ExportedGameState {
+	phase: GamePhase;
+	playerRoles: PlayerRole[];
+	round: number;
+	presidentId: string | null;
+	presidentTermStartYear: number | null;
+	project: ProjectState;
+	trackers: Trackers;
+	playerStates: Record<string, PlayerGameState>;
+	audits: AuditEntry[];
+	stealThisYear: number;
+	coaSilencedThisYear: boolean;
+	winCondition: WinResult | null;
+}
+
+export interface AdminTransferPayload {
+	roomCode: string;
+	participants: Participant[];
+	gameState: ExportedGameState;
+	oldAdminParticipant: Participant;
+}
+
 // --- Balance constants (adjustable) ---
 
 export const BALANCE = {

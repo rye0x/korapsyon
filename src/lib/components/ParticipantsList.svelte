@@ -7,6 +7,7 @@
 	import Users from '@lucide/svelte/icons/users';
 	import UserX from '@lucide/svelte/icons/user-x';
 	import Star from '@lucide/svelte/icons/star';
+	import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
 
 	interface Props {
 		participants: Participant[];
@@ -14,6 +15,7 @@
 		isAdmin?: boolean;
 		presidentId?: string | null;
 		onKick?: (participantId: string) => void;
+		onTransferAdmin?: (participantId: string) => void;
 	}
 
 	let {
@@ -21,7 +23,8 @@
 		localParticipantId,
 		isAdmin = false,
 		presidentId = null,
-		onKick
+		onKick,
+		onTransferAdmin
 	}: Props = $props();
 
 	const sortedParticipants = $derived(
@@ -95,17 +98,31 @@
 								{/if}
 							</span>
 						</div>
-						{#if isAdmin && onKick && participant.id !== localParticipantId && !participant.isAdmin}
-							<Button
-								type="button"
-								variant="ghost"
-								size="icon"
-								class="shrink-0 text-muted-foreground hover:text-destructive"
-								title="Remove from room"
-								onclick={() => onKick(participant.id)}
-							>
-								<UserX class="h-4 w-4" />
-							</Button>
+						{#if isAdmin && participant.id !== localParticipantId && !participant.isAdmin}
+							{#if onTransferAdmin}
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									class="shrink-0 text-muted-foreground hover:text-blue-500"
+									title="Transfer admin role"
+									onclick={() => onTransferAdmin(participant.id)}
+								>
+									<ArrowRightLeft class="h-4 w-4" />
+								</Button>
+							{/if}
+							{#if onKick}
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									class="shrink-0 text-muted-foreground hover:text-destructive"
+									title="Remove from room"
+									onclick={() => onKick(participant.id)}
+								>
+									<UserX class="h-4 w-4" />
+								</Button>
+							{/if}
 						{/if}
 					</li>
 				{/each}

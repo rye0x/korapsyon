@@ -4,9 +4,10 @@ import {
 	type ConnectionStatus,
 	type YouWereKickedPayload
 } from '$lib/services/peer.svelte';
-import type { Participant, PlayerRole, AdminMessage } from '$lib/types/game';
+import type { Participant, PlayerRole, AdminMessage, ExportedGameState, AdminTransferPayload } from '$lib/types/game';
 
 let hostReconnectInFlight: Promise<void> | null = null;
+let adminTransferInProgress = false;
 
 export type { Participant };
 
@@ -119,6 +120,7 @@ function createRoomStore() {
 
 	async function handleHostReconnect() {
 		if (!state.code || !state.localParticipant || state.isAdmin) return;
+		if (adminTransferInProgress) return;
 		if (hostReconnectInFlight) return hostReconnectInFlight;
 
 		hostReconnectInFlight = (async () => {
@@ -547,6 +549,170 @@ function createRoomStore() {
 		}
 	}
 
+	// --- Admin transfer ---
+
+	async function transferAdmin(
+		newAdminParticipantId: string,
+		options: {
+			getGameState: () => ExportedGameState;
+			onBecomePlayer: (gameState: ExportedGameState, newLocalRole: unknown) => void;
+		}
+	): Promise<boolean> {
+		if (!state.isAdmin || !state.code) return false;
+
+		const target = state.participants.find((p) => p.id === newAdminParticipantId);
+		if (!target?.peerId || target.isAdmin) return false;
+
+		const conn = peerService.getConnection(target.peerId);
+		if (!conn) return false;
+
+		adminTransferInProgress = true;
+		const roomCode = state.code;
+		const oldAdmin = { ...state.localParticipant! };
+
+		const gameState = options.getGameState();
+
+		let newAdminOldRole: unknown = null;
+		if (gameState.phase !== 'lobby') {
+			const newAdminPR = gameState.playerRoles.find(
+				(pr) => pr.participantId === newAdminParticipantId
+			);
+			newAdminOldRole = newAdminPR?.role ?? null;
+
+			gameState.playerRoles = gameState.playerRoles.filter(
+				(pr) => pr.participantId !== newAdminParticipantId
+			);
+			if (newAdminPR) {
+				gameState.playerRoles.push({
+					participantId: oldAdmin.id,
+					participantName: oldAdmin.name,
+					role: newAdminPR.role
+				});
+				gameState.playerStates[oldAdmin.id] = {
+					participantId: oldAdmin.id,
+					status: 'active',
+					strikes: 0,
+					jailYearsRemaining: 0
+				};
+				delete gameState.playerStates[newAdminParticipantId];
+			}
+
+			if (gameState.presidentId === newAdminParticipantId) {
+				gameState.presidentId = null;
+				gameState.presidentTermStartYear = null;
+			}
+		}
+
+		const updatedParticipants = state.participants.map((p) => {
+			if (p.id === newAdminParticipantId) return { ...p, isAdmin: true };
+			if (p.id === oldAdmin.id) return { ...p, isAdmin: false };
+			return p;
+		});
+
+		const transferPayload: AdminTransferPayload = {
+			roomCode,
+			participants: updatedParticipants,
+			gameState,
+			oldAdminParticipant: { ...oldAdmin, isAdmin: false }
+		};
+
+		peerService.sendMessageToConn(conn, {
+			type: 'admin-transfer',
+			payload: transferPayload,
+			timestamp: Date.now()
+		});
+
+		peerService.broadcast({
+			type: 'admin-transfer-notice',
+			payload: { newAdminId: newAdminParticipantId, newAdminName: target.name },
+			timestamp: Date.now()
+		});
+
+		await new Promise((r) => setTimeout(r, 800));
+
+		peerService.destroy();
+
+		state.isAdmin = false;
+		state.isConnected = false;
+		state.connectionStatus = 'connecting';
+		state.localParticipant = { ...oldAdmin, isAdmin: false, peerId: undefined };
+		state.participants = updatedParticipants;
+
+		saveSession({
+			code: roomCode,
+			participantId: oldAdmin.id,
+			participantName: oldAdmin.name,
+			isAdmin: false,
+			joinedAt: oldAdmin.joinedAt
+		});
+
+		options.onBecomePlayer(gameState, newAdminOldRole);
+
+		await new Promise((r) => setTimeout(r, 4000));
+
+		setupPeerCallbacks();
+		try {
+			const peerId = await peerService.initializePeer(roomCode, false);
+			state.localParticipant = { ...oldAdmin, isAdmin: false, peerId };
+
+			const hostConn = await connectToHostWithRetry(roomCode, 10);
+			peerService.announceJoin(state.localParticipant, hostConn);
+
+			state.isConnected = true;
+			state.connectionStatus = 'connected';
+			state.error = null;
+			return true;
+		} catch {
+			state.error = 'Failed to reconnect after admin transfer';
+			state.connectionStatus = 'error';
+			state.isConnected = false;
+			return false;
+		} finally {
+			adminTransferInProgress = false;
+		}
+	}
+
+	async function acceptAdminTransfer(payload: AdminTransferPayload): Promise<boolean> {
+		adminTransferInProgress = true;
+		const { roomCode, participants } = payload;
+		const localP = state.localParticipant!;
+
+		state.isAdmin = true;
+		peerService.destroy();
+		state.connectionStatus = 'connecting';
+		state.isConnected = false;
+		state.code = roomCode;
+		state.participants = participants;
+		state.localParticipant = { ...localP, isAdmin: true };
+
+		saveSession({
+			code: roomCode,
+			participantId: localP.id,
+			participantName: localP.name,
+			isAdmin: true,
+			joinedAt: localP.joinedAt
+		});
+
+		await new Promise((r) => setTimeout(r, 1500));
+
+		setupPeerCallbacks();
+		try {
+			const peerId = await peerService.initializePeer(roomCode, true, { adminIdRetries: 20 });
+			state.localParticipant = { ...localP, isAdmin: true, peerId };
+			state.isConnected = true;
+			state.connectionStatus = 'connected';
+			state.error = null;
+			return true;
+		} catch {
+			state.error = 'Failed to become admin — could not claim room';
+			state.connectionStatus = 'error';
+			state.isConnected = false;
+			return false;
+		} finally {
+			adminTransferInProgress = false;
+		}
+	}
+
 	return {
 		get state() {
 			return state;
@@ -589,7 +755,9 @@ function createRoomStore() {
 		clearFakePlayers,
 		setError,
 		updateParticipantName,
-		setGameCallbacks
+		setGameCallbacks,
+		transferAdmin,
+		acceptAdminTransfer
 	};
 }
 

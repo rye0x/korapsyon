@@ -50,6 +50,7 @@
 	import Shield from '@lucide/svelte/icons/shield';
 	import FileText from '@lucide/svelte/icons/file-text';
 	import FlaskConical from '@lucide/svelte/icons/flask-conical';
+	import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
 
 	const code = $derived(page.params.code);
 	let isInitializing = $state(true);
@@ -77,6 +78,7 @@
 	let showWin = $state(false);
 	let pendingNightActions = $state<{ participantId: string; participantName: string; approveSteal: boolean; hitmanTarget?: string; silenceCoa?: boolean }[]>([]);
 	let showChangeRole = $state(false);
+	let isTransferring = $state(false);
 
 	const isLocalPresident = $derived(
 		gameStore.presidentId != null &&
@@ -234,6 +236,16 @@
 				const p = raw as { role: Role };
 				gameStore.receiveRoleChanged(p.role);
 				toast.info(`Your role has been changed to: ${p.role.name}`);
+			},
+			onAdminTransfer: (raw: unknown) => {
+				const payload = raw as import('$lib/types/game').AdminTransferPayload;
+				toast.info('You are becoming the new admin. Reconnecting...');
+				gameStore.importGameState(payload.gameState);
+				void roomStore.acceptAdminTransfer(payload);
+			},
+			onAdminTransferNotice: (raw: unknown) => {
+				const p = raw as { newAdminName: string };
+				toast.info(`Admin role transferred to ${p.newAdminName}. Reconnecting...`);
 			}
 		});
 
@@ -262,23 +274,24 @@
 		}
 	});
 
-	/** When the local player is the admin, tearing down their tab must dissolve the room.
-	 *  beforeunload fires for close/reload/navigate-away on desktop; pagehide is the Safari /
-	 *  mobile-reliable counterpart. Both dispatch synchronously, so we send the close broadcast
-	 *  and destroy the peer inline — any awaits would be skipped by the browser. */
+	/** On page unload (refresh / tab close), release the admin peer ID on the
+	 *  signaling server so a refresh can reclaim it quickly — but do NOT send
+	 *  kick messages. Players will detect the dropped DataChannel, retry with
+	 *  backoff, and reconnect once the admin's new page reclaims the ID.
+	 *  Intentional room closure is handled by the Leave button (leaveRoom →
+	 *  closeRoomForAll). */
 	$effect(() => {
 		if (!browser || !roomStore.isAdmin) return;
-		const dissolve = () => {
+		const onUnload = () => {
 			try {
-				peerService.closeRoomForAll('Room closed by host');
-				peerService.destroy();
+				peerService.disconnectSignaling();
 			} catch { /* best effort during unload */ }
 		};
-		window.addEventListener('beforeunload', dissolve);
-		window.addEventListener('pagehide', dissolve);
+		window.addEventListener('beforeunload', onUnload);
+		window.addEventListener('pagehide', onUnload);
 		return () => {
-			window.removeEventListener('beforeunload', dissolve);
-			window.removeEventListener('pagehide', dissolve);
+			window.removeEventListener('beforeunload', onUnload);
+			window.removeEventListener('pagehide', onUnload);
 		};
 	});
 
@@ -341,6 +354,7 @@
 		if (
 			browser &&
 			!isInitializing &&
+			!isTransferring &&
 			!roomStore.isConnected &&
 			!roomStore.isReconnecting &&
 			roomStore.connectionStatus !== 'connecting'
@@ -573,6 +587,31 @@
 			toast.error('Failed to change role.');
 		}
 	}
+
+	// --- Admin Transfer ---
+	async function handleTransferAdmin(participantId: string) {
+		const targetName = roomStore.participants.find((p) => p.id === participantId)?.name ?? 'Player';
+		if (!confirm(`Transfer admin role to ${targetName}? You will become a regular player and everyone will briefly reconnect.`)) {
+			return;
+		}
+		openPopoverId = null;
+		isTransferring = true;
+		toast.info(`Transferring admin to ${targetName}...`);
+
+		const success = await roomStore.transferAdmin(participantId, {
+			getGameState: () => gameStore.exportGameState(),
+			onBecomePlayer: (gameState, newLocalRole) => {
+				gameStore.applyTransferAsOldAdmin(gameState, newLocalRole as Role | null);
+			}
+		});
+
+		isTransferring = false;
+		if (success) {
+			toast.success('Admin transferred. You are now a player.');
+		} else {
+			toast.error('Admin transfer failed.');
+		}
+	}
 </script>
 
 <Toaster position="top-center" />
@@ -679,11 +718,11 @@
 	/>
 {/if}
 
-{#if isInitializing || roomStore.isReconnecting}
+{#if isInitializing || roomStore.isReconnecting || isTransferring}
 	<div class="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
 		<Loader2 class="h-8 w-8 animate-spin text-primary" />
 		<div class="text-center">
-			<h2 class="text-lg font-medium">Reconnecting to room...</h2>
+			<h2 class="text-lg font-medium">{isTransferring ? 'Transferring admin role...' : 'Reconnecting to room...'}</h2>
 			<p class="text-sm text-muted-foreground">Room code: {code}</p>
 		</div>
 	</div>
@@ -955,6 +994,14 @@
 																				<FlaskConical class="h-4 w-4" />
 																				Change Role
 																			</button>
+																			<button
+																				class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-blue-500/10 text-blue-500 transition-colors text-left"
+																				onclick={() => handleTransferAdmin(playerRole.participantId)}
+																				disabled={isTransferring}
+																			>
+																				<ArrowRightLeft class="h-4 w-4" />
+																				Transfer Admin
+																			</button>
 																			<div class="my-0.5 h-px bg-border"></div>
 																			<button
 																				class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-destructive/10 text-destructive transition-colors text-left"
@@ -1113,6 +1160,7 @@
 						isAdmin={roomStore.isAdmin}
 						presidentId={gameStore.presidentId}
 						onKick={(id) => roomStore.kickParticipant(id)}
+						onTransferAdmin={roomStore.isAdmin ? (id) => handleTransferAdmin(id) : undefined}
 					/>
 				</div>
 			</div>
