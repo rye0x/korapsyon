@@ -1596,6 +1596,7 @@ function createGameStore() {
 		resetGameState,
 		setLocalRole(role: Role) {
 			state.localRole = role;
+			state.showRoleReveal = true;
 			saveGameSession();
 		},
 		// Admin transfer

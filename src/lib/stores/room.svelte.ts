@@ -161,27 +161,40 @@ function createRoomStore() {
 	function setupPeerCallbacks() {
 		peerService.setCallbacks({
 			onParticipantJoin: (participant) => {
-				addParticipant(participant);
 				if (state.isAdmin) {
-					peerService.sendParticipantList(state.participants);
 					const gameState = getGameStateForSync?.();
 					if (gameState && gameState.phase !== 'lobby') {
+						const playerRole = gameState.playerRoles.find(
+							(pr) => pr.participantId === participant.id
+						);
+						if (!playerRole) {
+							// Game in progress — reject players who were never assigned a role
+							const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
+							if (conn) {
+								peerService.sendMessageToConn(conn, {
+									type: 'you-were-kicked',
+									payload: { reason: 'Game has already started. This room is no longer accepting new players.' },
+									timestamp: Date.now()
+								});
+								setTimeout(() => { try { conn.close(); } catch { /* ignore */ } }, 400);
+							}
+							return;
+						}
+						addParticipant(participant);
 						const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
 						if (conn) {
-							const playerRole = gameState.playerRoles.find(
-								(pr) => pr.participantId === participant.id
-							);
 							peerService.sendMessageToConn(conn, {
 								type: 'state-sync',
-								payload: {
-									gameState,
-									localRole: playerRole ?? null,
-									participants: state.participants
-								},
+								payload: { gameState, localRole: playerRole, participants: state.participants },
 								timestamp: Date.now()
 							});
 						}
+						return;
 					}
+					addParticipant(participant);
+					peerService.sendParticipantList(state.participants);
+				} else {
+					addParticipant(participant);
 				}
 			},
 			onParticipantLeave: (participantId) => {
