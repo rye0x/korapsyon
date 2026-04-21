@@ -533,28 +533,50 @@ function createPeerService() {
 		const adminPeerId = getAdminPeerId(roomCode);
 
 		return new Promise((resolve, reject) => {
+			let settled = false;
 			const conn = peer!.connect(adminPeerId, {
 				reliable: true
 			});
 
 			const timeout = setTimeout(() => {
+				if (settled) return;
+				settled = true;
+				cleanup();
 				conn.close();
 				reject(new Error('Connection timeout - room may not exist'));
 			}, 30000);
 
+			const onPeerError = (err: Error & { type?: string }) => {
+				if (settled) return;
+				if (err.type === 'peer-unavailable') {
+					settled = true;
+					cleanup();
+					conn.close();
+					reject(new Error('Room not found'));
+				}
+			};
+
+			peer!.on('error', onPeerError);
+
+			function cleanup() {
+				clearTimeout(timeout);
+				peer?.off('error', onPeerError);
+			}
+
 			wireOutgoingHostConnection(conn);
 
 			conn.on('error', (err) => {
-				clearTimeout(timeout);
+				if (settled) return;
+				settled = true;
+				cleanup();
 				console.error('Connection error:', err);
 				reject(err);
 			});
 
 			conn.on('open', () => {
-				clearTimeout(timeout);
-				/** Atomic swap: if a prior host conn exists, close it *after* installing
-				 *  the new one so its stale close fires against a non-matching entry
-				 *  and is filtered by the wireOutgoingHostConnection close guard. */
+				if (settled) return;
+				settled = true;
+				cleanup();
 				const prior = state.connectedPeers.get(conn.peer);
 				state.connectedPeers.set(conn.peer, conn);
 				state.connectedPeers = new Map(state.connectedPeers);
@@ -577,6 +599,7 @@ function createPeerService() {
 				return await connectToHost(roomCode);
 			} catch (e) {
 				lastErr = e instanceof Error ? e : new Error(String(e));
+				if (lastErr.message === 'Room not found') throw lastErr;
 			}
 		}
 		throw lastErr ?? new Error('Could not reconnect to the room host');

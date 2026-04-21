@@ -152,6 +152,7 @@ function createRoomStore() {
 				return await peerService.connectToHost(roomCode);
 			} catch (e) {
 				lastErr = e instanceof Error ? e : new Error(String(e));
+				if (lastErr.message === 'Room not found') throw lastErr;
 			}
 		}
 		throw lastErr ?? new Error('Could not connect to the room host');
@@ -369,7 +370,10 @@ function createRoomStore() {
 
 			return true;
 		} catch (err) {
-			state.error = err instanceof Error ? err.message : 'Failed to join room';
+			const msg = err instanceof Error ? err.message : 'Failed to join room';
+			state.error = msg === 'Room not found'
+				? 'This room no longer exists'
+				: msg;
 			state.connectionStatus = 'error';
 			state.isConnected = false;
 			state.isReconnecting = false;
@@ -428,7 +432,10 @@ function createRoomStore() {
 
 			return true;
 		} catch (err) {
-			state.error = err instanceof Error ? err.message : 'Failed to reconnect';
+			const msg = err instanceof Error ? err.message : 'Failed to reconnect';
+			state.error = msg === 'Room not found'
+				? 'This room no longer exists'
+				: msg;
 			state.connectionStatus = 'error';
 			state.isConnected = false;
 			state.isReconnecting = false;
