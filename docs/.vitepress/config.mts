@@ -15,7 +15,7 @@ export default defineConfig({
 		// https://vitepress.dev/reference/default-theme-config
 		nav: [
 			{ text: 'Home', link: '../' },
-			{ text: 'Play', link: '../play' },
+			{ text: 'Play', link: 'https://playkorapsyon.com' },
 		],
 
 		sidebar: [
