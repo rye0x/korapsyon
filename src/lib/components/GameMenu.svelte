@@ -109,8 +109,6 @@
 </main>
 
 <style>
-	@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
-
 	main {
 		position: relative;
 		display: flex;
@@ -143,7 +141,7 @@
 	}
 
 	.title {
-		font-family: 'Bebas Neue', system-ui, sans-serif;
+		font-family: 'Exo', system-ui, sans-serif;
 		font-size: clamp(3.5rem, 10vw, 6.5rem);
 		font-weight: 400;
 		letter-spacing: 0.04em;
@@ -152,7 +150,7 @@
 	}
 
 	.subtitle {
-		font-family: 'Bebas Neue', system-ui, sans-serif;
+		font-family: 'Exo', system-ui, sans-serif;
 		color: rgba(255, 255, 255, 0.8);
 		font-size: clamp(1rem, 2.5vw, 1.4rem);
 		letter-spacing: 0.08em;
@@ -177,7 +175,7 @@
 
 	.nav-links :global(.nav-btn) {
 		width: 100%;
-		font-family: 'Bebas Neue', system-ui, sans-serif;
+		font-family: 'Exo', system-ui, sans-serif;
 		font-size: 1.35rem;
 		font-weight: 400;
 		letter-spacing: 0.1em;

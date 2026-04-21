@@ -768,7 +768,7 @@
 									<p class="max-w-sm text-sm text-muted-foreground/75">
 										The game will begin once the administrator starts it. Make sure all players have joined before starting.
 									</p>
-								</div>
+									</div>
 							</Card.Content>
 						</Card.Root>
 					{:else if gameStore.phase === 'role-reveal'}

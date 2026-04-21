@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { base } from '$app/paths';
+	import { page } from '$app/state';
 	import { roomStore } from '$lib/stores/room.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
@@ -9,6 +10,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import LogIn from '@lucide/svelte/icons/log-in';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import { onMount } from 'svelte';
 
 	let showCreateDialog = $state(false);
 	let showJoinDialog = $state(false);
@@ -16,6 +18,14 @@
 	let roomCode = $state('');
 	let error = $state('');
 	let isLoading = $state(false);
+
+	onMount(() => {
+		const codeParam = page.url.searchParams.get('code');
+		if (codeParam) {
+			roomCode = codeParam.toUpperCase().trim();
+			showJoinDialog = true;
+		}
+	});
 
 	async function handleCreateRoom() {
 		if (!participantName.trim()) {
