@@ -6,7 +6,6 @@ import {
 } from '$lib/services/peer.svelte';
 import type { Participant, PlayerRole, AdminMessage, ExportedGameState, AdminTransferPayload } from '$lib/types/game';
 
-let hostReconnectInFlight: Promise<void> | null = null;
 let adminTransferInProgress = false;
 
 export type { Participant };
@@ -80,6 +79,8 @@ function createRoomStore() {
 		}
 	}
 
+	let getGameStateForSync: (() => ExportedGameState | null) | null = null;
+
 	let gameStartCallback: ((roleAssignments: PlayerRole[]) => void) | null = null;
 	let gameRoleAssignmentCallback: ((role: PlayerRole) => void) | null = null;
 	let presidentUpdateCallback: ((presidentId: string | null) => void) | null = null;
@@ -118,40 +119,12 @@ function createRoomStore() {
 		if (callbacks.onProjectPhaseUpdate) projectPhaseUpdateCallback = callbacks.onProjectPhaseUpdate;
 	}
 
-	async function handleHostReconnect() {
+	function handleHostReconnect() {
 		if (!state.code || !state.localParticipant || state.isAdmin) return;
 		if (adminTransferInProgress) return;
-		if (hostReconnectInFlight) return hostReconnectInFlight;
-
-		hostReconnectInFlight = (async () => {
-			state.connectionStatus = 'connecting';
-			try {
-				const conn = await peerService.reconnectToHostWithBackoff(state.code!);
-				peerService.announceJoin(state.localParticipant!, conn);
-				state.isConnected = true;
-				state.connectionStatus = 'connected';
-				state.error = null;
-			} catch {
-				/** Host is really gone — dissolve the room on this client too so the user
-				 *  is navigated home instead of sitting on a dead room page. */
-				peerService.destroy();
-				clearStoredSession();
-				state = {
-					code: null,
-					isAdmin: false,
-					participants: [],
-					localParticipant: null,
-					isConnected: false,
-					connectionStatus: 'disconnected',
-					error: 'Room closed — host disconnected',
-					isReconnecting: false
-				};
-			} finally {
-				hostReconnectInFlight = null;
-			}
-		})();
-
-		return hostReconnectInFlight;
+		if (browser) {
+			window.location.reload();
+		}
 	}
 
 	function handleKicked(payload: YouWereKickedPayload) {
@@ -190,6 +163,24 @@ function createRoomStore() {
 				addParticipant(participant);
 				if (state.isAdmin) {
 					peerService.sendParticipantList(state.participants);
+					const gameState = getGameStateForSync?.();
+					if (gameState && gameState.phase !== 'lobby') {
+						const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
+						if (conn) {
+							const playerRole = gameState.playerRoles.find(
+								(pr) => pr.participantId === participant.id
+							);
+							peerService.sendMessageToConn(conn, {
+								type: 'state-sync',
+								payload: {
+									gameState,
+									localRole: playerRole ?? null,
+									participants: state.participants
+								},
+								timestamp: Date.now()
+							});
+						}
+					}
 				}
 			},
 			onParticipantLeave: (participantId) => {
@@ -427,7 +418,7 @@ function createRoomStore() {
 			state.participants = [localParticipant];
 
 			if (!session.isAdmin) {
-				const conn = await connectToHostWithRetry(session.code, 5);
+				const conn = await connectToHostWithRetry(session.code, 10);
 				peerService.announceJoin(localParticipant, conn);
 			}
 
@@ -757,7 +748,10 @@ function createRoomStore() {
 		updateParticipantName,
 		setGameCallbacks,
 		transferAdmin,
-		acceptAdminTransfer
+		acceptAdminTransfer,
+		setGameStateGetter(getter: () => ExportedGameState | null) {
+			getGameStateForSync = getter;
+		}
 	};
 }
 

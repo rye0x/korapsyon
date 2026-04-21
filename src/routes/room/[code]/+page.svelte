@@ -33,6 +33,7 @@
 	import { toast } from 'svelte-sonner';
 	import * as Popover from '$lib/components/ui/popover';
 	import ChangeRoleDialog from '$lib/components/ChangeRoleDialog.svelte';
+	import AdminTransferDialog from '$lib/components/AdminTransferDialog.svelte';
 	import JailedScreen from '$lib/components/JailedScreen.svelte';
 	import type { ProjectCard, CommitteeVote, VoteChoice, ProjectPhase, PlayerGameState, WinResult, CoaReport, RoleType, Role } from '$lib/types/game';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
@@ -78,6 +79,9 @@
 	let showWin = $state(false);
 	let pendingNightActions = $state<{ participantId: string; participantName: string; approveSteal: boolean; hitmanTarget?: string; silenceCoa?: boolean }[]>([]);
 	let showChangeRole = $state(false);
+	let showTransferDialog = $state(false);
+	let transferTargetId = $state('');
+	let transferTargetName = $state('');
 	let isTransferring = $state(false);
 
 	const isLocalPresident = $derived(
@@ -246,7 +250,26 @@
 			onAdminTransferNotice: (raw: unknown) => {
 				const p = raw as { newAdminName: string };
 				toast.info(`Admin role transferred to ${p.newAdminName}. Reconnecting...`);
+			},
+			onStateSync: (raw: unknown) => {
+				const p = raw as {
+					gameState: import('$lib/types/game').ExportedGameState;
+					localRole: import('$lib/types/game').PlayerRole | null;
+					participants: import('$lib/types/game').Participant[];
+				};
+				if (p.gameState && p.gameState.phase !== 'lobby') {
+					gameStore.importGameState(p.gameState);
+					if (p.localRole) {
+						gameStore.setLocalRole(p.localRole.role);
+					}
+					toast.success('Reconnected to game session');
+				}
 			}
+		});
+
+		roomStore.setGameStateGetter(() => {
+			if (gameStore.phase === 'lobby') return null;
+			return gameStore.exportGameState();
 		});
 
 		if (!code) {
@@ -589,16 +612,20 @@
 	}
 
 	// --- Admin Transfer ---
-	async function handleTransferAdmin(participantId: string) {
+	function handleTransferAdmin(participantId: string) {
 		const targetName = roomStore.participants.find((p) => p.id === participantId)?.name ?? 'Player';
-		if (!confirm(`Transfer admin role to ${targetName}? You will become a regular player and everyone will briefly reconnect.`)) {
-			return;
-		}
 		openPopoverId = null;
-		isTransferring = true;
-		toast.info(`Transferring admin to ${targetName}...`);
+		transferTargetId = participantId;
+		transferTargetName = targetName;
+		showTransferDialog = true;
+	}
 
-		const success = await roomStore.transferAdmin(participantId, {
+	async function confirmTransferAdmin() {
+		showTransferDialog = false;
+		isTransferring = true;
+		toast.info(`Transferring admin to ${transferTargetName}...`);
+
+		const success = await roomStore.transferAdmin(transferTargetId, {
 			getGameState: () => gameStore.exportGameState(),
 			onBecomePlayer: (gameState, newLocalRole) => {
 				gameStore.applyTransferAsOldAdmin(gameState, newLocalRole as Role | null);
@@ -710,6 +737,13 @@
 	onClose={() => { showChangeRole = false; }}
 />
 
+<AdminTransferDialog
+	bind:open={showTransferDialog}
+	targetName={transferTargetName}
+	onConfirm={confirmTransferAdmin}
+	onCancel={() => { showTransferDialog = false; }}
+/>
+
 {#if isJailed && myPlayerState && localRole}
 	<JailedScreen
 		playerState={myPlayerState}
@@ -722,8 +756,19 @@
 	<div class="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
 		<Loader2 class="h-8 w-8 animate-spin text-primary" />
 		<div class="text-center">
-			<h2 class="text-lg font-medium">{isTransferring ? 'Transferring admin role...' : 'Reconnecting to room...'}</h2>
+			<h2 class="text-lg font-medium">
+				{#if isTransferring}
+					Transferring admin role...
+				{:else if roomStore.isReconnecting}
+					Reconnecting to room...
+				{:else}
+					Joining room...
+				{/if}
+			</h2>
 			<p class="text-sm text-muted-foreground">Room code: {code}</p>
+			{#if roomStore.isReconnecting && !roomStore.isAdmin}
+				<p class="mt-2 text-xs text-muted-foreground">Host may be restarting. Retrying automatically...</p>
+			{/if}
 		</div>
 	</div>
 {:else}

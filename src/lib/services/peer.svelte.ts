@@ -34,7 +34,8 @@ export type MessageType =
 	| 'coa-silenced'
 	| 'role-changed'
 	| 'admin-transfer'
-	| 'admin-transfer-notice';
+	| 'admin-transfer-notice'
+	| 'state-sync';
 
 /** Log which ICE candidate type actually won the connection.
  *  host = same LAN, srflx = STUN (direct across NAT), relay = TURN (firewall-proof but slowest).
@@ -181,6 +182,7 @@ function createPeerService() {
 	let onRoleChanged: ((payload: unknown) => void) | null = null;
 	let onAdminTransfer: ((payload: unknown) => void) | null = null;
 	let onAdminTransferNotice: ((payload: unknown) => void) | null = null;
+	let onStateSync: ((payload: unknown) => void) | null = null;
 
 	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 	const lastPongTime = new Map<string, number>();
@@ -499,6 +501,10 @@ function createPeerService() {
 				onAdminTransferNotice?.(message.payload);
 				break;
 			}
+			case 'state-sync': {
+				onStateSync?.(message.payload);
+				break;
+			}
 		}
 	}
 
@@ -750,6 +756,7 @@ function createPeerService() {
 		onRoleChanged?: (payload: unknown) => void;
 		onAdminTransfer?: (payload: unknown) => void;
 		onAdminTransferNotice?: (payload: unknown) => void;
+		onStateSync?: (payload: unknown) => void;
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
@@ -783,6 +790,7 @@ function createPeerService() {
 		if (callbacks.onRoleChanged) onRoleChanged = callbacks.onRoleChanged;
 		if (callbacks.onAdminTransfer) onAdminTransfer = callbacks.onAdminTransfer;
 		if (callbacks.onAdminTransferNotice) onAdminTransferNotice = callbacks.onAdminTransferNotice;
+		if (callbacks.onStateSync) onStateSync = callbacks.onStateSync;
 	}
 
 	return {

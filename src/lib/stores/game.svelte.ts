@@ -1594,6 +1594,10 @@ function createGameStore() {
 		restoreGameSession,
 		clearGameSession,
 		resetGameState,
+		setLocalRole(role: Role) {
+			state.localRole = role;
+			saveGameSession();
+		},
 		// Admin transfer
 		exportGameState,
 		importGameState,
