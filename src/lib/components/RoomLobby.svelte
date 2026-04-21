@@ -11,7 +11,9 @@
 	import LogIn from '@lucide/svelte/icons/log-in';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import { onMount } from 'svelte';
+	import { attachScopedUiSounds } from '$lib/sounds';
 
+	let containerEl: HTMLElement;
 	let showCreateDialog = $state(false);
 	let showJoinDialog = $state(false);
 	let participantName = $state(roomStore.getStoredName() || '');
@@ -25,6 +27,7 @@
 			roomCode = codeParam.toUpperCase().trim();
 			showJoinDialog = true;
 		}
+		return attachScopedUiSounds(containerEl);
 	});
 
 	async function handleCreateRoom() {
@@ -88,6 +91,7 @@
 	}
 </script>
 
+<div bind:this={containerEl}>
 <div class="flex min-h-screen items-center justify-center p-4">
 	<Card.Root class="w-full max-w-md">
 		<Card.Header class="text-center">
@@ -234,3 +238,4 @@
 		</Dialog.Footer>
 	</Dialog.Content>
 </Dialog.Root>
+</div>

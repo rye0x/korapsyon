@@ -60,12 +60,14 @@
 	function handleHover(index: number, el: HTMLElement) {
 		if (focusedIndex !== index) {
 			focusedIndex = index;
+			playHover();
 			animate(el, { scale: [1, 1.06, 1.04] }, { duration: 0.3, ease: [0.22, 1, 0.36, 1] });
 		}
 	}
 
 	function handleClick(item: MenuItem) {
-		navigateTo(item);
+		playSelect();
+		setTimeout(() => navigateTo(item), 140);
 	}
 
 	onMount(() => {

@@ -1,5 +1,13 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { Button } from '$lib/components/ui/button';
+	import { attachScopedUiSounds } from '$lib/sounds';
+
+	let containerEl: HTMLElement;
+
+	onMount(() => {
+		return attachScopedUiSounds(containerEl);
+	});
 </script>
 
 <svelte:head>
@@ -10,7 +18,7 @@
 	/>
 </svelte:head>
 
-<main class="mx-auto w-full max-w-3xl px-6 py-12">
+<main bind:this={containerEl} class="mx-auto w-full max-w-3xl px-6 py-12">
 	<div class="mb-8 flex items-center justify-between gap-3">
 		<Button href="/" variant="ghost" size="sm">Back</Button>
 		<Button href="/docs/" variant="secondary" size="sm">See the docs</Button>

@@ -8,7 +8,6 @@ const OPT_OUT_ATTR = 'data-no-ui-sound';
 
 let hoverAudio: HTMLAudioElement | null = null;
 let selectAudio: HTMLAudioElement | null = null;
-let attached = false;
 
 export function preloadAudio() {
 	if (typeof window === 'undefined') return;
@@ -51,24 +50,26 @@ function findInteractive(target: EventTarget | null): HTMLElement | null {
 	return el;
 }
 
-export function attachGlobalUiSounds() {
-	if (typeof window === 'undefined' || attached) return;
-	attached = true;
+export function attachScopedUiSounds(container: HTMLElement): () => void {
 	preloadAudio();
 
-	document.addEventListener('pointerover', (e) => {
+	function onPointerOver(e: PointerEvent) {
 		const el = findInteractive(e.target);
 		if (!el) return;
 		const related = e.relatedTarget as Node | null;
 		if (related && el.contains(related)) return;
 		playHover();
-	});
+	}
 
-	document.addEventListener(
-		'click',
-		(e) => {
-			if (findInteractive(e.target)) playSelect();
-		},
-		true
-	);
+	function onClick(e: MouseEvent) {
+		if (findInteractive(e.target)) playSelect();
+	}
+
+	container.addEventListener('pointerover', onPointerOver);
+	container.addEventListener('click', onClick, true);
+
+	return () => {
+		container.removeEventListener('pointerover', onPointerOver);
+		container.removeEventListener('click', onClick, true);
+	};
 }
