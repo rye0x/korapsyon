@@ -123,6 +123,18 @@
 				<LogIn class="h-5 w-5" />
 				Join Room
 			</Button>
+			<Button
+				variant="outline"
+				size="lg"
+				class="w-full gap-2"
+				onclick={() => {
+					resetDialogState();
+					showJoinDialog = true;
+				}}
+				href="/"
+			>
+				Go Back to Menu	
+			</Button>
 		</Card.Content>
 		<Card.Footer class="justify-center">
 			<p class="text-xs text-muted-foreground">
