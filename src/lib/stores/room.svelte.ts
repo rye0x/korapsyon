@@ -171,7 +171,7 @@ function createRoomStore() {
 		let lastErr: Error | null = null;
 		for (let i = 0; i < maxAttempts; i++) {
 			if (i > 0) {
-				await new Promise((r) => setTimeout(r, 1500 * i));
+				await new Promise((r) => setTimeout(r, 2000 * i));
 			}
 			try {
 				return await peerService.connectToHost(roomCode);

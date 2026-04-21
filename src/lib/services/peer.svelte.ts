@@ -85,7 +85,8 @@ function getPeerOptions(): PeerOptions {
 	return {
 		debug: 0,
 		config: {
-			iceServers: buildIceServers()
+			iceServers: buildIceServers(),
+			iceCandidatePoolSize: 2
 		}
 	};
 }
@@ -177,6 +178,37 @@ function createPeerService() {
 	let onCoaSilenced: ((payload: unknown) => void) | null = null;
 	let onRoleChanged: ((payload: unknown) => void) | null = null;
 
+	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+	const lastPongTime = new Map<string, number>();
+	const HEARTBEAT_INTERVAL = 25_000;
+	const HEARTBEAT_DEAD_THRESHOLD = 70_000;
+
+	function startHeartbeat(): void {
+		stopHeartbeat();
+		heartbeatTimer = setInterval(() => {
+			const now = Date.now();
+			state.connectedPeers.forEach((conn, peerId) => {
+				if (!conn.open) return;
+				sendMessageToConnection(conn, { type: 'ping', payload: null, timestamp: now });
+				const lastPong = lastPongTime.get(peerId);
+				if (lastPong !== undefined && now - lastPong > HEARTBEAT_DEAD_THRESHOLD) {
+					console.warn(
+						`[heartbeat] peer ${peerId.slice(0, 8)} silent for ${Math.round((now - lastPong) / 1000)}s — closing`
+					);
+					conn.close();
+				}
+			});
+		}, HEARTBEAT_INTERVAL);
+	}
+
+	function stopHeartbeat(): void {
+		if (heartbeatTimer !== null) {
+			clearInterval(heartbeatTimer);
+			heartbeatTimer = null;
+		}
+		lastPongTime.clear();
+	}
+
 	function getAdminPeerId(roomCode: string): string {
 		return `room-${roomCode}-admin`;
 	}
@@ -246,6 +278,7 @@ function createPeerService() {
 				state.status = 'connected';
 				state.error = null;
 				onConnectionStatusChange?.('connected');
+				startHeartbeat();
 				resolve(id);
 			});
 
@@ -354,6 +387,7 @@ function createPeerService() {
 				break;
 			}
 			case 'pong': {
+				lastPongTime.set(conn.peer, Date.now());
 				break;
 			}
 			case 'game-start': {
@@ -488,7 +522,7 @@ function createPeerService() {
 			const timeout = setTimeout(() => {
 				conn.close();
 				reject(new Error('Connection timeout - room may not exist'));
-			}, 15000);
+			}, 30000);
 
 			wireOutgoingHostConnection(conn);
 
@@ -615,6 +649,7 @@ function createPeerService() {
 	}
 
 	function destroy() {
+		stopHeartbeat();
 		state.connectedPeers.forEach((conn) => {
 			conn.close();
 		});
@@ -628,7 +663,7 @@ function createPeerService() {
 		state = {
 			status: 'disconnected',
 			peerId: null,
-			error: null,	
+			error: null,
 			connectedPeers: new Map()
 		};
 	}
