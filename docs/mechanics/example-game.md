@@ -1,6 +1,6 @@
 # Example Game
 
-A full walkthrough for 13 players demonstrating all mechanics.
+A full walkthrough for 13 players showing the main mechanics.
 
 It follows the turn structure from [Moderator Reference](/guide/moderator-reference).
 
@@ -14,14 +14,15 @@ It follows the turn structure from [Moderator Reference](/guide/moderator-refere
 | B | Good Politician |
 | C | Corrupt Politician |
 | D | Corrupt Politician |
-| E | Lawyer |
-| F | Ombudsperson |
-| G | COA |
-| H–M | Citizens |
+| E | Corrupt Politician |
+| F | Lawyer |
+| G | Ombudsperson |
+| H | COA |
+| I to M | Citizens |
 
-**Trackers:** Approved Public Spending = 0, Corruption Fund = 0. Targets: Good = 24, Bad = 20. Kaban ng Bayan is publicly visible but is not a win/loss threshold.
+**Trackers:** Public Spending = 0, Corruption Fund = 0. Targets: Good = 24, Bad = 20. The Kaban ng Bayan starts at 13 and is visible to everyone.
 
-**Corrupt Recognition:** C and D open eyes, identify each other, close eyes. No steal happens here — stealing begins in the Year 1 Hidden Phase.
+**Corrupt Recognition:** C, D, and E open eyes, identify each other, then close eyes. No steal happens here. Stealing begins in the Year 1 Hidden Phase.
 
 ---
 
@@ -29,10 +30,10 @@ It follows the turn structure from [Moderator Reference](/guide/moderator-refere
 
 **Hidden Phase**
 
-1. Lawyer (E): Protects A.
-2. Ombudsperson (F): Investigates C → **Bad-aligned**.
-3. Corrupt (C, D): Choose to steal → **yes**. Corruption Fund += 4 = **4**. Kaban ng Bayan decreases by 4 (private).
-4. COA (G): No prior audit available.
+1. Lawyer (F): Protects A.
+2. Ombudsperson (G): Investigates C, gets **Bad aligned**.
+3. Corrupt (C, D, E): All agree to steal. Corruption Fund += 3 = **3**. Kaban ng Bayan drops by 3 (private).
+4. COA (H): No prior audit available.
 
 **Public Phase**
 
@@ -40,19 +41,22 @@ Treasury announcement: *"No previous treasury report is available."*
 
 Revenue: 13 players × 1 = +13.
 
-Election: B elected President (serves Years 1–2).
+Election: B elected President (serves Years 1 and 2).
 
-Governance: B picks Large Project (cost 5, kickback 4, committee 5). Selects: A, C, F, H, I.
+Governance: B picks the Large Project (cost 5, kickback 4, committee 5). Selects: A, C, G, I, J.
 
-Votes: A ✓, C ✓, F ✓, H ✓, I ✗ → 4/5 → **succeeds**. Approved Spending = **5**. C on committee → Corruption Fund += 4 = **8**. COA report stored: `Spending: 5 · Kickback: Yes · Votes: A=Support, C=Support, F=Support, H=Support, I=Oppose`.
+Votes: A Support, C Support, G Support, I Support, J Oppose. 4 of 5, so it **succeeds**.
+- A is a Good Politician who voted Support, so Public Spending = **5**.
+- C is a Corrupt Politician who voted Support, so Corruption Fund += 4 = **7**.
+- COA report saved: `Spending: 5 · Kickback: Yes · Votes: A=Support, C=Support, G=Support, I=Support, J=Oppose`.
 
-Discussion: F hints someone on the committee is Bad-aligned but holds Witness.
+Discussion: G drops a vague hint that someone on the committee is Bad aligned but does not name a player yet.
 
-Jail vote: Majority votes H. Not protected. **H jailed — first strike.** (Returns Year 5.)
+Jail vote: Majority votes I. Not protected. **I jailed, first strike.** (Returns Year 4.)
 
-Win check: Spending 5/24. Corruption Fund 8/20. No win.
+Win check: Spending 5 of 24. Corruption Fund 7 of 20. No win.
 
-*End-of-year: Treasury decrease = 4 (Hidden Phase theft) + 5 (project) = **9**. Store for Year 2 announcement.*
+*End of year: Treasury drop = 3 (Hidden Phase theft) + 5 (project) = **8**. Saved for the Year 2 announcement.*
 
 ---
 
@@ -60,38 +64,39 @@ Win check: Spending 5/24. Corruption Fund 8/20. No win.
 
 **Hidden Phase**
 
-1. Lawyer (E): Protects D.
-2. Ombudsperson (F): Investigates D → **Bad-aligned**.
-3. Corrupt (C, D): Choose to steal → **yes**. Suppress Audit → **yes**. Steal = 3 (reduced by 1). Corruption Fund += 3 = **11**. COA report for this Year will be falsified.
-4. COA (G): Receives Year 1 audit → `Spending: 5 · Kickback: Yes · Votes: A=Support, C=Support, F=Support, H=Support, I=Oppose`.
+1. Lawyer (F): Protects D.
+2. Ombudsperson (G): Investigates D, gets **Bad aligned**.
+3. Corrupt (C, D, E): All agree to steal. Corruption Fund += 3 = **10**.
+4. COA (H): Receives the Year 1 audit. `Spending: 5 · Kickback: Yes · Votes: A=Support, C=Support, G=Support, I=Support, J=Oppose`.
 
 **Public Phase**
 
-Treasury announcement: *"The Kaban ng Bayan decreased by 9 last Year."* (4 theft + 5 project.)
+Treasury announcement: *"The Kaban ng Bayan decreased by 8 last Year."* (3 theft + 5 project.)
 
 Revenue: 12 active players × 1 = +12.
 
-B still President (Year 2 of term).
+B is still President (Year 2 of the term).
 
-Governance: B picks Small Project (cost 2, kickback 1, committee 3). Selects: A, D, J.
+Governance: B picks the Small Project (cost 2, kickback 1, committee 3). Selects: A, D, K.
 
-Votes: A ✓, D ✓, J ✓ → **succeeds**. Approved Spending = **7**. D on committee → Corruption Fund += 1 = **12**. Real COA report stored: `Spending: 2 · Kickback: Yes · Votes: A=Support, D=Support, J=Support`. COA receives falsified: `Spending: 0 · Kickback: No · Votes: blank`.
+Votes: A Support, D Support, K Support. 3 of 3, so it **succeeds**.
+- A voted Support, so Public Spending += 2 = **7**.
+- D voted Support, so Corruption Fund += 1 = **11**.
+- COA report saved: `Spending: 2 · Kickback: Yes · Votes: A=Support, D=Support, K=Support`.
 
-COA announces Year 1 audit findings: *"Spending 5, kickback occurred. Votes: A=Support, C=Support, F=Support, H=Support, I=Oppose."* Table notes C voted Support and a kickback occurred.
+The COA shares the Year 1 audit: *"Spending 5, kickback occurred. Votes: A=Support, C=Support, G=Support, I=Support, J=Oppose."* The table notes that C voted Support and a kickback occurred.
 
-Discussion: F now has two Bad-aligned results (C from Year 1, D from Year 2). F invokes **Witness**:
+Discussion: G now has two Bad aligned reads (C from Year 1, D from Year 2). G speaks up:
 
-> *"I am the Ombudsperson. I investigated D this Year. They are Bad-aligned."*
+> *"I am the Ombudsperson. My investigation this Year says D is Bad aligned. Last Year I read C as Bad aligned too."*
 
-**Witness Runoff Vote:** Table votes on D. D is protected by Lawyer (E). Runoff blocked.
+The table now has two named suspects. There is no special vote here. G's claim just feeds the regular jail vote.
 
-> *"The attempted jailing of D has failed due to legal protection."*
+Jail vote: D is protected by Lawyer (F). The table reads the room and votes on C instead. C is not protected. **C jailed, first strike.** (Returns Year 5.)
 
-Normal jail vote: Majority votes C. Not protected. **C jailed — first strike.** (Returns Year 5 at start.)
+Win check: Spending 7 of 24. Corruption Fund 11 of 20. No win. G's identity is now public.
 
-Win check: Spending 7/24. Corruption Fund 12/20. No win. F's identity now public.
-
-*End-of-year: Treasury decrease = 3 (suppressed steal) + 2 (project) = **5**. Store for Year 3 announcement.*
+*End of year: Treasury drop = 3 (theft) + 2 (project) = **5**. Saved for Year 3.*
 
 ---
 
@@ -99,28 +104,29 @@ Win check: Spending 7/24. Corruption Fund 12/20. No win. F's identity now public
 
 **Hidden Phase**
 
-1. Lawyer (E): Protects A.
-2. Ombudsperson (F): Investigates B → **Good-aligned**.
-3. Corrupt (D only, C suspended): Chooses to steal → **yes**. Corruption Fund += 2 = **14**.
-4. COA (G): Receives Year 2 real audit → `Spending: 2 · Kickback: Yes · Votes: A=Support, D=Support, J=Support`. *(Year 2 was suppressed — COA got the falsified report during Year 2's Hidden Phase. This is the real one arriving now for Year 3.)* D voted Support on that small committee and a kickback occurred — strong confirmation.
+1. Lawyer (F): Protects A.
+2. Ombudsperson (G): Investigates B, gets **Good aligned**.
+3. Corrupt (D and E free, C suspended): Both agree to steal. Corruption Fund += 2 = **13**.
+4. COA (H): Receives the Year 2 audit. `Spending: 2 · Kickback: Yes · Votes: A=Support, D=Support, K=Support`. D voted Support and a kickback occurred. Strong confirmation.
 
 **Public Phase**
 
-Treasury announcement: *"The Kaban ng Bayan decreased by 5 last Year."* (3 suppressed steal + 2 project.)
+Treasury announcement: *"The Kaban ng Bayan decreased by 5 last Year."* (3 steal + 2 project.)
 
-Revenue: 11 active players × 1 = +11. *(C suspended, H suspended — neither contributes.)*
+Revenue: 11 active players × 1 = +11. (C and I are suspended. Neither pays.)
 
-B's term ends. A elected President (serves Years 3–4).
+B's term ends. A is elected President (serves Years 3 and 4).
 
-Governance: A picks Large Project (cost 6, kickback 5, committee 7). A excludes D. Committee: A, B, E, F, G, J, K. All Good/neutral. Project succeeds. No kickback. Approved Spending = **13**. COA report stored: `Spending: 6 · Kickback: No · Votes: [all Support]`.
+Governance: A picks the Large Project (cost 6, kickback 5, committee 7). A leaves D and E off the committee. Committee: A, B, F, G, H, K, L. All Good or neutral. Project succeeds. No Corrupt on the committee, so no kickback. A voted Support, so Public Spending += 6 = **13**.
+- COA report saved: `Spending: 6 · Kickback: No · Votes: [all Support]`.
 
-COA announces Year 2 real audit: *"Spending 2, kickback occurred. Votes: A=Support, D=Support, J=Support."* Combined with Year 1 findings on C, both Corrupt are now strongly identified.
+The COA shares the Year 2 audit: *"Spending 2, kickback occurred. Votes: A=Support, D=Support, K=Support."* Combined with the Year 1 read on C, both C and D are now strongly identified.
 
-Jail vote: Majority votes D. Not protected. **D jailed — first strike.** (Returns Year 7 at start.)
+Jail vote: Majority votes D. Not protected. **D jailed, first strike.** (Returns Year 6.)
 
-Win check: Spending 13/24. Corruption Fund 14/20. C and D both on first strike, both suspended. No win.
+Win check: Spending 13 of 24. Corruption Fund 13 of 20. C and D both on a first strike, both suspended. No win.
 
-*End-of-year: Treasury decrease = 2 (theft) + 6 (project) = **8**. Store for Year 4 announcement.*
+*End of year: Treasury drop = 2 (theft) + 6 (project) = **8**. Saved for Year 4.*
 
 ---
 
@@ -128,69 +134,71 @@ Win check: Spending 13/24. Corruption Fund 14/20. C and D both on first strike, 
 
 **Hidden Phase**
 
-1. Lawyer (E): Protects B.
-2. Ombudsperson (F): Investigates J → **Good-aligned**.
-3. Corrupt: Both C and D suspended — no steal this Year.
-4. COA (G): Receives Year 3 audit → `Spending: 6 · Kickback: No · Votes: [all Support]`. Clean — confirms A's committee was trustworthy.
+1. Lawyer (F): Protects B.
+2. Ombudsperson (G): Investigates K, gets **Good aligned**.
+3. Corrupt (E only free; C and D suspended): E alone votes to steal. Corruption Fund += 1 = **14**.
+4. COA (H): Receives the Year 3 audit. `Spending: 6 · Kickback: No · Votes: [all Support]`. Clean. Confirms A's committee was trustworthy.
 
 **Public Phase**
+
+I returns from suspension at start of Year 4. First strike announced.
 
 Treasury announcement: *"The Kaban ng Bayan decreased by 8 last Year."* (2 theft + 6 project.)
 
-Revenue: 10 active players × 1 = +10. *(C and D both suspended.)*
+Revenue: 11 active players × 1 = +11. (C and D suspended. I is back.)
 
-A still President (Year 2 of term).
+A is still President (Year 2 of the term).
 
-Governance: A picks Large Project (cost 5, kickback 3, committee 5). Clean committee. Project succeeds. Approved Spending = **18**.
+Governance: A picks the Large Project (cost 5, kickback 3, committee 5). Clean committee. Project succeeds. Public Spending += 5 = **18**.
 
-COA announces Year 3 audit: *"Spending 6, no kickback. All Support."* Table satisfied — clean Year.
+The COA shares the Year 3 audit: *"Spending 6, no kickback. All Support."* The table is satisfied. A clean Year.
 
-Jail vote: Table jails I (Citizen, wrong guess). Not protected. **I jailed — first strike.**
+Jail vote: The table jails E (correct guess this time). Not protected. **E jailed, first strike.**
 
-Win check: Spending 18/24. Corruption Fund 14/20. No win.
+Win check: Spending 18 of 24. Corruption Fund 14 of 20. No win.
 
-*End-of-year: Treasury decrease = 0 (no theft) + 5 (project) = **5**. Store for Year 5 announcement.*
+*End of year: Treasury drop = 1 (theft) + 5 (project) = **6**. Saved for Year 5.*
 
 ---
 
-## Year 5 — The Decisive Year
+## Year 5: The Decisive Year
 
-C returns from suspension at start of Year 5. First strike publicly announced.
+C returns from suspension at start of Year 5. First strike announced.
 
-> *"C has served their suspension and is now released. This is their first strike."*
+> *"C has served their suspension and is now back. This is their first strike."*
 
-D still suspended until Year 7.
+D and E still suspended.
 
 **Hidden Phase**
 
-1. Lawyer (E): Protects C. *(Bad play — but table doesn't know C's role with certainty yet.)*
-2. Ombudsperson (F): Investigates C → **Bad-aligned** *(confirms again, Witness already used)*.
-3. Corrupt (C only, D suspended): Chooses to steal → **yes**. Corruption Fund += 2 = **16**.
-4. COA (G): Receives Year 4 audit → `Spending: 5 · Kickback: No · Votes: [breakdown]`.
+1. Lawyer (F): Protects C. *(A bad call, but the table does not yet know C's role for sure.)*
+2. Ombudsperson (G): Investigates C, gets **Bad aligned** (confirmed again, but G is already exposed from Year 2).
+3. Corrupt (C only free): C alone votes to steal. Corruption Fund += 1 = **15**.
+4. COA (H): Receives the Year 4 audit. `Spending: 5 · Kickback: No · Votes: [breakdown]`.
 
 **Public Phase**
 
-Treasury announcement: *"The Kaban ng Bayan decreased by 5 last Year."* (0 theft + 5 project.)
+Treasury announcement: *"The Kaban ng Bayan decreased by 6 last Year."* (1 theft + 5 project.)
 
-Revenue: 11 active players × 1 = +11. *(C returned, I suspended.)*
+Revenue: 11 active players × 1 = +11.
 
-A's term ends. B elected President (serves Years 5–6).
+A's term ends. B elected President (serves Years 5 and 6).
 
-Governance: B picks Large Project (cost 6, kickback 5, committee 7). B excludes C. Project succeeds. No kickback. Approved Spending = **24**.
+Governance: B picks the Large Project (cost 6, kickback 5, committee 7). B leaves C off the committee. Project succeeds. No kickback. Public Spending += 6 = **24**.
 
 ::: warning Good wins
-**Good wins by Public Works Threshold.** Approved Public Spending reaches 24.
+**Good wins by the Public Spending Threshold.** Public Spending reaches 24.
 :::
 
 ---
 
 ## Key Moments Illustrated
 
-| Year | Mechanic demonstrated |
+| Year | Mechanic shown |
 |---|---|
-| Setup | Corrupt recognition only — no steal at setup |
-| 1 | Corrupt steal in Hidden Phase, kickback added, COA last in order |
-| 2 | Suppress Audit (costs 1), Witness triggers runoff, Lawyer blocks runoff, C first strike |
-| 3 | COA receives real Year 2 audit (delayed one Year), clean committee strategy, D first strike |
-| 4 | Both Corrupt suspended — no theft, table size shrinks, revenue drops |
-| 5 | C returns on first strike, Good wins by spending race before D returns |
+| Setup | Corrupt recognition only. No steal at setup. |
+| 1 | Corrupt steal in the Hidden Phase, kickback added on Support, COA last in order |
+| 2 | Ombudsperson openly names suspects in Discussion, Lawyer Protect saves D, C gets a first strike |
+| 3 | COA shares the Year 2 audit (one Year delay), clean committee strategy, D first strike |
+| 4 | Two Corrupt suspended, one Corrupt still free to steal, table size shrinks, E first strike |
+| 5 | C back on a first strike, Good wins through the spending race before D and E return |
