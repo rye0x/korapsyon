@@ -14,7 +14,7 @@
 
 	const items: MenuItem[] = [
 		{ label: 'Play', href: '/play', external: false },
-		{ label: 'Docs', href: 'docs.playkorapsyon.com', external: true },
+		{ label: 'Docs', href: 'https://docs.playkorapsyon.com', external: true },
 		{ label: 'About', href: '/about', external: false }
 	];
 
