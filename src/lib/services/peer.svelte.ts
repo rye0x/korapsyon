@@ -186,8 +186,8 @@ function createPeerService() {
 
 	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 	const lastPongTime = new Map<string, number>();
-	const HEARTBEAT_INTERVAL = 25_000;
-	const HEARTBEAT_DEAD_THRESHOLD = 70_000;
+	const HEARTBEAT_INTERVAL = 5_000;
+	const HEARTBEAT_DEAD_THRESHOLD = 15_000;
 
 	function startHeartbeat(): void {
 		stopHeartbeat();
