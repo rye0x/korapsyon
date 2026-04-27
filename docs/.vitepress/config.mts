@@ -4,17 +4,12 @@ import { defineConfig } from 'vitepress';
 export default defineConfig({
 	title: 'Korupsyon',
 	description: 'docs',
-	// build into SvelteKit root static folder so /docs/* is served by the app deployment
 	srcDir: '.',
-	// NOTE: this path is relative to the VitePress root (docs/)
-	// docs/../static/docs => <repo-root>/static/docs
-	outDir: '../static/docs',
-	base: '/docs/',
 	ignoreDeadLinks: true,
 	themeConfig: {
 		// https://vitepress.dev/reference/default-theme-config
 		nav: [
-			{ text: 'Home', link: '../' },
+			{ text: 'Home', link: 'https://playkorapsyon.com' },
 			{ text: 'Play', link: 'https://playkorapsyon.com' },
 		],
 
