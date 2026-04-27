@@ -50,7 +50,7 @@ Votes: A Support, C Support, G Support, I Support, J Oppose. 4 of 5, so it **suc
 - C is a Corrupt Politician who voted Support, so Corruption Fund += 4 = **7**.
 - COA report saved: `Spending: 5 · Kickback: Yes · Votes: A=Support, C=Support, G=Support, I=Support, J=Oppose`.
 
-Discussion: G hints that someone on the committee is Bad aligned but holds Witness back.
+Discussion: G drops a vague hint that someone on the committee is Bad aligned but does not name a player yet.
 
 Jail vote: Majority votes I. Not protected. **I jailed, first strike.** (Returns Year 4.)
 
@@ -86,15 +86,13 @@ Votes: A Support, D Support, K Support. 3 of 3, so it **succeeds**.
 
 The COA shares the Year 1 audit: *"Spending 5, kickback occurred. Votes: A=Support, C=Support, G=Support, I=Support, J=Oppose."* The table notes that C voted Support and a kickback occurred.
 
-Discussion: G now has two Bad aligned reads (C from Year 1, D from Year 2). G invokes **Witness**:
+Discussion: G now has two Bad aligned reads (C from Year 1, D from Year 2). G speaks up:
 
-> *"I am the Ombudsperson. I investigated D this Year. They are Bad aligned."*
+> *"I am the Ombudsperson. My investigation this Year says D is Bad aligned. Last Year I read C as Bad aligned too."*
 
-**Witness Runoff Vote:** The table votes on D. D is protected by Lawyer (F). The runoff is blocked.
+The table now has two named suspects. There is no special vote here. G's claim just feeds the regular jail vote.
 
-> *"The attempted jailing of D has failed due to legal protection."*
-
-Normal jail vote: Majority votes C. Not protected. **C jailed, first strike.** (Returns Year 5.)
+Jail vote: D is protected by Lawyer (F). The table reads the room and votes on C instead. C is not protected. **C jailed, first strike.** (Returns Year 5.)
 
 Win check: Spending 7 of 24. Corruption Fund 11 of 20. No win. G's identity is now public.
 
@@ -174,7 +172,7 @@ D and E still suspended.
 **Hidden Phase**
 
 1. Lawyer (F): Protects C. *(A bad call, but the table does not yet know C's role for sure.)*
-2. Ombudsperson (G): Investigates C, gets **Bad aligned** (confirmed again, Witness already used).
+2. Ombudsperson (G): Investigates C, gets **Bad aligned** (confirmed again, but G is already exposed from Year 2).
 3. Corrupt (C only free): C alone votes to steal. Corruption Fund += 1 = **15**.
 4. COA (H): Receives the Year 4 audit. `Spending: 5 · Kickback: No · Votes: [breakdown]`.
 
@@ -200,7 +198,7 @@ Governance: B picks the Large Project (cost 6, kickback 5, committee 7). B leave
 |---|---|
 | Setup | Corrupt recognition only. No steal at setup. |
 | 1 | Corrupt steal in the Hidden Phase, kickback added on Support, COA last in order |
-| 2 | Witness triggers a runoff, Lawyer Protect blocks the runoff, C gets a first strike |
+| 2 | Ombudsperson openly names suspects in Discussion, Lawyer Protect saves D, C gets a first strike |
 | 3 | COA shares the Year 2 audit (one Year delay), clean committee strategy, D first strike |
 | 4 | Two Corrupt suspended, one Corrupt still free to steal, table size shrinks, E first strike |
 | 5 | C back on a first strike, Good wins through the spending race before D and E return |

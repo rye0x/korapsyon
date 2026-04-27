@@ -9,7 +9,7 @@ Every player holds a hidden role card dealt at the start. Roles stay private unl
 | Good Politician | Good | 2 | Auto Jail (optional, costs half the Public Spending target) |
 | Corrupt Politician | Bad | 3 | Nakaw, Suhol, Tokhang (all optional) |
 | Lawyer | Good | 1 | Protect a player; Save a player from Tokhang once per game |
-| Ombudsperson | Good | 1 | Investigate a player; one Witness reveal per game |
+| Ombudsperson | Good | 1 | Investigate a player; share findings during Discussion |
 | COA | Good | 1 | Receive the audit report |
 | Citizen | Good (passive) | 5 | None |
 
@@ -102,7 +102,7 @@ See the strike and removal rules in [Jail System](/mechanics/jail).
 Save lets the Lawyer pick one player to shield from a Tokhang elimination. Save can only be used once in the entire game. The Lawyer may Save themselves.
 
 ::: tip Priority targets
-Use Protect on Good Politicians who are on a first strike. A second jail removes them. Saving the Ombudsperson before they use Witness can also flip the game.
+Use Protect on Good Politicians who are on a first strike. A second jail removes them. Saving an exposed Ombudsperson can also flip the game.
 :::
 
 ---
@@ -118,18 +118,15 @@ Each Year, pick one active player. The moderator privately reveals the **alignme
 - The result expires at the end of the Year.
 - The Ombudsperson decides whether to share during Discussion.
 
-### Witness *(Public Phase, once per game)*
-The Ombudsperson may publicly share the current Year's investigation result during Discussion. This sets off a **runoff vote**. The table votes only on whether to jail that one player, separate from the normal jail vote.
+### Sharing Findings *(Public Phase, anytime)*
+The Ombudsperson may speak up during Discussion just like any other player. There is no special button. They can share what they learned, hint at it, or stay quiet for the Year.
 
-This ties into the [Jail System](/mechanics/jail).
+- Sharing is natural talk. The table can take it or leave it.
+- Naming a player as Bad aligned out loud often paints the Ombudsperson as a target. Bad will push to jail or Tokhang them next.
+- The investigation result expires at the end of the Year, so timing matters.
 
-- Witness can only be used once per game.
-- Using Witness reveals the Ombudsperson. They become a top target for Bad after.
-- The normal jail vote still happens after the Witness runoff.
-- Lawyer Protect can block the Witness runoff just like a normal jail.
-
-::: warning Burn cover wisely
-Once Witness is used, the Ombudsperson is exposed. Time it for a target on a first strike or for late game when the trade is worth it.
+::: tip How to share
+The Ombudsperson can drop hints ("I would not vote for that player on a committee") or go full reveal ("I investigated D and they are Bad aligned"). The choice is theirs. The jail vote that follows is the normal jail vote, no extra runoff.
 :::
 
 ---

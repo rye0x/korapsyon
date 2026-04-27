@@ -47,7 +47,7 @@ These fire at the moment of the second removal. The game ends before the End of 
 
 ## The Jail Vote
 
-Each Year, after Discussion (and after any Witness runoff), every active player who is not removed and not suspended votes to jail one player.
+Each Year, after Discussion, every active player who is not removed and not suspended votes to jail one player.
 
 - **Majority required.** More than half of all valid votes cast.
 - **No majority** means no one is jailed that Year.

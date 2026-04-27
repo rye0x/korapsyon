@@ -1,262 +1,276 @@
 # Moderator Reference
 
-## Moderator Trackers
+A simple guide for the admin running the table.
 
-| Tracker | What it tracks | Updated when |
+## Trackers at a Glance
+
+| Tracker | Public or Private | Notes |
 |---|---|---|
-| Corruption Fund *(private)* | Bad's net wealth: theft + kickbacks minus Suhol and Tokhang spend | After Nakaw, after kickbacks, after every Suhol or Tokhang |
-| Current Year treasury drop *(private)* | Amount to announce as last Year's drop next Year | End of Hidden Phase (theft) and end of Governance (project cost if it succeeded) |
-| COA audit report *(private)* | Official spending, kickback yes or no, and committee votes | After project resolution |
-| Strike counter *(public)* | Per player jail count | After each successful jail |
-| Witness used *(private)* | Whether the Ombudsperson has used Witness this game | When invoked |
-| Lawyer Save used *(private)* | Whether the Lawyer has used the once per game Save | When invoked |
-| President term *(public)* | Year the current President took office | On election; auto ends after 2 Years |
+| Public Spending | Good only | Goes up when a Good Politician on a winning committee voted Support |
+| Corruption Fund | Bad only (private) | Theft + kickbacks. Suhol and Tokhang spend from this |
+| Kaban ng Bayan | Public | Drops from theft and project cost. Refilled by yearly revenue |
+| Strike counter | Public | 0, 1, or 2 per player |
+| Lawyer Save used | Private | Once per game |
+| President term | Public | 2 Years. Auto ends after the second Year |
 
----
+## Setup
 
-## Setup (Before Year 1)
+1. Everyone joins the room. The admin device runs the table and never holds a role.
+2. Tell players to read their role on their own screen.
+3. Trackers start at zero. Kaban ng Bayan starts at the player count.
+4. Run role recognition: each role opens eyes when called, then closes. Corrupt open eyes together to see each other.
 
-**1. Prepare materials.**
-- Open the room in the app and have every player join.
-- The admin device runs the moderator side and never holds a role.
+## Targets by Player Count
 
-Say:
-```text
-Everyone, silently read your role on your own device.
-```
-
-**2. Set win thresholds.**
-
-The app sets these from the player count, but for reference:
-
-| Players | Public Spending target (Good) | Corruption Fund target (Bad) |
+| Players | Public Spending Target | Corruption Fund Target |
 |---|---|---|
 | 13 | 24 | 20 |
 | 14 | 26 | 22 |
 | 15 | 28 | 23 |
 | 16 | 30 | 25 |
 
-**3. Trackers start at zero.**
-- Public Spending = 0
-- Corruption Fund = 0
-- Every player: 0 strikes, active
+---
 
-**4. Set the Kaban ng Bayan.** The starting number equals the player count.
+## Setup Script (Before Year 1)
 
-**5. Role recognition.**
-
-After everyone reads their card, the moderator calls each role one by one to confirm.
+Read this out loud, slowly. Pause where players need to act.
 
 ```text
-Everyone close your eyes.
+Welcome to Korapsyon. Please open the room on your phone and pick a seat name.
 
-Good Politicians, open your eyes.
-Good Politicians, close your eyes.
+Read your role card on your own screen. Do not show it to anyone.
 
-Corrupt Politicians, open your eyes and identify each other.
+Now everyone, close your eyes.
+
+Corrupt Politicians, open your eyes and quietly look around.
+Remember each other. You are a team.
 Corrupt Politicians, close your eyes.
 
+Lawyer, open your eyes. I now know who you are.
+Lawyer, close your eyes.
+
+Ombudsperson, open your eyes. I now know who you are.
+Ombudsperson, close your eyes.
+
+COA, open your eyes. I now know who you are.
+COA, close your eyes.
+
+Everyone, open your eyes. We begin Year 1.
+```
+
+---
+
+## Year 1 Script
+
+Year 1 has no audit yet and no last Year drop to announce. Everything else runs the same way as later Years.
+
+### Year 1 Night Phase
+
+```text
+Everyone, close your eyes.
+
 Lawyer, open your eyes.
+Point at one player to Protect this Year.
+You may also point at one player to Save from Tokhang.
+Save can be used only once in the whole game.
 Lawyer, close your eyes.
 
 Ombudsperson, open your eyes.
-Ombudsperson, close your eyes.
-
-COA, open your eyes.
-COA, close your eyes.
-
-Everyone, open your eyes.
-```
-
----
-
-## Year 1 — Full Sequence
-
-### Hidden Phase
-
-```text
-Everyone close your eyes.
-
-Lawyer, open your eyes. Choose one active player to Protect this Year.
-You may also choose one player to Save from Tokhang. Save can be used once in the whole game.
-Lawyer, close your eyes.
-
-Ombudsperson, open your eyes. Choose one active player to investigate.
-[Privately indicate: Good aligned or Bad aligned.]
+Point at one player to investigate.
+[I show you Good aligned or Bad aligned on a card.]
 Ombudsperson, close your eyes.
 
 Good Politicians, open your eyes.
-Do any of you wish to trigger Auto Jail? Signal yes or no silently.
-(Auto Jail costs half the Public Spending target. It forces a jail vote on a chosen target in the Public Phase.)
+Do you want to use Auto Jail?
+Cost is half the Public Spending target.
+This forces a jail vote on a target during the day.
+Signal yes or no silently.
 Good Politicians, close your eyes.
 
 Corrupt Politicians, open your eyes.
-Will you ALL steal this Year? Signal yes or no silently. The vote must be unanimous.
-Do any of you wish to use Suhol (silence COA, costs 3 from the Corruption Fund)?
-Do any of you wish to use Tokhang (remove a player, costs half the Corruption Fund target)?
+Do you all agree to steal this Year? The vote must be unanimous.
+Signal yes or no silently.
+Do you want to use Suhol? Cost is 3 from the Corruption Fund. The COA will be silenced for one Discussion.
+Do you want to use Tokhang? Cost is half the Corruption Fund target. You may remove a player from the game.
 Corrupt Politicians, close your eyes.
 
 COA, open your eyes.
-No project last year.
+No project last year. There is nothing to audit yet.
 COA, close your eyes.
 
-Everyone, open your eyes.
+Everyone, open your eyes. We begin the Day Phase.
 ```
 
-If Corrupt steal, record the steal amount (= number of free Corrupt) into the Corruption Fund and pull it from the Kaban ng Bayan privately. Add it to the Year 1 treasury drop tracker.
-If Suhol is used, pull 3 from the Corruption Fund and mark COA as silenced this Year.
-If Tokhang is used, pull half the Corruption Fund target from the Corruption Fund and remove the target unless the Lawyer Saved them.
-If Auto Jail is triggered, pull half the Public Spending target from Public Spending and queue a forced jail vote on the target during the Public Phase (Lawyer Protect can still block).
+After eyes open, log in private:
+- If Corrupt agreed to steal, add the steal amount (= free Corrupt count) to the Corruption Fund and pull from the Kaban ng Bayan.
+- If Suhol was used, pull 3 from the Corruption Fund and mark the COA as silenced this Year.
+- If Tokhang was used, pull the cost from the Corruption Fund and remove the target unless the Lawyer Saved them.
+- If Auto Jail was triggered, pull the cost from Public Spending and queue the forced jail vote for later.
 
-### Public Phase
+### Year 1 Day Phase
 
-**Step 1: Treasury announcement.**
 ```text
-No previous treasury report is available.
-```
+There is no treasury report yet. This is the first Year.
 
-**Step 2: Release check.** None on Year 1.
+We will now elect a President.
+The President serves for 2 Years.
+The President cannot be jailed while in office.
+The President's vote in the jail vote counts as 2.
+The President picks the project and the committee.
+Please vote for your candidate.
 
-**Step 3: Elect President.**
-```text
-We will now elect a President. The President serves for 2 Years,
-cannot be jailed while in office, has 2 votes in the jail vote,
-and selects the project committee.
-```
-After election: `[Name] is President through Year [X].`
+[Announce the winner.]
+[Name] is President through Year 2.
 
-**Step 4: Collect revenue.**
-```text
-All active players (not jailed and not removed) must now pay 1 in revenue.
-```
-*(Suspended players pay nothing. Removed players are out.)*
+All active players, please pay 1 in revenue to the Kaban ng Bayan.
+Suspended and removed players pay nothing.
 
-**Step 5: Governance.**
-```text
-President, here are your two project cards. Choose one.
-President, choose your committee.
-Selected committee members, cast your secret Support or Oppose votes.
-```
+President, here are your two project cards. One small, one large. Choose one.
+President, choose your committee. The committee size is on the card.
 
-Resolve:
-- **Success** (majority Support): pull project cost from Kaban ng Bayan privately. If a Good Politician on the committee voted Support, raise Public Spending by the project cost. If a Corrupt Politician on the committee voted Support, add the kickback to the Corruption Fund privately and flag next Year's COA report `Kickback: Yes`. Save each member's vote for next Year's COA audit.
-  ```text
-  The project succeeds.
-  ```
-- **Failure**: nothing changes. Save the COA report as `Spending: 0 · Kickback: No · Votes: [breakdown]`.
-  ```text
-  The project has failed.
-  ```
+Committee members, cast your secret vote. Support or Oppose.
 
-**Step 6: Discussion.**
-```text
+[Tally the votes.]
+The project [succeeds / fails].
+
 You may now discuss.
+[The Ombudsperson may share what they learned this Year. It is normal table talk. They can hint or fully reveal. There is no special vote.]
 ```
-If the Ombudsperson invokes Witness:
+
+After Discussion, run the jail vote:
+
 ```text
-"I am the Ombudsperson. I investigated [Name] this Year. They are [Good/Bad] aligned."
-We will now vote to jail [Name] in a Witness runoff vote.
-The President's vote counts as 2. Everyone else counts as 1. Majority required.
+We will now hold the jail vote.
+Active players who are not suspended may vote.
+The President's vote counts as 2. Majority wins.
+
+[Tally the votes. Apply Lawyer Protect first.]
 ```
-Apply Lawyer Protect to the runoff if it fits, then move on to the normal jail vote.
 
-**Step 7: Jail vote.**
-```text
-We now vote to jail one player. Active players who are not suspended may vote.
-The President's vote counts as 2. Majority required.
-```
-Apply Lawyer Protect first, then apply the strike rule:
+Then read the right line from the [Jail Outcomes](#jail-outcomes) table.
 
-| Outcome | Announcement |
-|---|---|
-| Lawyer blocks | *"The attempted jailing of [Name] has failed due to legal protection."* |
-| First jail (no prior strike) | *"[Name] has been jailed. They will return in 3 Years. This is their first strike."* |
-| Second jail (on a first strike) | *"[Name] has been removed from the game."* *(Reveal the role card.)* |
-| No majority | *"No player got a majority. No one is jailed this Year."* |
-
-**Step 8: Win check.**
-Check removal wins first. If every Corrupt Politician is out, Good wins. If both Good Politicians are out, Bad wins. Then check threshold wins. Public Spending at or above the target gives Good the win. Corruption Fund at or above the target gives Bad the win. If both fire in the same Year, Good wins.
-
-**Step 9: End of year storage (private).**
-- Compute the Year 1 treasury drop = theft (if any) + project cost (if the project succeeded).
-- Save COA audit inputs for Year 2: official spending, kickback yes or no, and the committee vote list.
+End the Year:
+- Save the audit for the COA: official spending, kickback yes or no, and each committee vote.
+- Save the treasury drop = theft + project cost (if it succeeded).
+- Run the [Win check](/guide/win-conditions).
 
 ---
 
-## Year 2+ — Changes to the Standard Flow
+## Year 2 and Beyond Script
 
-### Hidden Phase
+From Year 2 on, two new things happen at the start of the day. Everything else is the same.
+
+### Year 2+ Night Phase
 
 ```text
-Everyone close your eyes.
+Everyone, close your eyes.
 
-Lawyer, open your eyes. Choose one active player to Protect this Year.
-Save is still available if it has not been used.
+Lawyer, open your eyes.
+Point at one player to Protect this Year.
+Save is still open if it has not been used.
 Lawyer, close your eyes.
 
-Ombudsperson, open your eyes. Choose one active player to investigate.
-[Privately indicate: Good aligned or Bad aligned.]
+Ombudsperson, open your eyes.
+Point at one player to investigate.
+[I show you Good aligned or Bad aligned on a card.]
 Ombudsperson, close your eyes.
 
+Good Politicians, open your eyes.
+Auto Jail this Year, yes or no?
+Good Politicians, close your eyes.
+
 Free Corrupt Politicians, open your eyes.
-Will you all steal this Year? Signal yes or no silently. Unanimous.
-Do any of you wish to use Suhol (3 from the Corruption Fund)?
-Do any of you wish to use Tokhang (half the Corruption Fund target)?
+Steal this Year, yes or no? Unanimous.
+Suhol, yes or no? Cost is 3 from the Corruption Fund.
+Tokhang, yes or no? Cost is half the Corruption Fund target.
 Corrupt Politicians, close your eyes.
 
 COA, open your eyes.
-[Show last Year's audit card: official spending, kickback yes or no, committee vote list.]
+[Show last Year's audit. The app delivers it to your inbox.]
+[If Suhol was used, the audit still shows the real numbers but you cannot speak in Discussion this Year.]
 COA, close your eyes.
 
-Everyone, open your eyes.
+Everyone, open your eyes. We begin the Day Phase.
 ```
 
-**How to pass the audit to COA in person:**
-The app does this for you. The COA player gets an inbox dialog with the report. If you are running paper, write last Year's audit on a notecard and show it silently before COA closes their eyes:
-```
-Spending: [X]
-Kickback: Yes / No
-Votes: [Name]=Support/Oppose, [Name]=Support/Oppose, ...
-```
+### Year 2+ Day Phase
 
-If Suhol was used this Year, the COA still sees the real numbers but the app shows a mute banner. The COA cannot speak during Discussion this Year.
-
-**Moderator records (if Corrupt steal):**
-- Steal amount = number of free Corrupt Politicians, added to the Corruption Fund.
-
-### Public Phase (opening changes only)
-
-**Step 1: Treasury announcement.**
 ```text
 The Kaban ng Bayan decreased by [X] last Year.
+
+[If a player is back from suspension this Year:]
+[Name] has served their suspension and is back. This is their first strike.
+
+[If the President's term continues:]
+The current President is still [Name].
+
+[If the term ended or there is no President, run a new election as in Year 1.]
+
+All active players, please pay 1 in revenue.
+
+President, here are your two project cards. Choose one.
+President, choose your committee.
+Committee members, cast your secret vote.
+
+[Tally the votes. Resolve the project.]
+The project [succeeds / fails].
+
+You may now discuss.
+[The COA may share the audit, unless silenced by Suhol.]
+[The Ombudsperson may share their investigation result. It is normal talk, not a special action.]
+
+We will now hold the jail vote.
+Active players who are not suspended may vote.
+The President's vote counts as 2. Majority wins.
 ```
-`X` = theft (if any) + project cost (if the project succeeded). Players never learn the split.
 
-**Step 2: Release suspended players.**
-If a player's suspension ends this Year:
-```text
-[Name] has served their suspension and is now back. This is their first strike.
-```
-
-**Step 3: President check or election.**
-- If the term is still going: `The current President remains [Name].`
-- If the term ended or there is no President, run the election from Year 1.
-
-Steps 4 to 9 are the same as Year 1.
+End the Year:
+- Save the audit for next Year.
+- Save the treasury drop.
+- Run the win check.
+- Move on to the next Year.
 
 ---
 
-## Quick Reference Reminders
+## Project Resolution Cheat Sheet
 
-**Steal amounts (when Corrupt choose to steal):**
+When the committee vote ends:
 
-| Free Corrupt | Steal Amount |
+- **Success** (majority Support).
+  - Pull the project cost from the Kaban ng Bayan privately.
+  - If a Good Politician on the committee voted Support, raise Public Spending by the cost.
+  - If a Corrupt Politician on the committee voted Support, add the kickback to the Corruption Fund and flag next Year's audit `Kickback: Yes`.
+  - Save every committee vote for next Year's audit.
+  - Say: *"The project succeeds."*
+- **Failure** (tie or majority Oppose).
+  - Nothing changes.
+  - Save the audit as `Spending: 0 · Kickback: No · Votes: [breakdown]`.
+  - Say: *"The project has failed."*
+
+---
+
+## Jail Outcomes {#jail-outcomes}
+
+| Outcome | What to say |
+|---|---|
+| Lawyer Protect blocks | "The attempted jailing of [Name] has failed due to legal protection." |
+| First jail | "[Name] has been jailed for 3 Years. First strike." |
+| Second jail | "[Name] has been removed from the game." *(reveal the card)* |
+| No majority | "No one is jailed this Year." |
+
+---
+
+## Quick Reference
+
+**Steal amount = number of free Corrupt.**
+
+| Free Corrupt | Steal |
 |---|---|
 | 3 | 3 |
 | 2 | 2 |
 | 1 | 1 |
 
-**Jail timing:**
+**Suspension timing.**
 
 | Jailed in Year | Misses | Returns at start of Year |
 |---|---|---|
@@ -264,23 +278,32 @@ Steps 4 to 9 are the same as Year 1.
 
 **While suspended:** no vote, no night action, no presidency, no committees, no revenue.
 
-**Committee votes needed to succeed:**
+**Committee votes needed to win the project:**
 
-| Committee size | Support votes needed |
+| Size | Support needed |
 |---|---|
 | 1 | 1 |
 | 3 | 2 |
 | 5 | 3 |
 | 7 | 4 |
 
+**Ability costs:**
+
+| Ability | Cost | Source |
+|---|---|---|
+| Suhol | 3 | Corruption Fund |
+| Tokhang | half the Corruption Fund target | Corruption Fund |
+| Auto Jail | half the Public Spending target | Public Spending |
+| Lawyer Save | free, once per game | none |
+
 ---
 
-## Rule Cross References
+## Cross References
 
 | Topic | See |
 |---|---|
-| Strike and removal math, jail vote details | [Jail System](/mechanics/jail) |
-| Treasury drop math and COA inference | [Treasury](/mechanics/treasury) |
-| Project resolution and Public Spending | [Projects](/mechanics/projects) |
-| Kickback amounts and the Corruption Fund | [Kickbacks](/mechanics/kickbacks) |
-| Win condition check order | [Win Conditions](/guide/win-conditions) |
+| Jail and strikes | [Jail System](/mechanics/jail) |
+| Treasury and COA inference | [Treasury](/mechanics/treasury) |
+| Projects and committees | [Projects](/mechanics/projects) |
+| Kickbacks and the fund | [Kickbacks](/mechanics/kickbacks) |
+| Win checks | [Win Conditions](/guide/win-conditions) |
