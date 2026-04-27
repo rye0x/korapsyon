@@ -318,6 +318,26 @@
 		};
 	});
 
+	/** Player-side unload: tear down the DataChannel synchronously so the
+	 *  admin's `conn.on('close')` fires immediately and the ghost name is
+	 *  flushed from the lobby instead of waiting on the heartbeat timeout.
+	 *  Safari sometimes swallows the close event on tab close — pagehide is
+	 *  the only reliable signal there. */
+	$effect(() => {
+		if (!browser || roomStore.isAdmin) return;
+		const onUnload = () => {
+			try {
+				peerService.destroy();
+			} catch { /* best effort during unload */ }
+		};
+		window.addEventListener('beforeunload', onUnload);
+		window.addEventListener('pagehide', onUnload);
+		return () => {
+			window.removeEventListener('beforeunload', onUnload);
+			window.removeEventListener('pagehide', onUnload);
+		};
+	});
+
 	$effect(() => {
 		if (gameStore.showRoleReveal) {
 			showRoleDialog = true;
