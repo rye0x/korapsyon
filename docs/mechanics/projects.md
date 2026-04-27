@@ -1,38 +1,38 @@
 # Projects
 
-Projects are the primary mechanism through which Good advances toward the Approved Public Spending threshold — and through which Bad earns kickbacks into the Corruption Fund.
+Projects are the main way Good pushes toward the Public Spending target. They are also how Bad earns kickbacks into the Corruption Fund.
 
 ## Project Card
 
-Each Year the President chooses between **two project cards** (one small, one large). The card contains:
+Each Year the President picks between **two project cards** (one small, one large). Each card has:
 
 | Field | Description |
 |---|---|
 | Project name | Flavor only |
-| Project cost | Deducted from Kaban ng Bayan if succeeded; also the amount added to Approved Public Spending |
-| Kickback | Fixed amount added to the [Corruption Fund](/mechanics/kickbacks) if a Corrupt Politician is on the committee and the project succeeds |
+| Project cost | Pulled from the Kaban ng Bayan if the project succeeds. Also the amount added to Public Spending if a Good Politician on the committee voted Support. |
+| Kickback | Fixed amount added to the [Corruption Fund](/mechanics/kickbacks) if a Corrupt Politician on the committee voted Support. |
 | Required committee size | Odd number: 1, 3, 5, or 7 |
 
 ::: info Cost = Value
-Project cost and project value are the same number. If a project costs 4, it also adds 4 to Approved Public Spending. There is no separate "value" field.
+Project cost and project value are the same number. If a project costs 4, the team can earn 4 points of Public Spending. There is no separate value field.
 :::
 
-## Small vs. Large
+## Small vs Large
 
 | | Small Project | Large Project |
 |---|---|---|
-| Cost / Value | Lower (2–3) | Higher (4–6) |
-| Kickback on card | 1 – 2 | 3 – 5 |
-| Committee size | Smaller (1–3) | Larger (5–7) |
-| Corruption opportunity | Less | More — larger pool for Corrupt to hide in |
+| Cost or Value | Lower (2 to 3) | Higher (4 to 6) |
+| Kickback on card | 1 to 2 | 3 to 5 |
+| Committee size | Smaller (1 to 3) | Larger (5 to 7) |
+| Corruption opportunity | Less | More. Bigger pool for Corrupt to hide in |
 
 ## Full Project List
 
-These are every project card currently in the pool. Each Year the President is offered one random Small card and one random Large card to choose between.
+These are every project card in the pool right now. Each Year the President is offered one random small card and one random large card.
 
 ### Small Projects
 
-| # | Name | Cost / Value | Kickback | Committee Size |
+| # | Name | Cost or Value | Kickback | Committee Size |
 |---|---|---|---|---|
 | S1 | Barangay Road Repair | 2 | 1 | 1 |
 | S2 | Public School Supplies | 2 | 1 | 3 |
@@ -45,7 +45,7 @@ These are every project card currently in the pool. Each Year the President is o
 
 ### Large Projects
 
-| # | Name | Cost / Value | Kickback | Committee Size |
+| # | Name | Cost or Value | Kickback | Committee Size |
 |---|---|---|---|---|
 | L1 | National Highway Extension | 5 | 4 | 7 |
 | L2 | Provincial Hospital Expansion | 4 | 3 | 5 |
@@ -57,21 +57,21 @@ These are every project card currently in the pool. Each Year the President is o
 | L8 | Disaster Relief Housing | 4 | 3 | 5 |
 
 ::: info Reading the card
-Cost / Value is the same number — it is deducted from the Kaban ng Bayan on success and also added to Approved Public Spending. The Kickback column is the bonus added to the Corruption Fund if any Corrupt Politician is on the committee when the project succeeds.
+Cost or Value is the same number. It is pulled from the Kaban ng Bayan on success and can also be added to Public Spending if a Good Politician on the committee voted Support. The Kickback column is the bonus added to the Corruption Fund if a Corrupt Politician on the committee voted Support when the project succeeds.
 :::
 
 ## Committee Selection
 
-- President selects 1, 3, 5, or 7 members (odd numbers only).
-- Only active, non-suspended, non-eliminated players may be selected.
+- The President picks 1, 3, 5, or 7 members (odd numbers only).
+- Only active players (not suspended, not removed) may be picked.
 - The President may include themselves.
 
 ## Committee Vote
 
-Each selected committee member receives a secret vote slip and marks **Support** or **Oppose**.
+Each chosen committee member casts a secret vote of **Support** or **Oppose**.
 
-- **Majority Support** (more than half) → project succeeds
-- **Tie or majority Oppose** → project fails
+- **Majority Support** (more than half) means the project succeeds.
+- **Tie or majority Oppose** means the project fails.
 
 | Committee size | Votes needed to succeed |
 |---|---|
@@ -83,25 +83,25 @@ Each selected committee member receives a secret vote slip and marks **Support**
 ## Resolution
 
 **Success:**
-1. Moderator deducts project cost from Kaban ng Bayan privately.
-2. Approved Public Spending increases by project cost.
-3. If any Corrupt on committee: add kickback printed on card to Corruption Fund. Flag COA report `Kickback: Yes`.
-4. Record each committee member's vote (Support/Oppose) in the COA audit for next Year.
-5. Announce: *"The project succeeds. Approved Public Spending increases by [cost]."*
+1. The moderator pulls the project cost from the Kaban ng Bayan privately.
+2. If a Good Politician on the committee voted Support, Public Spending goes up by the project cost.
+3. If a Corrupt Politician on the committee voted Support, the kickback printed on the card is added to the Corruption Fund. The COA report is flagged `Kickback: Yes`.
+4. Each committee member's vote (Support or Oppose) is saved into next Year's COA audit.
+5. Announce: *"The project succeeds."*
 
 **Failure:**
 1. Nothing changes.
-2. Store COA report: `Spending: 0 · Kickback: No · Votes: [breakdown]`.
+2. The COA report is saved as `Spending: 0 · Kickback: No · Votes: [breakdown]`.
 3. Announce: *"The project has failed."*
 
 ## Information Signals
 
-Committee vote breakdowns are recorded every Year — success or failure — and delivered to the COA the following Year. This means:
+Committee vote breakdowns are saved every Year (success or failure) and delivered to the COA the next Year. This means:
 
-- A Corrupt who voted Support to earn a kickback is traceable by name in the next audit
-- A Corrupt who voted Oppose to sabotage a project is also recorded — a pattern of Oppose votes from the same player across multiple Years is suspicious
-- Suppress Audit hides the vote breakdown too — when suppressed, COA receives blank votes, not just a clean kickback result
+- A Corrupt who voted Support to earn a kickback is traceable by name in the next audit.
+- A Corrupt who voted Oppose to sabotage a project is also on record. A pattern of Oppose votes from the same player across many Years looks suspicious.
+- The audit is always accurate. Suhol can silence the COA for one Discussion, but the data the COA holds is real.
 
-This makes the Support/Oppose decision genuinely tense for Corrupt Politicians every time they are on a committee.
+This makes the Support or Oppose call a real coin flip for Corrupt Politicians every time they sit on a committee.
 
-The full “President chooses → committee votes → project resolves” sequence is spelled out in [Moderator Reference](/guide/moderator-reference).
+The full flow of "President chooses, committee votes, project resolves" is spelled out in [Moderator Reference](/guide/moderator-reference).

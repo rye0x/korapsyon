@@ -2,26 +2,26 @@
 
 ## The Strike System
 
-Every player has a **strike counter** tracked publicly by the moderator. Being jailed applies a strike.
+Every player has a **strike counter** tracked publicly by the moderator. Being jailed adds a strike.
 
 | Strikes | Status |
 |---|---|
 | 0 | Active |
-| 1 | On first strike — served suspension, now returned |
-| 2 | **Permanently eliminated** — removed from game |
+| 1 | First strike: served the suspension, now back |
+| 2 | **Removed from the game** |
 
-## First Jail — Suspension
+## First Jail: Suspension
 
 A player jailed for the first time is suspended for 3 Years.
 
 | Jailed in Year | Misses | Returns at Start of Year |
 |---|---|---|
-| 1 | 2, 3, 4 | 5 |
-| 2 | 3, 4, 5 | 6 |
-| 3 | 4, 5, 6 | 7 |
-| Y | Y+1, Y+2, Y+3 | Y+4 |
+| 1 | 2, 3 | 4 |
+| 2 | 3, 4 | 5 |
+| 3 | 4, 5 | 6 |
+| Y | Y+1, Y+2 | Y+3 |
 
-When they return, their first strike is announced publicly. Everyone at the table knows they are one jail away from permanent elimination.
+When they return, the first strike is announced out loud. Everyone at the table knows they are one jail away from removal.
 
 **While suspended:**
 - No vote
@@ -30,57 +30,60 @@ When they return, their first strike is announced publicly. Everyone at the tabl
 - No committees
 - No revenue contribution
 
-## Second Jail — Permanent Elimination
+## Second Jail: Removed from the Game
 
-A player on their first strike who receives a majority jail vote is **immediately and permanently eliminated**.
+A player on a first strike who gets a majority jail vote is **removed right away**.
 
-- Their role card is revealed publicly at the moment of elimination.
-- They are removed from all trackers.
+- The role card is revealed at the moment of removal.
+- They are pulled out of all trackers.
 - They take no further part in the game.
 
 ## Win Condition Interaction
 
-- Both Corrupt Politicians permanently eliminated → **Good wins immediately**
-- Both Good Politicians permanently eliminated → **Bad wins immediately**
+- Every Corrupt Politician removed → **Good wins right away**
+- Both Good Politicians removed → **Bad wins right away**
 
-These trigger at the moment of the second elimination — the game ends before the End Year step.
+These fire at the moment of the second removal. The game ends before the End of Year step.
 
 ## The Jail Vote
 
-Each Year, after Discussion (and after any Witness runoff), all active non-eliminated, non-suspended players vote to jail one player.
+Each Year, after Discussion (and after any Witness runoff), every active player who is not removed and not suspended votes to jail one player.
 
-- **Majority required** — more than half of all valid votes cast.
-- **No majority** — no one is jailed that Year.
-- **President's vote counts as 2.**
+- **Majority required.** More than half of all valid votes cast.
+- **No majority** means no one is jailed that Year.
+- **The President's vote counts as 2.**
 - **The President cannot be jailed while in office.**
-- **Tiebreaker** — runoff between tied players only.
+- **Tiebreaker.** Runoff between tied players only.
 
 ## Lawyer Interaction
 
-Lawyer protection blocks a jail vote entirely — no strike is applied, even if the player is on their first strike. Protection also blocks Tokhang (Hitman) against the protected player. (See [Lawyer](/guide/roles).)
+The Lawyer has two abilities and both can shut down a jail or removal.
+
+- **Protect** runs every Year, free. It blocks a jail vote on the protected player. No strike is added, even if the player is on a first strike. Protect also blocks Tokhang on that target for the same Year.
+- **Save** runs once per game, free. It blocks a Tokhang elimination on the chosen player.
 
 > *"The attempted jailing of [Name] has failed due to legal protection."*
 
-**No consecutive protection.** The Lawyer cannot protect the same player two Years in a row. Whoever they protected last Year is off-limits this Year and must be exposed for one round before they can be covered again.
+See the full ability list in [Lawyer](/guide/roles).
 
-## Direct Elimination Abilities
+## Direct Removal Abilities
 
-Two paid abilities bypass the normal jail vote entirely:
+Two paid abilities skip the normal jail vote:
 
 | Ability | Used by | Cost | Effect | Blocked by Lawyer? |
 |---|---|---|---|---|
-| Auto Jail | Good Politician | ½ Public Spending target | Forces a jail vote on a target | Yes (if target is protected) |
-| Tokhang | Corrupt Politicians | ½ Corruption Fund target | Permanently eliminates a target | Yes (if target is protected) |
+| Auto Jail | Good Politician | half the Public Spending target | Forces a jail vote on a target | Yes (if Protect covers the target) |
+| Tokhang | Corrupt Politicians | half the Corruption Fund target | Removes a target from the game | Yes (Save can block once per game) |
 
-Auto Jail still routes through a normal jail vote — it just forces the question. Tokhang skips voting entirely and deletes the player from the game. Because of the no-consecutive-protection rule, even a revealed Ombudsperson has an unprotected Year within Tokhang's reach.
+Auto Jail still routes through a normal jail vote. It just forces the question. Tokhang skips voting and pulls the player out, unless the Lawyer's once per game Save covers them.
 
 ## Strategic Impact of the Strike System
 
-First strikes are public — the whole table knows. This shifts strategy significantly:
+First strikes are public. The whole table knows. This shifts strategy a lot:
 
-- A Good Politician on a first strike becomes the Corrupt's primary framing target (one more vote = permanent elimination)
-- The Lawyer should heavily prioritize covering first-strike Good Politicians
-- A Corrupt Politician on a first strike becomes desperate — they may push harder for committee seats to accelerate the Corruption Fund before they're eliminated
-- Citizens on first strikes become easier collateral damage in framing operations
+- A Good Politician on a first strike is the Corrupt's main framing target. One more vote means removal.
+- The Lawyer should heavily favor covering Good Politicians on a first strike.
+- A Corrupt Politician on a first strike often plays harder for committee seats. They want to push the Corruption Fund before they are out.
+- Citizens on first strikes become easy collateral in framing plays.
 
-The exact “jail vote → Lawyer check → apply strike rule” flow is part of [Moderator Reference](/guide/moderator-reference).
+The full flow of "jail vote then Lawyer check then strike rule" is in [Moderator Reference](/guide/moderator-reference).

@@ -3,6 +3,7 @@
 	import { fly } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { Button } from '$lib/components/ui/button';
 	import { animate } from 'motion';
 	import { playHover, playSelect, preloadAudio } from '$lib/sounds';
@@ -13,7 +14,7 @@
 
 	const items: MenuItem[] = [
 		{ label: 'Play', href: '/play', external: false },
-		{ label: 'Docs', href: '/docs/', external: true },
+		{ label: 'Docs', href: 'docs.playkorapsyon.com', external: true },
 		{ label: 'About', href: '/about', external: false }
 	];
 
@@ -21,7 +22,7 @@
 		if (item.external) {
 			window.location.href = item.href;
 		} else {
-			goto(item.href);
+			goto(resolve(item.href));
 		}
 	}
 
