@@ -1,41 +1,21 @@
 import { browser } from '$app/environment';
 import type { Participant, PlayerRole, AdminMessage } from '$lib/types/game';
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
+import type {
+	MessageType,
+	ConnectionStatus,
+	YouWereKickedPayload,
+	PeerMessage,
+	ParticipantJoinPayload,
+	ParticipantLeavePayload,
+	ParticipantListPayload,
+	GameStartPayload,
+	GameRoleAssignmentPayload,
+	PresidentUpdatePayload,
+	AdminMessagePayload
+} from './peer-types';
 
-export type MessageType =
-	| 'participant-join'
-	| 'participant-leave'
-	| 'participant-list'
-	| 'sync-request'
-	| 'ping'
-	| 'pong'
-	| 'game-start'
-	| 'game-role-assignment'
-	| 'you-were-kicked'
-	| 'president-update'
-	| 'admin-message'
-	| 'project-selection-request'
-	| 'project-selected'
-	| 'committee-alert'
-	| 'vote-request'
-	| 'vote-submitted'
-	| 'project-resolved'
-	| 'project-phase-update'
-	// New message types
-	| 'tracker-update'
-	| 'player-jailed'
-	| 'night-action-request'
-	| 'night-action-submitted'
-	| 'coa-audit'
-	| 'kaban-announcement'
-	| 'win-condition-triggered'
-	| 'year-advanced'
-	| 'auto-jail-triggered'
-	| 'coa-silenced'
-	| 'role-changed'
-	| 'admin-transfer'
-	| 'admin-transfer-notice'
-	| 'state-sync';
+export type { MessageType, ConnectionStatus, YouWereKickedPayload, PeerMessage };
 
 /** Log which ICE candidate type actually won the connection.
  *  host = same LAN, srflx = STUN (direct across NAT), relay = TURN (firewall-proof but slowest).
@@ -94,46 +74,6 @@ function getPeerOptions(): PeerOptions {
 	};
 }
 
-export interface YouWereKickedPayload {
-	reason?: string;
-}
-
-export interface PeerMessage {
-	type: MessageType;
-	payload: unknown;
-	timestamp: number;
-}
-
-export interface ParticipantJoinPayload {
-	participant: Participant;
-}
-
-export interface ParticipantLeavePayload {
-	participantId: string;
-}
-
-export interface ParticipantListPayload {
-	participants: Participant[];
-}
-
-export interface GameStartPayload {
-	roleAssignments: PlayerRole[];
-}
-
-export interface GameRoleAssignmentPayload {
-	role: PlayerRole;
-}
-
-export interface PresidentUpdatePayload {
-	presidentId: string | null;
-}
-
-export interface AdminMessagePayload {
-	message: AdminMessage;
-}
-
-export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
-
 interface PeerServiceState {
 	status: ConnectionStatus;
 	peerId: string | null;
@@ -177,12 +117,12 @@ function createPeerService() {
 	let onKabanAnnouncement: ((payload: unknown) => void) | null = null;
 	let onWinConditionTriggered: ((payload: unknown) => void) | null = null;
 	let onYearAdvanced: ((payload: unknown) => void) | null = null;
-	let onAutoJailTriggered: ((payload: unknown) => void) | null = null;
 	let onCoaSilenced: ((payload: unknown) => void) | null = null;
 	let onRoleChanged: ((payload: unknown) => void) | null = null;
 	let onAdminTransfer: ((payload: unknown) => void) | null = null;
 	let onAdminTransferNotice: ((payload: unknown) => void) | null = null;
 	let onStateSync: ((payload: unknown) => void) | null = null;
+	let onSpectatorSync: ((payload: unknown) => void) | null = null;
 
 	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 	const lastPongTime = new Map<string, number>();
@@ -481,10 +421,6 @@ function createPeerService() {
 				onYearAdvanced?.(message.payload);
 				break;
 			}
-			case 'auto-jail-triggered': {
-				onAutoJailTriggered?.(message.payload);
-				break;
-			}
 			case 'coa-silenced': {
 				onCoaSilenced?.(message.payload);
 				break;
@@ -503,6 +439,10 @@ function createPeerService() {
 			}
 			case 'state-sync': {
 				onStateSync?.(message.payload);
+				break;
+			}
+			case 'spectator-sync': {
+				onSpectatorSync?.(message.payload);
 				break;
 			}
 		}
@@ -774,12 +714,12 @@ function createPeerService() {
 		onKabanAnnouncement?: (payload: unknown) => void;
 		onWinConditionTriggered?: (payload: unknown) => void;
 		onYearAdvanced?: (payload: unknown) => void;
-		onAutoJailTriggered?: (payload: unknown) => void;
 		onCoaSilenced?: (payload: unknown) => void;
 		onRoleChanged?: (payload: unknown) => void;
 		onAdminTransfer?: (payload: unknown) => void;
 		onAdminTransferNotice?: (payload: unknown) => void;
 		onStateSync?: (payload: unknown) => void;
+		onSpectatorSync?: (payload: unknown) => void;
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
@@ -808,12 +748,12 @@ function createPeerService() {
 		if (callbacks.onKabanAnnouncement) onKabanAnnouncement = callbacks.onKabanAnnouncement;
 		if (callbacks.onWinConditionTriggered) onWinConditionTriggered = callbacks.onWinConditionTriggered;
 		if (callbacks.onYearAdvanced) onYearAdvanced = callbacks.onYearAdvanced;
-		if (callbacks.onAutoJailTriggered) onAutoJailTriggered = callbacks.onAutoJailTriggered;
 		if (callbacks.onCoaSilenced) onCoaSilenced = callbacks.onCoaSilenced;
 		if (callbacks.onRoleChanged) onRoleChanged = callbacks.onRoleChanged;
 		if (callbacks.onAdminTransfer) onAdminTransfer = callbacks.onAdminTransfer;
 		if (callbacks.onAdminTransferNotice) onAdminTransferNotice = callbacks.onAdminTransferNotice;
 		if (callbacks.onStateSync) onStateSync = callbacks.onStateSync;
+		if (callbacks.onSpectatorSync) onSpectatorSync = callbacks.onSpectatorSync;
 	}
 
 	return {

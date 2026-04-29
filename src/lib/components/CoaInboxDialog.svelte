@@ -11,7 +11,6 @@
 
 	let { open = $bindable(), inbox, onClose }: Props = $props();
 
-	// Show most recent first
 	const sorted = $derived([...inbox].reverse());
 	let selectedYear = $state<number | null>(null);
 
@@ -47,7 +46,7 @@
 			{:else}
 				<!-- Year tabs -->
 				<div class="flex gap-1 flex-wrap mb-3">
-					{#each sorted as report}
+					{#each sorted as report (report.year)}
 						<button
 							class="rounded px-2 py-1 text-xs border transition-colors {selectedYear === report.year ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted border-transparent'}"
 							onclick={() => { selectedYear = report.year; }}
@@ -71,26 +70,9 @@
 							</div>
 						{/if}
 
-						<!-- Financial summary -->
-						<div class="grid grid-cols-3 gap-2">
-							<div class="rounded-lg bg-amber-500/10 p-2 text-center">
-								<p class="text-xs text-muted-foreground">Kaban ng Bayan</p>
-								<p class="font-mono font-bold text-amber-600">{selectedReport.kabanNgBayan}</p>
-							</div>
-							<div class="rounded-lg bg-emerald-500/10 p-2 text-center">
-								<p class="text-xs text-muted-foreground">Public Spending</p>
-								<p class="font-mono font-bold text-emerald-600">{selectedReport.publicSpending} / {selectedReport.publicSpendingTarget}</p>
-							</div>
-							<div class="rounded-lg bg-red-500/10 p-2 text-center">
-								<p class="text-xs text-muted-foreground">Corruption Fund</p>
-								<p class="font-mono font-bold text-red-500">{selectedReport.corruptionFund} / {selectedReport.corruptionFundTarget}</p>
-							</div>
-						</div>
-
-						<!-- Project info -->
 						<div class="rounded-lg border p-3 space-y-1">
 							<p class="font-medium">Project: {selectedReport.projectName}</p>
-							<p class="text-xs flex items-center gap-1">
+							<p class="text-xs flex items-center gap-1 mt-1">
 								Kickback:
 								{#if selectedReport.kickbackOccurred}
 									<span class="text-red-500 font-semibold">YES — Corruption detected</span>
@@ -99,25 +81,6 @@
 								{/if}
 							</p>
 						</div>
-
-						<!-- Committee votes -->
-						{#if selectedReport.committee.length > 0}
-							<div class="space-y-1">
-								<p class="font-medium text-xs uppercase tracking-wide text-muted-foreground">Committee Votes</p>
-								<div class="space-y-1">
-									{#each selectedReport.committee as member}
-										<div class="flex items-center justify-between rounded px-2 py-1 bg-muted/50 text-xs">
-											<span>{member.name}</span>
-											<span class={member.vote === 'support' ? 'text-emerald-600 font-semibold' : 'text-red-500 font-semibold'}>
-												{member.vote.toUpperCase()}
-											</span>
-										</div>
-									{/each}
-								</div>
-							</div>
-						{:else}
-							<p class="text-xs text-muted-foreground italic">No committee data available (no project last year).</p>
-						{/if}
 					</div>
 				{/if}
 			{/if}

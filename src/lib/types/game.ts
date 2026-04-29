@@ -28,8 +28,16 @@ export interface Participant {
 	id: string;
 	name: string;
 	isAdmin: boolean;
+	isSpectator?: boolean;
 	joinedAt: number;
 	peerId?: string;
+}
+
+export interface GameEvent {
+	year: number;
+	timestamp: number;
+	message: string;
+	category: 'steal' | 'ability' | 'project' | 'jail' | 'year' | 'win';
 }
 
 // --- Player in-game status ---
@@ -74,13 +82,7 @@ export interface AuditEntry {
 export interface CoaReport {
 	year: number;
 	projectName: string;
-	committee: AuditCommitteeMember[];
 	kickbackOccurred: boolean;
-	kabanNgBayan: number;
-	publicSpending: number;
-	publicSpendingTarget: number;
-	corruptionFund: number;
-	corruptionFundTarget: number;
 	// If true, COA is muted this round — the audit is still accurate but they cannot speak during Discussion.
 	silenced?: boolean;
 }
@@ -104,6 +106,8 @@ export interface GameState {
 	coaInbox: CoaReport[]; // what COA has received
 	stealThisYear: number; // night phase steal amount (only applied if all free Corrupt agreed)
 	coaSilencedThisYear: boolean; // Suhol (Silence COA): COA still sees the audit but cannot speak this round
+	lawyerProtectedId: string | null; // reset each year; Tokhang on this player is blocked
+	gameLog: GameEvent[]; // admin-visible chronological event log
 	winCondition: WinResult | null;
 	showNightAction: boolean; // for corrupt politicians
 	showCoaInbox: boolean; // for COA
@@ -175,6 +179,8 @@ export interface ExportedGameState {
 	audits: AuditEntry[];
 	stealThisYear: number;
 	coaSilencedThisYear: boolean;
+	lawyerProtectedId: string | null;
+	gameLog: GameEvent[];
 	winCondition: WinResult | null;
 }
 

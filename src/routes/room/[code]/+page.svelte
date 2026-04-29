@@ -36,6 +36,8 @@
 	import AdminTransferDialog from '$lib/components/AdminTransferDialog.svelte';
 	import JailedScreen from '$lib/components/JailedScreen.svelte';
 	import type { ProjectCard, CommitteeVote, VoteChoice, ProjectPhase, PlayerGameState, WinResult, CoaReport, RoleType, Role } from '$lib/types/game';
+	import { BALANCE } from '$lib/types/game';
+	import Moon from '@lucide/svelte/icons/moon';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Crown from '@lucide/svelte/icons/crown';
@@ -74,10 +76,12 @@
 	let jailTargetId = $state('');
 	let jailTargetName = $state('');
 	let showNightAction = $state(false);
-	let nightActionRequest = $state<{ maxSteal: number; canSilenceCoa: boolean; canHitman: boolean; silenceCost: number; hitmanCost: number } | null>(null);
+	let nightActionRequest = $state<{ maxSteal: number } | null>(null);
 	let showCoaInbox = $state(false);
 	let showWin = $state(false);
-	let pendingNightActions = $state<{ participantId: string; participantName: string; approveSteal: boolean; hitmanTarget?: string; silenceCoa?: boolean }[]>([]);
+	let pendingNightActions = $state<{ participantId: string; participantName: string; approveSteal: boolean }[]>([]);
+	let adminAutoJailTarget = $state('');
+	let adminTokhangTarget = $state('');
 	let showChangeRole = $state(false);
 	let showTransferDialog = $state(false);
 	let transferTargetId = $state('');
@@ -191,7 +195,7 @@
 				}
 			},
 			onNightActionRequest: (raw: unknown) => {
-				const req = raw as { maxSteal: number; canSilenceCoa: boolean; canHitman: boolean; silenceCost: number; hitmanCost: number };
+				const req = raw as { maxSteal: number };
 				if (isCorrupt) {
 					nightActionRequest = req;
 					showNightAction = true;
@@ -199,7 +203,7 @@
 			},
 			onNightActionSubmitted: (raw: unknown) => {
 				if (roomStore.isAdmin) {
-					const p = raw as { participantId: string; participantName: string; approveSteal: boolean; hitmanTarget?: string; silenceCoa?: boolean };
+					const p = raw as { participantId: string; participantName: string; approveSteal: boolean };
 					pendingNightActions = [...pendingNightActions, p];
 					toast.info(`Night action received from ${p.participantName}`);
 					handleApplyNightAction(p);
@@ -224,13 +228,6 @@
 				const p = raw as { year: number; kabanNgBayan: number; playerStates: Record<string, PlayerGameState> };
 				gameStore.receiveYearAdvanced(p.year, p.kabanNgBayan, p.playerStates);
 				toast.info(`Year ${p.year} has begun`);
-			},
-			onAutoJailTriggered: (raw: unknown) => {
-				const p = raw as { targetId: string; triggeredBy: string };
-				if (roomStore.isAdmin) {
-					const targetName = gameStore.playerRoles.find((r) => r.participantId === p.targetId)?.participantName ?? 'A player';
-					toast.warning(`Auto Jail triggered on ${targetName}! Review and confirm jail.`);
-				}
 			},
 			onCoaSilenced: (_raw: unknown) => {
 				gameStore.receiveCoaSilenced();
@@ -554,36 +551,56 @@
 		}
 	}
 
-	// --- Night action handler (admin side) ---
-	function handleApplyNightAction(action: { participantId: string; approveSteal: boolean; hitmanTarget?: string; silenceCoa?: boolean }) {
+	// --- Night action handler (admin side — Nakaw consensus only) ---
+	function handleApplyNightAction(action: { participantId: string; approveSteal: boolean }) {
 		if (!roomStore.isAdmin) return;
-
-		// Nakaw consensus: record this Corrupt's vote. Resolution happens once all free Corrupt have voted.
 		const result = gameStore.recordStealVote(action.participantId, action.approveSteal);
 		if (result === 'approved') {
 			toast.success('Nakaw approved unanimously — the heist succeeds.');
 		} else if (result === 'rejected') {
 			toast.warning('Nakaw rejected — at least one Corrupt voted No. No steal this year.');
 		}
+	}
 
-		// Suhol (Silence COA)
-		if (action.silenceCoa) {
-			const ok = gameStore.applySilenceCoa();
-			if (!ok) toast.error('Not enough Corruption Fund for Suhol.');
-		}
+	// --- Night action submit (corrupt player — Nakaw only) ---
+	function handleNightActionSubmit(approveSteal: boolean) {
+		showNightAction = false;
+		gameStore.submitNightAction(approveSteal);
+		toast.success('Night action submitted.');
+	}
 
-		// Tokhang (Hitman)
-		if (action.hitmanTarget) {
-			const ok = gameStore.applyHitman(action.hitmanTarget);
-			if (!ok) toast.error('Tokhang failed — not enough Corruption Fund or target already eliminated.');
+	// --- Admin ability execution ---
+	function handleAdminAutoJail() {
+		if (!adminAutoJailTarget) return;
+		const success = gameStore.executeAutoJail(adminAutoJailTarget);
+		if (success) {
+			const name = gameStore.playerRoles.find((r) => r.participantId === adminAutoJailTarget)?.participantName ?? 'Player';
+			toast.warning(`Auto Jail executed on ${name}.`);
+			adminAutoJailTarget = '';
+		} else {
+			toast.error(`Not enough Public Spending (need ${gameStore.autoJailCost}).`);
 		}
 	}
 
-	// --- Night action submit (corrupt player) ---
-	function handleNightActionSubmit(approveSteal: boolean, hitmanTarget?: string, silenceCoa?: boolean) {
-		showNightAction = false;
-		gameStore.submitNightAction(approveSteal, hitmanTarget, silenceCoa);
-		toast.success('Night action submitted.');
+	function handleAdminTokhang() {
+		if (!adminTokhangTarget) return;
+		const success = gameStore.applyHitman(adminTokhangTarget);
+		if (success) {
+			const name = gameStore.playerRoles.find((r) => r.participantId === adminTokhangTarget)?.participantName ?? 'Player';
+			toast.error(`Tokhang executed — ${name} permanently eliminated.`);
+			adminTokhangTarget = '';
+		} else {
+			toast.error('Tokhang failed — not enough Corruption Fund or target unavailable.');
+		}
+	}
+
+	function handleAdminSuhol() {
+		const success = gameStore.applySilenceCoa();
+		if (success) {
+			toast.warning('COA silenced via Suhol.');
+		} else {
+			toast.error('Suhol failed — not enough Corruption Fund.');
+		}
 	}
 
 	// --- COA ---
@@ -606,17 +623,6 @@
 	function handleAnnounceKaban() {
 		gameStore.announceKaban();
 		toast.success(`Kaban ng Bayan announced: ${gameStore.trackers.kabanNgBayan}`);
-	}
-
-	// --- Auto Jail (Good Politician) ---
-	function handleAutoJail(targetId: string) {
-		const success = gameStore.triggerAutoJail(targetId);
-		if (success) {
-			const name = gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
-			toast.warning(`Auto Jail triggered on ${name}. Moderator will confirm.`);
-		} else {
-			toast.error(`Not enough Public Spending (need ${gameStore.autoJailCost}).`);
-		}
 	}
 
 	// --- Change Role (admin testing) ---
@@ -729,11 +735,7 @@
 
 <NightActionDialog
 	bind:open={showNightAction}
-	request={nightActionRequest}
-	playerRoles={gameStore.playerRoles}
-	playerStates={gameStore.playerStates}
-	localId={localId}
-	corruptionFund={gameStore.trackers.corruptionFund}
+	maxSteal={nightActionRequest?.maxSteal ?? 0}
 	onSubmit={handleNightActionSubmit}
 	onClose={() => { showNightAction = false; gameStore.closeNightAction(); }}
 />
@@ -928,9 +930,28 @@
 													<p class="text-xs text-muted-foreground text-center">Assign a President first to start a project.</p>
 												{/if}
 											{:else if gameStore.project.phase === 'president-selecting'}
-												<div class="flex items-center gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-													<Loader2 class="h-4 w-4 animate-spin" />
-													President is selecting a project...
+												<div class="space-y-2">
+													<p class="text-xs text-muted-foreground">President is choosing. Override by selecting a project below:</p>
+													{#each [gameStore.project.smallProject, gameStore.project.largeProject].filter(Boolean) as card (card!.id)}
+														<div class="rounded-lg border p-3 space-y-1 text-sm">
+															<div class="flex items-center justify-between gap-2">
+																<span class="font-medium">{card!.name}</span>
+																<span class="text-xs text-muted-foreground capitalize">{card!.size}</span>
+															</div>
+															<div class="text-xs text-muted-foreground flex flex-wrap gap-x-3">
+																<span>Cost: {card!.cost}</span>
+																<span>Kickback: {card!.kickback}</span>
+																<span>Committee: {card!.committeeSize}</span>
+															</div>
+															<Button
+																variant="outline" size="sm"
+																class="w-full mt-1"
+																onclick={() => gameStore.selectProject(card!.id)}
+															>
+																Select for President
+															</Button>
+														</div>
+													{/each}
 												</div>
 											{:else if gameStore.project.phase === 'committee-selection'}
 												<div class="space-y-2">
@@ -971,6 +992,74 @@
 													</span>
 												</div>
 											{/if}
+										</div>
+
+										<!-- Night Actions (Admin) -->
+										<div class="rounded-lg border p-4 space-y-4">
+											<h4 class="font-medium flex items-center gap-2">
+												<Moon class="h-4 w-4 text-indigo-400" />
+												Night Actions
+											</h4>
+
+											<!-- Auto Jail -->
+											<div class="space-y-1.5">
+												<p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Auto Jail — Good Politician</p>
+												<p class="text-xs text-muted-foreground">Costs {gameStore.autoJailCost} from Public Spending ({gameStore.trackers.publicSpending} available)</p>
+												<div class="flex gap-2">
+													<select bind:value={adminAutoJailTarget} class="flex-1 rounded-md border bg-background px-3 py-1.5 text-sm">
+														<option value="">— Select target —</option>
+														{#each gameStore.playerRoles.filter((pr) => gameStore.playerStates[pr.participantId]?.status === 'active') as pr (pr.participantId)}
+															<option value={pr.participantId}>{pr.participantName}</option>
+														{/each}
+													</select>
+													<Button
+														variant="outline" size="sm"
+														class="gap-1.5 text-amber-600 border-amber-500/30 shrink-0"
+														disabled={!adminAutoJailTarget || gameStore.trackers.publicSpending < gameStore.autoJailCost}
+														onclick={handleAdminAutoJail}
+													>
+														<Shield class="h-4 w-4" />
+														Execute
+													</Button>
+												</div>
+											</div>
+
+											<!-- Tokhang -->
+											<div class="space-y-1.5">
+												<p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tokhang — Corrupt Politician</p>
+												<p class="text-xs text-muted-foreground">Costs {gameStore.hitmanCost} from Corruption Fund ({gameStore.trackers.corruptionFund} available)</p>
+												<div class="flex gap-2">
+													<select bind:value={adminTokhangTarget} class="flex-1 rounded-md border bg-background px-3 py-1.5 text-sm">
+														<option value="">— Select target —</option>
+														{#each gameStore.playerRoles.filter((pr) => gameStore.playerStates[pr.participantId]?.status === 'active') as pr (pr.participantId)}
+															<option value={pr.participantId}>{pr.participantName}</option>
+														{/each}
+													</select>
+													<Button
+														variant="outline" size="sm"
+														class="gap-1.5 text-red-600 border-red-500/30 shrink-0"
+														disabled={!adminTokhangTarget || gameStore.trackers.corruptionFund < gameStore.hitmanCost}
+														onclick={handleAdminTokhang}
+													>
+														<UserX class="h-4 w-4" />
+														Execute
+													</Button>
+												</div>
+											</div>
+
+											<!-- Suhol -->
+											<div class="space-y-1.5">
+												<p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Suhol — Corrupt Politician</p>
+												<p class="text-xs text-muted-foreground">Costs {BALANCE.SILENCE_COA_COST} from Corruption Fund. Silences COA this round.</p>
+												<Button
+													variant="outline" size="sm"
+													class="w-full gap-1.5 text-orange-600 border-orange-500/30"
+													disabled={gameStore.trackers.corruptionFund < BALANCE.SILENCE_COA_COST || gameStore.coaSilencedThisYear}
+													onclick={handleAdminSuhol}
+												>
+													{gameStore.coaSilencedThisYear ? 'COA already silenced this year' : `Suhol COA (costs ${BALANCE.SILENCE_COA_COST})`}
+												</Button>
+											</div>
 										</div>
 
 										<!-- Role Distribution -->
@@ -1099,46 +1188,6 @@
 
 										{#if isLocalPresident}
 											<PresidentCard />
-										{/if}
-
-										<!-- Auto Jail button for Good Politicians -->
-										{#if isGoodPolitician}
-											<div class="rounded-lg border p-3 space-y-2">
-												<p class="text-sm font-medium flex items-center gap-2">
-													<Shield class="h-4 w-4 text-blue-500" />
-													Auto Jail Ability
-												</p>
-												<p class="text-xs text-muted-foreground">
-													Costs {gameStore.autoJailCost} from Public Spending. Triggers an admin jail review on a target.
-													Available: {gameStore.trackers.publicSpending} / {gameStore.autoJailCost}
-												</p>
-												{#if gameStore.trackers.publicSpending >= gameStore.autoJailCost}
-													<select
-														class="w-full rounded-md border bg-background px-3 py-1.5 text-sm"
-														id="auto-jail-target"
-													>
-														<option value="">— Select target —</option>
-														{#each gameStore.playerRoles.filter((pr) => pr.participantId !== localId && gameStore.playerStates[pr.participantId]?.status !== 'eliminated') as pr}
-															<option value={pr.participantId}>{pr.participantName}</option>
-														{/each}
-													</select>
-													<Button
-														variant="outline"
-														size="sm"
-														class="w-full gap-2 text-amber-600 border-amber-500/30"
-														onclick={() => {
-															const sel = document.getElementById('auto-jail-target') as HTMLSelectElement;
-															if (sel?.value) handleAutoJail(sel.value);
-															else toast.error('Select a target first.');
-														}}
-													>
-														<Shield class="h-4 w-4" />
-														Trigger Auto Jail
-													</Button>
-												{:else}
-													<p class="text-xs text-red-500">Not enough Public Spending (need {gameStore.autoJailCost}).</p>
-												{/if}
-											</div>
 										{/if}
 
 										<!-- COA silenced banner -->
