@@ -10,10 +10,9 @@ import type {
 	ParticipantLeavePayload,
 	ParticipantListPayload,
 	GameStartPayload,
-	GameRoleAssignmentPayload,
-	PresidentUpdatePayload,
-	AdminMessagePayload
+	GameRoleAssignmentPayload
 } from './peer-types';
+import { routeMessage } from './peer-message-router';
 
 export type { MessageType, ConnectionStatus, YouWereKickedPayload, PeerMessage };
 
@@ -309,143 +308,48 @@ function createPeerService() {
 	}
 
 	function handleMessage(conn: DataConnection, message: PeerMessage) {
+		// Connection-bound cases handled inline; everything else routes by type.
 		switch (message.type) {
-			case 'participant-join': {
-				const payload = message.payload as ParticipantJoinPayload;
-				onParticipantJoin?.(payload.participant);
-				break;
-			}
-			case 'participant-leave': {
-				const payload = message.payload as ParticipantLeavePayload;
-				onParticipantLeave?.(payload.participantId);
-				break;
-			}
-			case 'participant-list': {
-				const payload = message.payload as ParticipantListPayload;
-				onParticipantListReceived?.(payload.participants);
-				break;
-			}
-			case 'sync-request': {
-				break;
-			}
-			case 'ping': {
+			case 'sync-request':
+				return;
+			case 'ping':
 				sendMessageToConnection(conn, { type: 'pong', payload: null, timestamp: Date.now() });
-				break;
-			}
-			case 'pong': {
+				return;
+			case 'pong':
 				lastPongTime.set(conn.peer, Date.now());
-				break;
-			}
-			case 'game-start': {
-				const payload = message.payload as GameStartPayload;
-				onGameStart?.(payload.roleAssignments);
-				break;
-			}
-			case 'game-role-assignment': {
-				const payload = message.payload as GameRoleAssignmentPayload;
-				onGameRoleAssignment?.(payload.role);
-				break;
-			}
-			case 'you-were-kicked': {
-				const payload = message.payload as YouWereKickedPayload;
-				onKicked?.(payload);
-				break;
-			}
-			case 'president-update': {
-				const payload = message.payload as PresidentUpdatePayload;
-				onPresidentUpdate?.(payload.presidentId);
-				break;
-			}
-			case 'admin-message': {
-				const payload = message.payload as AdminMessagePayload;
-				onAdminMessage?.(payload.message);
-				break;
-			}
-			case 'project-selection-request': {
-				onProjectSelectionRequest?.(message.payload as { smallProject: unknown; largeProject: unknown });
-				break;
-			}
-			case 'project-selected': {
-				onProjectSelected?.(message.payload as { project: unknown });
-				break;
-			}
-			case 'committee-alert': {
-				onCommitteeAlert?.(message.payload as { project: unknown; committeeIds: string[] });
-				break;
-			}
-			case 'vote-request': {
-				onVoteRequest?.(message.payload as { project: unknown });
-				break;
-			}
-			case 'vote-submitted': {
-				onVoteSubmitted?.(message.payload as { participantId: string; participantName: string; vote: string });
-				break;
-			}
-			case 'project-resolved': {
-				onProjectResolved?.(message.payload as { project: unknown; result: string; votes: unknown[] });
-				break;
-			}
-			case 'project-phase-update': {
-				onProjectPhaseUpdate?.(message.payload as { phase: string });
-				break;
-			}
-			case 'tracker-update': {
-				onTrackerUpdate?.(message.payload);
-				break;
-			}
-			case 'player-jailed': {
-				onPlayerJailed?.(message.payload);
-				break;
-			}
-			case 'night-action-request': {
-				onNightActionRequest?.(message.payload);
-				break;
-			}
-			case 'night-action-submitted': {
-				onNightActionSubmitted?.(message.payload);
-				break;
-			}
-			case 'coa-audit': {
-				onCoaAudit?.(message.payload);
-				break;
-			}
-			case 'kaban-announcement': {
-				onKabanAnnouncement?.(message.payload);
-				break;
-			}
-			case 'win-condition-triggered': {
-				onWinConditionTriggered?.(message.payload);
-				break;
-			}
-			case 'year-advanced': {
-				onYearAdvanced?.(message.payload);
-				break;
-			}
-			case 'coa-silenced': {
-				onCoaSilenced?.(message.payload);
-				break;
-			}
-			case 'role-changed': {
-				onRoleChanged?.(message.payload);
-				break;
-			}
-			case 'admin-transfer': {
-				onAdminTransfer?.(message.payload);
-				break;
-			}
-			case 'admin-transfer-notice': {
-				onAdminTransferNotice?.(message.payload);
-				break;
-			}
-			case 'state-sync': {
-				onStateSync?.(message.payload);
-				break;
-			}
-			case 'spectator-sync': {
-				onSpectatorSync?.(message.payload);
-				break;
-			}
+				return;
 		}
+		routeMessage(message, {
+			onParticipantJoin,
+			onParticipantLeave,
+			onParticipantListReceived,
+			onGameStart,
+			onGameRoleAssignment,
+			onKicked,
+			onPresidentUpdate,
+			onAdminMessage,
+			onProjectSelectionRequest,
+			onProjectSelected,
+			onCommitteeAlert,
+			onVoteRequest,
+			onVoteSubmitted,
+			onProjectResolved,
+			onProjectPhaseUpdate,
+			onTrackerUpdate,
+			onPlayerJailed,
+			onNightActionRequest,
+			onNightActionSubmitted,
+			onCoaAudit,
+			onKabanAnnouncement,
+			onWinConditionTriggered,
+			onYearAdvanced,
+			onCoaSilenced,
+			onRoleChanged,
+			onAdminTransfer,
+			onAdminTransferNotice,
+			onStateSync,
+			onSpectatorSync
+		});
 	}
 
 	function wireOutgoingHostConnection(conn: DataConnection) {

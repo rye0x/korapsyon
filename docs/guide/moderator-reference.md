@@ -150,7 +150,7 @@ The President's vote counts as 2. Majority wins.
 Then read the right line from the [Jail Outcomes](#jail-outcomes) table.
 
 End the Year:
-- Save the audit for the COA: official spending, kickback yes or no, and each committee vote.
+- Save the audit for the COA: kickback yes or no.
 - Save the treasury drop = theft + project cost (if it succeeded).
 - Run the [Win check](/guide/win-conditions).
 
@@ -239,12 +239,11 @@ When the committee vote ends:
 - **Success** (majority Support).
   - Pull the project cost from the Kaban ng Bayan privately.
   - If a Good Politician on the committee voted Support, raise Public Spending by the cost.
-  - If a Corrupt Politician on the committee voted Support, add the kickback to the Corruption Fund and flag next Year's audit `Kickback: Yes`.
-  - Save every committee vote for next Year's audit.
+  - If a Corrupt Politician was on the committee (regardless of vote), add the kickback to the Corruption Fund and flag next Year's audit `Kickback: Yes`.
   - Say: *"The project succeeds."*
 - **Failure** (tie or majority Oppose).
   - Nothing changes.
-  - Save the audit as `Spending: 0 · Kickback: No · Votes: [breakdown]`.
+  - Save the audit as `Kickback: No`.
   - Say: *"The project has failed."*
 
 ---

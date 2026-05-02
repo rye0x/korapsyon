@@ -235,14 +235,9 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 
 			const committeeCorrupt = state.project.votes.filter((v) => {
 				const pr = state.playerRoles.find((r) => r.participantId === v.participantId);
-				return pr?.role.type === 'corrupt-politician' && v.vote === 'support';
+				return pr?.role.type === 'corrupt-politician';
 			});
 			if (committeeCorrupt.length > 0) {
-				console.log('[resolveProject] kickback applied:', {
-					committeeCorruptCount: committeeCorrupt.length,
-					kickback: project.kickback,
-					fundBefore: state.trackers.corruptionFund
-				});
 				state.trackers.corruptionFund += project.kickback;
 			}
 

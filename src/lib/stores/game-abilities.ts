@@ -216,7 +216,7 @@ export function createAbilityActions(state: GameState, deps: AbilityDeps) {
 		if (lastProject && state.project.result === 'success') {
 			for (const vote of state.project.votes) {
 				const playerRole = state.playerRoles.find((pr) => pr.participantId === vote.participantId);
-				if (playerRole?.role.type === 'corrupt-politician' && vote.vote === 'support') {
+				if (playerRole?.role.type === 'corrupt-politician') {
 					kickbackOccurred = true;
 					break;
 				}
@@ -233,11 +233,6 @@ export function createAbilityActions(state: GameState, deps: AbilityDeps) {
 		const auditEntry: AuditEntry = {
 			year: state.trackers.year,
 			projectName: lastProject?.name ?? 'No project last year',
-			committee: state.project.votes.map((v) => ({
-				id: v.participantId,
-				name: v.participantName,
-				vote: v.vote
-			})),
 			kickbackOccurred
 		};
 		state.audits = [...state.audits, auditEntry];

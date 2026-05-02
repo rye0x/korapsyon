@@ -1,18 +1,17 @@
 # Kickbacks
 
-A kickback is earned when a [Corrupt Politician](/guide/roles) on a successful [project committee](/mechanics/projects) votes **Support**. It is added to the **Corruption Fund** automatically. The Corruption Fund is Bad's win tracker.
+A kickback is earned when a [Corrupt Politician](/guide/roles) is on a successful [project committee](/mechanics/projects), regardless of how they voted. It is added to the **Corruption Fund** automatically. The Corruption Fund is Bad's win tracker.
 
 ## How Kickbacks Work
 
 1. A project succeeds with a Corrupt Politician on the committee.
-2. The Corrupt Politician voted Support on the project.
-3. The kickback printed on the project card is added to the Corruption Fund privately.
-4. The COA audit for **next Year** is flagged `Kickback: Yes`.
+2. The kickback printed on the project card is added to the Corruption Fund privately.
+3. The COA audit for **next Year** is flagged `Kickback: Yes`.
 
 The kickback amount is never said out loud. Only the yes or no flag is shared, one Year later, through the COA audit.
 
-::: info Vote matters
-A Corrupt Politician who is on the committee but votes Oppose does **not** earn a kickback. The reward is tied to the Support vote, not just to being on the committee.
+::: info Vote does not matter
+Any Corrupt Politician on a successful committee earns the kickback — Support or Oppose. The reward is tied to being on the committee, not to the vote.
 :::
 
 ## Kickback Amounts
@@ -54,9 +53,7 @@ Good reaches the spending target (24) in roughly the same window. The race is tu
 
 ## The Kickback Decision
 
-When a Corrupt Politician sits on a committee, every vote is a real tradeoff:
+When a Corrupt Politician sits on a committee, the kickback comes if the project succeeds — vote any way. The choice is about steering the project, not protecting the kickback:
 
-- **Vote Support:** the project may pass, the kickback is added to the Corruption Fund, and `Kickback: Yes` shows up in next Year's COA audit.
-- **Vote Oppose:** no kickback. The project may fail. Over time, a pattern of failures on committees that hold suspected Corrupt builds up a different kind of signal.
-
-Both choices push or guard different interests.
+- **Vote Support:** push the project toward success. Kickback is collected if it passes.
+- **Vote Oppose:** push the project toward failure. If the project still passes (other committee members carried it), the kickback is still collected. If it fails, neither side gains.

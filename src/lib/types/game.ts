@@ -64,17 +64,10 @@ export interface Trackers {
 
 // --- Audit system ---
 
-export interface AuditCommitteeMember {
-	id: string;
-	name: string;
-	vote: VoteChoice;
-}
-
 export interface AuditEntry {
 	year: number;
 	projectName: string;
-	committee: AuditCommitteeMember[];
-	kickbackOccurred: boolean; // true if any Corrupt voted Support on success
+	kickbackOccurred: boolean;
 }
 
 // --- COA report sent to COA player ---
