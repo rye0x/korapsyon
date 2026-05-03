@@ -7,6 +7,7 @@ import type {
 	RoleType,
 	PlayerRole,
 	GamePhase,
+	CinematicOverlay,
 	AdminMessage,
 	ProjectCard,
 	ProjectState,
@@ -22,6 +23,7 @@ import type {
 	ExportedGameState
 } from '$lib/types/game';
 import { computeTargets, computeAbilityCosts } from '$lib/types/game';
+import type { SpectatorEvent } from '$lib/services/peer-types';
 import {
 	MIN_PLAYERS as _MIN_PLAYERS,
 	MAX_PLAYERS as _MAX_PLAYERS,
@@ -104,9 +106,12 @@ function createInitialState(): GameState {
 		coaInbox: [],
 		stealThisYear: 0,
 		coaSilencedThisYear: false,
+		lawyerProtectedId: null,
+		gameLog: [],
 		winCondition: null,
 		showNightAction: false,
-		showCoaInbox: false
+		showCoaInbox: false,
+		cinematicOverlay: null
 	};
 }
 
@@ -189,7 +194,7 @@ function createGameStore() {
 	// --- Player helpers ---
 
 	function getPlayersExcludingAdmin(): Participant[] {
-		return roomStore.participants.filter((p) => !p.isAdmin);
+		return roomStore.participants.filter((p) => !p.isAdmin && !p.isSpectator);
 	}
 
 	function getPlayerCount(): number {
@@ -221,6 +226,69 @@ function createGameStore() {
 		}).length;
 	}
 
+	// --- Phase transitions with cinematic banners ---
+
+	function enterDayPhase(): void {
+		if (!roomStore.isAdmin) return;
+		const year = state.trackers.year;
+		state.cinematicOverlay = { type: 'phase-banner', phase: 'day', year };
+		setTimeout(() => { state.cinematicOverlay = null; }, 5000);
+		peerService.broadcast({ type: 'phase-banner', payload: { phase: 'day', year }, timestamp: Date.now() });
+		emitSpectator({ type: 'phase-banner', phase: 'day', year });
+		setTimeout(() => { state.phase = 'day'; saveGameSession(); }, 5000);
+	}
+
+	function enterNightPhase(): void {
+		if (!roomStore.isAdmin) return;
+		const year = state.trackers.year;
+		state.cinematicOverlay = { type: 'phase-banner', phase: 'night', year };
+		setTimeout(() => { state.cinematicOverlay = null; }, 5000);
+		peerService.broadcast({ type: 'phase-banner', payload: { phase: 'night', year }, timestamp: Date.now() });
+		emitSpectator({ type: 'phase-banner', phase: 'night', year });
+		setTimeout(() => { state.phase = 'night'; saveGameSession(); }, 5000);
+	}
+
+	// --- Intro sequence ---
+
+	function buildIntroSlides(roleAssignments: PlayerRole[]) {
+		const good = roleAssignments.filter((pr) => ['good-politician', 'coa', 'ombudsperson'].includes(pr.role.type));
+		const corrupt = roleAssignments.filter((pr) => pr.role.type === 'corrupt-politician');
+		const citizens = roleAssignments.filter((pr) => ['citizen', 'lawyer'].includes(pr.role.type));
+		return [
+			{ slideIndex: 0 as const, teamLabel: 'Team Integrity', players: good.map((p) => p.participantName) },
+			{ slideIndex: 1 as const, teamLabel: 'Team Corruption', players: corrupt.map((p) => p.participantName) },
+			{ slideIndex: 2 as const, teamLabel: 'Team Citizens', players: citizens.map((p) => p.participantName) }
+		];
+	}
+
+	function scheduleIntroSequence(roleAssignments: PlayerRole[]): void {
+		const SLIDE_MS = 7000;
+		const COUNT_MS = 1000;
+		const slides = buildIntroSlides(roleAssignments);
+
+		slides.forEach((slide, i) => {
+			setTimeout(() => {
+				peerService.broadcast({ type: 'intro-slide', payload: slide, timestamp: Date.now() });
+				emitSpectator({ type: 'intro-slide', ...slide });
+				state.cinematicOverlay = { type: 'intro-slide', ...slide };
+			}, i * SLIDE_MS);
+		});
+
+		const countdownStart = slides.length * SLIDE_MS;
+		([3, 2, 1] as const).forEach((count, i) => {
+			setTimeout(() => {
+				peerService.broadcast({ type: 'intro-countdown', payload: { count }, timestamp: Date.now() });
+				emitSpectator({ type: 'countdown', count });
+				state.cinematicOverlay = { type: 'intro-countdown', count };
+			}, countdownStart + i * COUNT_MS);
+		});
+
+		setTimeout(() => {
+			state.cinematicOverlay = null;
+			enterNightPhase();
+		}, countdownStart + 3 * COUNT_MS);
+	}
+
 	// --- Win conditions ---
 
 	function triggerWinIfMet(): WinResult | null {
@@ -232,6 +300,7 @@ function createGameStore() {
 				payload: { result },
 				timestamp: Date.now()
 			});
+			emitSpectator({ type: 'crisis', message: `The game has ended — ${result.reason}` });
 		}
 		return result;
 	}
@@ -291,15 +360,31 @@ function createGameStore() {
 		saveGameSession();
 	}
 
+	// --- Spectator event emitter ---
+
+	function emitSpectator(event: SpectatorEvent): void {
+		if (!roomStore.isAdmin) return;
+		const spectator = roomStore.participants.find((p) => p.isSpectator);
+		if (!spectator?.peerId) return;
+		const conn = peerService.getConnection(spectator.peerId);
+		if (!conn) return;
+		peerService.sendMessageToConn(conn, {
+			type: 'spectator-event',
+			payload: event,
+			timestamp: Date.now()
+		});
+	}
+
 	// --- Sub-modules (initialized after helpers are defined) ---
 
-	const project = createProjectActions(state, { saveGameSession, broadcastTrackerUpdate, triggerWinIfMet });
+	const project = createProjectActions(state, { saveGameSession, broadcastTrackerUpdate, triggerWinIfMet, emitSpectator });
 	const abilities = createAbilityActions(state, {
 		saveGameSession,
 		broadcastTrackerUpdate,
 		triggerWinIfMet,
 		spendCorruptionFund,
-		spendPublicSpending
+		spendPublicSpending,
+		emitSpectator
 	});
 
 	// --- Game start ---
@@ -337,6 +422,7 @@ function createGameStore() {
 		peerService.broadcastGameStart(roleAssignments, roomStore.participants);
 		state.isStarting = false;
 		saveGameSession();
+		scheduleIntroSequence(roleAssignments);
 		return true;
 	}
 
@@ -386,6 +472,8 @@ function createGameStore() {
 			payload: { presidentId: participantId },
 			timestamp: Date.now()
 		});
+		const name = roomStore.participants.find((p) => p.id === participantId)?.name ?? participantId;
+		emitSpectator({ type: 'governance', message: `The President for Year ${state.trackers.year} — ${name}. Congratulations!` });
 	}
 
 	function endPresidency(): void {
@@ -397,6 +485,7 @@ function createGameStore() {
 			payload: { presidentId: null },
 			timestamp: Date.now()
 		});
+		emitSpectator({ type: 'governance', message: 'The administration has ended.' });
 	}
 
 	function receivePresidentUpdate(presidentId: string | null): void {
@@ -451,7 +540,12 @@ function createGameStore() {
 	function advanceYear(): void {
 		if (!roomStore.isAdmin) return;
 
-		state.trackers.year += 1;
+		const newYear = state.trackers.year + 1;
+		emitSpectator({ type: 'year-banner', year: newYear });
+		state.cinematicOverlay = { type: 'year-banner', year: newYear };
+		setTimeout(() => { state.cinematicOverlay = null; }, 5000);
+
+		state.trackers.year = newYear;
 		state.round += 1;
 
 		if (
@@ -492,25 +586,7 @@ function createGameStore() {
 			timestamp: Date.now()
 		});
 
-		const freeCorruptCount = getFreeCorruptCount();
-		if (freeCorruptCount > 0) {
-			for (const pr of state.playerRoles) {
-				if (pr.role.type !== 'corrupt-politician') continue;
-				const ps = state.playerStates[pr.participantId];
-				if (ps?.status !== 'active') continue;
-
-				const participant = roomStore.participants.find((p) => p.id === pr.participantId);
-				if (!participant?.peerId) continue;
-				const conn = peerService.getConnection(participant.peerId);
-				if (!conn) continue;
-
-				peerService.sendMessageToConn(conn, {
-					type: 'night-action-request',
-					payload: { maxSteal: freeCorruptCount },
-					timestamp: Date.now()
-				});
-			}
-		}
+		emitSpectator({ type: 'kaban-collection', activeCount });
 	}
 
 	function receiveYearAdvanced(year: number, kabanNgBayan: number, playerStates: Record<string, PlayerGameState>): void {
@@ -521,15 +597,6 @@ function createGameStore() {
 		state.stealThisYear = 0;
 		state.coaSilencedThisYear = false;
 		saveGameSession();
-
-		const localId = roomStore.localParticipant?.id;
-		const localRole = state.playerRoles.find((pr) => pr.participantId === localId);
-		if (localRole?.role.type === 'corrupt-politician') {
-			const ps = state.playerStates[localId ?? ''];
-			if (ps?.status === 'active') {
-				state.showNightAction = true;
-			}
-		}
 	}
 
 	// --- Win condition receiver ---
@@ -581,6 +648,8 @@ function createGameStore() {
 			audits: [...state.audits],
 			stealThisYear: state.stealThisYear,
 			coaSilencedThisYear: state.coaSilencedThisYear,
+			lawyerProtectedId: state.lawyerProtectedId,
+			gameLog: [...state.gameLog],
 			winCondition: state.winCondition
 		};
 	}
@@ -598,6 +667,8 @@ function createGameStore() {
 		state.coaInbox = [];
 		state.stealThisYear = imported.stealThisYear;
 		state.coaSilencedThisYear = imported.coaSilencedThisYear;
+		state.lawyerProtectedId = imported.lawyerProtectedId ?? null;
+		state.gameLog = imported.gameLog ?? [];
 		state.winCondition = imported.winCondition;
 		state.localRole = null;
 		state.showRoleReveal = false;
@@ -710,6 +781,7 @@ function createGameStore() {
 		get winCondition() { return state.winCondition; },
 		get showNightAction() { return state.showNightAction; },
 		get showCoaInbox() { return state.showCoaInbox; },
+		get cinematicOverlay() { return state.cinematicOverlay; },
 		get freeCorruptCount() { return getFreeCorruptCount(); },
 		get coaSilencedThisYear() { return state.coaSilencedThisYear; },
 		get hitmanCost() {
@@ -747,6 +819,9 @@ function createGameStore() {
 		exportGameState,
 		importGameState,
 		applyTransferAsOldAdmin,
+		// Phase transitions
+		enterDayPhase,
+		enterNightPhase,
 		// Year / treasury
 		advanceYear,
 		receiveYearAdvanced,

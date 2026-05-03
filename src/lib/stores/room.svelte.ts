@@ -26,6 +26,7 @@ interface StoredSession {
 	participantId: string;
 	participantName: string;
 	isAdmin: boolean;
+	isSpectator?: boolean;
 	joinedAt: number;
 }
 
@@ -158,41 +159,78 @@ function createRoomStore() {
 		throw lastErr ?? new Error('Could not connect to the room host');
 	}
 
+	function rejectParticipantWithReason(participant: Participant, reason: string): void {
+		const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
+		if (!conn) return;
+		peerService.sendMessageToConn(conn, {
+			type: 'you-were-kicked',
+			payload: { reason },
+			timestamp: Date.now()
+		});
+		setTimeout(() => { try { conn.close(); } catch { /* ignore */ } }, 400);
+	}
+
+	function handleAdminParticipantJoin(participant: Participant): void {
+		if (participant.isSpectator) {
+			const existingSpectator = state.participants.find(
+				(p) => p.isSpectator && p.id !== participant.id
+			);
+			if (existingSpectator) {
+				rejectParticipantWithReason(
+					participant,
+					'A spectator is already watching this room. Only 1 spectator is allowed.'
+				);
+				return;
+			}
+			addParticipant(participant);
+			peerService.sendParticipantList(state.participants);
+
+			// Send current game state to spectator so they don't see a blank screen on reconnect
+			const gameState = getGameStateForSync?.();
+			if (gameState) {
+				const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
+				if (conn) {
+					peerService.sendMessageToConn(conn, {
+						type: 'spectator-sync',
+						payload: { gameState, participants: state.participants },
+						timestamp: Date.now()
+					});
+				}
+			}
+			return;
+		}
+
+		const gameState = getGameStateForSync?.();
+		if (gameState && gameState.phase !== 'lobby') {
+			const playerRole = gameState.playerRoles.find((pr) => pr.participantId === participant.id);
+			if (!playerRole) {
+				rejectParticipantWithReason(
+					participant,
+					'Game has already started. This room is no longer accepting new players.'
+				);
+				return;
+			}
+			addParticipant(participant);
+			const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
+			if (conn) {
+				peerService.sendMessageToConn(conn, {
+					type: 'state-sync',
+					payload: { gameState, localRole: playerRole, participants: state.participants },
+					timestamp: Date.now()
+				});
+			}
+			return;
+		}
+
+		addParticipant(participant);
+		peerService.sendParticipantList(state.participants);
+	}
+
 	function setupPeerCallbacks() {
 		peerService.setCallbacks({
 			onParticipantJoin: (participant) => {
 				if (state.isAdmin) {
-					const gameState = getGameStateForSync?.();
-					if (gameState && gameState.phase !== 'lobby') {
-						const playerRole = gameState.playerRoles.find(
-							(pr) => pr.participantId === participant.id
-						);
-						if (!playerRole) {
-							// Game in progress — reject players who were never assigned a role
-							const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
-							if (conn) {
-								peerService.sendMessageToConn(conn, {
-									type: 'you-were-kicked',
-									payload: { reason: 'Game has already started. This room is no longer accepting new players.' },
-									timestamp: Date.now()
-								});
-								setTimeout(() => { try { conn.close(); } catch { /* ignore */ } }, 400);
-							}
-							return;
-						}
-						addParticipant(participant);
-						const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
-						if (conn) {
-							peerService.sendMessageToConn(conn, {
-								type: 'state-sync',
-								payload: { gameState, localRole: playerRole, participants: state.participants },
-								timestamp: Date.now()
-							});
-						}
-						return;
-					}
-					addParticipant(participant);
-					peerService.sendParticipantList(state.participants);
+					handleAdminParticipantJoin(participant);
 				} else {
 					addParticipant(participant);
 				}
@@ -396,6 +434,59 @@ function createRoomStore() {
 		}
 	}
 
+	async function joinAsSpectator(code: string, participantName: string): Promise<boolean> {
+		const normalizedCode = code.toUpperCase().trim();
+		const participantId = generateParticipantId();
+		const joinedAt = Date.now();
+
+		setStoredName(participantName);
+		setupPeerCallbacks();
+
+		state = {
+			code: normalizedCode,
+			isAdmin: false,
+			participants: [],
+			localParticipant: null,
+			isConnected: false,
+			connectionStatus: 'connecting',
+			error: null,
+			isReconnecting: false
+		};
+
+		try {
+			const peerId = await peerService.initializePeer(normalizedCode, false);
+
+			const localParticipant: Participant = {
+				id: participantId,
+				name: participantName,
+				isAdmin: false,
+				isSpectator: true,
+				joinedAt,
+				peerId
+			};
+
+			state.localParticipant = localParticipant;
+			state.participants = [localParticipant];
+
+			const conn = await connectToHostWithRetry(normalizedCode, 3);
+			peerService.announceJoin(localParticipant, conn);
+
+			state.isConnected = true;
+			state.connectionStatus = 'connected';
+
+			saveSession({ code: normalizedCode, participantId, participantName, isAdmin: false, isSpectator: true, joinedAt });
+			return true;
+		} catch (err) {
+			const msg = err instanceof Error ? err.message : 'Failed to join as spectator';
+			state.error = msg === 'Room not found' ? 'This room no longer exists' : msg;
+			state.connectionStatus = 'error';
+			state.isConnected = false;
+			peerService.destroy();
+			clearStoredSession();
+			throw err;
+		}
+	}
+
 	async function reconnectToRoom(roomCode: string): Promise<boolean> {
 		const session = getStoredSession();
 		
@@ -427,6 +518,7 @@ function createRoomStore() {
 				id: session.participantId,
 				name: session.participantName,
 				isAdmin: session.isAdmin,
+				isSpectator: session.isSpectator ?? false,
 				joinedAt: session.joinedAt,
 				peerId
 			};
@@ -572,7 +664,7 @@ function createRoomStore() {
 		if (!state.isAdmin || !state.code) return false;
 
 		const target = state.participants.find((p) => p.id === newAdminParticipantId);
-		if (!target?.peerId || target.isAdmin) return false;
+		if (!target?.peerId || target.isAdmin || target.isSpectator) return false;
 
 		const conn = peerService.getConnection(target.peerId);
 		if (!conn) return false;
@@ -752,11 +844,15 @@ function createRoomStore() {
 		get isReconnecting() {
 			return state.isReconnecting;
 		},
+		get isSpectator() {
+			return state.localParticipant?.isSpectator ?? false;
+		},
 		getStoredName,
 		getStoredSession,
 		hasStoredSession,
 		createRoom,
 		joinRoom,
+		joinAsSpectator,
 		reconnectToRoom,
 		leaveRoom,
 		kickParticipant,

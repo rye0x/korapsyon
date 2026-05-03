@@ -32,7 +32,25 @@ export type MessageType =
 	| 'admin-transfer'
 	| 'admin-transfer-notice'
 	| 'state-sync'
-	| 'spectator-sync';
+	| 'spectator-sync'
+	| 'spectator-event'
+	| 'phase-banner'
+	| 'intro-slide'
+	| 'intro-countdown';
+
+export type SpectatorEvent =
+	| { type: 'political-move'; message: string }
+	| { type: 'governance'; message: string }
+	| { type: 'decision'; message: string }
+	| { type: 'project-outcome'; projectName: string; result: 'success' | 'failure'; cost: number; kickback: number; votes: Array<{ name: string; vote: 'support' | 'oppose' }> }
+	| { type: 'crisis'; message: string }
+	| { type: 'protection'; message: string }
+	| { type: 'phase-banner'; phase: 'day' | 'night'; year: number }
+	| { type: 'year-banner'; year: number }
+	| { type: 'intro-slide'; slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }
+	| { type: 'countdown'; count: 3 | 2 | 1 }
+	| { type: 'discussion-open' }
+	| { type: 'kaban-collection'; activeCount: number };
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 

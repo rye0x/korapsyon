@@ -8,6 +8,12 @@ export type RoleType =
 
 export type GamePhase = 'lobby' | 'role-reveal' | 'day' | 'night' | 'voting' | 'ended';
 
+export type CinematicOverlay =
+	| { type: 'phase-banner'; phase: 'day' | 'night'; year: number }
+	| { type: 'year-banner'; year: number }
+	| { type: 'intro-slide'; slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }
+	| { type: 'intro-countdown'; count: number };
+
 export type RoleAlignment = 'good' | 'corrupt' | 'neutral';
 
 export interface Role {
@@ -104,6 +110,7 @@ export interface GameState {
 	winCondition: WinResult | null;
 	showNightAction: boolean; // for corrupt politicians
 	showCoaInbox: boolean; // for COA
+	cinematicOverlay: CinematicOverlay | null;
 }
 
 export interface WinResult {

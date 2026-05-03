@@ -7,6 +7,7 @@ import type {
 	AuditEntry
 } from '$lib/types/game';
 import { computeAbilityCosts, BALANCE } from '$lib/types/game';
+import type { SpectatorEvent } from '$lib/services/peer-types';
 import { peerService } from '$lib/services/peer.svelte';
 import { roomStore } from '$lib/stores/room.svelte';
 
@@ -16,10 +17,11 @@ export interface AbilityDeps {
 	triggerWinIfMet: () => WinResult | null;
 	spendCorruptionFund: (amount: number) => boolean;
 	spendPublicSpending: (amount: number) => boolean;
+	emitSpectator: (event: SpectatorEvent) => void;
 }
 
 export function createAbilityActions(state: GameState, deps: AbilityDeps) {
-	const { saveGameSession, broadcastTrackerUpdate, triggerWinIfMet, spendCorruptionFund, spendPublicSpending } = deps;
+	const { saveGameSession, broadcastTrackerUpdate, triggerWinIfMet, spendCorruptionFund, spendPublicSpending, emitSpectator } = deps;
 
 	// Ephemeral Nakaw consensus votes — not persisted, cleared each year
 	const pendingStealVotes = new Map<string, boolean>();
@@ -104,6 +106,7 @@ export function createAbilityActions(state: GameState, deps: AbilityDeps) {
 		});
 
 		triggerWinIfMet();
+		emitSpectator({ type: 'crisis', message: 'A key figure has been removed from the system…' });
 		return true;
 	}
 
@@ -167,6 +170,7 @@ export function createAbilityActions(state: GameState, deps: AbilityDeps) {
 		});
 
 		triggerWinIfMet();
+		emitSpectator({ type: 'crisis', message: 'Someone has been suspended from office!' });
 		return true;
 	}
 
@@ -262,6 +266,28 @@ export function createAbilityActions(state: GameState, deps: AbilityDeps) {
 		state.showCoaInbox = false;
 	}
 
+	// --- Nakaw (admin-only, replaces player-driven consensus) ---
+
+	function executeNakaw(confirmed: boolean): void {
+		if (!roomStore.isAdmin) return;
+		if (!confirmed) return;
+
+		const freeCorrupt = getFreeCorrupt();
+		if (freeCorrupt.length === 0) return;
+
+		const amount = Math.min(freeCorrupt.length, state.trackers.kabanNgBayan);
+		state.stealThisYear = amount;
+		if (amount > 0) {
+			state.trackers.kabanNgBayan = Math.max(0, state.trackers.kabanNgBayan - amount);
+			state.trackers.corruptionFund += amount;
+		}
+
+		saveGameSession();
+		broadcastTrackerUpdate();
+		triggerWinIfMet();
+		emitSpectator({ type: 'political-move', message: 'A hidden influence has shifted the balance of the Kaban ng Bayan…' });
+	}
+
 	function clearStealVotes(): void {
 		pendingStealVotes.clear();
 	}
@@ -271,6 +297,7 @@ export function createAbilityActions(state: GameState, deps: AbilityDeps) {
 		recordStealVote,
 		submitNightAction,
 		closeNightAction,
+		executeNakaw,
 		applyHitman,
 		applySilenceCoa,
 		jailPlayer,

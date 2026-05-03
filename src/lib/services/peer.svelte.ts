@@ -6,6 +6,7 @@ import type {
 	ConnectionStatus,
 	YouWereKickedPayload,
 	PeerMessage,
+	SpectatorEvent,
 	ParticipantJoinPayload,
 	ParticipantLeavePayload,
 	ParticipantListPayload,
@@ -122,6 +123,10 @@ function createPeerService() {
 	let onAdminTransferNotice: ((payload: unknown) => void) | null = null;
 	let onStateSync: ((payload: unknown) => void) | null = null;
 	let onSpectatorSync: ((payload: unknown) => void) | null = null;
+	let onSpectatorEvent: ((event: SpectatorEvent) => void) | null = null;
+	let onPhaseBanner: ((payload: { phase: 'day' | 'night'; year: number }) => void) | null = null;
+	let onIntroSlide: ((payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => void) | null = null;
+	let onIntroCountdown: ((payload: { count: number }) => void) | null = null;
 
 	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 	const lastPongTime = new Map<string, number>();
@@ -348,7 +353,11 @@ function createPeerService() {
 			onAdminTransfer,
 			onAdminTransferNotice,
 			onStateSync,
-			onSpectatorSync
+			onSpectatorSync,
+			onSpectatorEvent,
+			onPhaseBanner,
+			onIntroSlide,
+			onIntroCountdown
 		});
 	}
 
@@ -624,6 +633,10 @@ function createPeerService() {
 		onAdminTransferNotice?: (payload: unknown) => void;
 		onStateSync?: (payload: unknown) => void;
 		onSpectatorSync?: (payload: unknown) => void;
+		onSpectatorEvent?: (event: SpectatorEvent) => void;
+		onPhaseBanner?: (payload: { phase: 'day' | 'night'; year: number }) => void;
+		onIntroSlide?: (payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => void;
+		onIntroCountdown?: (payload: { count: number }) => void;
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
@@ -658,6 +671,10 @@ function createPeerService() {
 		if (callbacks.onAdminTransferNotice) onAdminTransferNotice = callbacks.onAdminTransferNotice;
 		if (callbacks.onStateSync) onStateSync = callbacks.onStateSync;
 		if (callbacks.onSpectatorSync) onSpectatorSync = callbacks.onSpectatorSync;
+		if (callbacks.onSpectatorEvent) onSpectatorEvent = callbacks.onSpectatorEvent;
+		if (callbacks.onPhaseBanner) onPhaseBanner = callbacks.onPhaseBanner;
+		if (callbacks.onIntroSlide) onIntroSlide = callbacks.onIntroSlide;
+		if (callbacks.onIntroCountdown) onIntroCountdown = callbacks.onIntroCountdown;
 	}
 
 	return {

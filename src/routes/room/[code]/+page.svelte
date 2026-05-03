@@ -27,15 +27,20 @@
 	import ProjectResultDialog from '$lib/components/ProjectResultDialog.svelte';
 	import AdminTrackerPanel from '$lib/components/AdminTrackerPanel.svelte';
 	import JailConfirmDialog from '$lib/components/JailConfirmDialog.svelte';
-	import NightActionDialog from '$lib/components/NightActionDialog.svelte';
 	import CoaInboxDialog from '$lib/components/CoaInboxDialog.svelte';
+	import AdminUndoButton from '$lib/components/AdminUndoButton.svelte';
+	import { snapshotStore } from '$lib/stores/game-snapshots';
 	import WinDialog from '$lib/components/WinDialog.svelte';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import { toast } from 'svelte-sonner';
 	import ChangeRoleDialog from '$lib/components/ChangeRoleDialog.svelte';
 	import AdminTransferDialog from '$lib/components/AdminTransferDialog.svelte';
 	import JailedScreen from '$lib/components/JailedScreen.svelte';
-	import type { ProjectCard, CommitteeVote, VoteChoice, ProjectPhase, PlayerGameState, WinResult, CoaReport, RoleType, Role } from '$lib/types/game';
+	import SpectatorView from '$lib/components/SpectatorView.svelte';
+	import PhaseBanner from '$lib/components/PhaseBanner.svelte';
+	import { spectatorStore } from '$lib/stores/spectator.svelte';
+	import type { CinematicOverlay, ProjectCard, CommitteeVote, VoteChoice, ProjectPhase, PlayerGameState, WinResult, CoaReport, RoleType, Role } from '$lib/types/game';
+	import type { SpectatorEvent } from '$lib/services/peer-types';
 	import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 
@@ -58,16 +63,25 @@
 	let showJailConfirm = $state(false);
 	let jailTargetId = $state('');
 	let jailTargetName = $state('');
-	let showNightAction = $state(false);
-	let nightActionRequest = $state<{ maxSteal: number } | null>(null);
 	let showCoaInbox = $state(false);
 	let showWin = $state(false);
-	let pendingNightActions = $state<{ participantId: string; participantName: string; approveSteal: boolean }[]>([]);
 	let showChangeRole = $state(false);
 	let showTransferDialog = $state(false);
 	let transferTargetId = $state('');
 	let transferTargetName = $state('');
 	let isTransferring = $state(false);
+
+	// Local banner overlay for players receiving phase-banner/intro events
+	let playerBannerOverlay = $state<CinematicOverlay | null>(null);
+	let bannerClearTimer: ReturnType<typeof setTimeout> | null = null;
+
+	function showPlayerBanner(overlay: CinematicOverlay, durationMs = 5000): void {
+		if (bannerClearTimer) clearTimeout(bannerClearTimer);
+		playerBannerOverlay = overlay;
+		bannerClearTimer = setTimeout(() => { playerBannerOverlay = null; }, durationMs);
+	}
+
+	const isSpectator = $derived(roomStore.localParticipant?.isSpectator === true);
 
 	const isLocalPresident = $derived(
 		gameStore.presidentId != null &&
@@ -76,9 +90,7 @@
 
 	const localId = $derived(roomStore.localParticipant?.id ?? '');
 	const localRole = $derived(gameStore.localRole);
-	const isCorrupt = $derived(localRole?.type === 'corrupt-politician');
 	const isCoa = $derived(localRole?.type === 'coa');
-	const isGoodPolitician = $derived(localRole?.type === 'good-politician');
 	const myPlayerState = $derived(localId ? gameStore.playerStates[localId] : null);
 	const isJailed = $derived(
 		!roomStore.isAdmin &&
@@ -175,21 +187,6 @@
 					}
 				}
 			},
-			onNightActionRequest: (raw: unknown) => {
-				const req = raw as { maxSteal: number };
-				if (isCorrupt) {
-					nightActionRequest = req;
-					showNightAction = true;
-				}
-			},
-			onNightActionSubmitted: (raw: unknown) => {
-				if (roomStore.isAdmin) {
-					const p = raw as { participantId: string; participantName: string; approveSteal: boolean };
-					pendingNightActions = [...pendingNightActions, p];
-					toast.info(`Night action received from ${p.participantName}`);
-					handleApplyNightAction(p);
-				}
-			},
 			onCoaAudit: (raw: unknown) => {
 				const p = raw as { report: CoaReport };
 				gameStore.receiveCoaAudit(p.report);
@@ -220,6 +217,7 @@
 				toast.info(`Your role has been changed to: ${p.role.name}`);
 			},
 			onAdminTransfer: (raw: unknown) => {
+				if (isSpectator) return;
 				const payload = raw as import('$lib/types/game').AdminTransferPayload;
 				toast.info('You are becoming the new admin. Reconnecting...');
 				gameStore.importGameState(payload.gameState);
@@ -230,6 +228,7 @@
 				toast.info(`Admin role transferred to ${p.newAdminName}. Reconnecting...`);
 			},
 			onStateSync: (raw: unknown) => {
+				if (isSpectator) return;
 				const p = raw as {
 					gameState: import('$lib/types/game').ExportedGameState;
 					localRole: import('$lib/types/game').PlayerRole | null;
@@ -242,6 +241,29 @@
 					}
 					toast.success('Reconnected to game session');
 				}
+			},
+			onSpectatorSync: (raw: unknown) => {
+				if (!isSpectator) return;
+				const p = raw as { gameState: import('$lib/types/game').ExportedGameState };
+				if (p.gameState && p.gameState.phase !== 'lobby') {
+					gameStore.importGameState(p.gameState);
+				}
+			},
+			onSpectatorEvent: (event: SpectatorEvent) => {
+				if (!isSpectator) return;
+				spectatorStore.enqueue(event);
+			},
+			onPhaseBanner: (payload: { phase: 'day' | 'night'; year: number }) => {
+				if (isSpectator) return;
+				showPlayerBanner({ type: 'phase-banner', phase: payload.phase, year: payload.year });
+			},
+			onIntroSlide: (payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => {
+				if (isSpectator) return;
+				showPlayerBanner({ type: 'intro-slide', ...payload }, 7000);
+			},
+			onIntroCountdown: (payload: { count: number }) => {
+				if (isSpectator) return;
+				showPlayerBanner({ type: 'intro-countdown', count: payload.count }, 1000);
 			}
 		});
 
@@ -347,12 +369,6 @@
 	});
 
 	$effect(() => {
-		if (gameStore.showNightAction && isCorrupt) {
-			showNightAction = true;
-		}
-	});
-
-	$effect(() => {
 		if (gameStore.showCoaInbox && isCoa) {
 			showCoaInbox = true;
 		}
@@ -446,6 +462,7 @@
 
 	function handleConfirmJail() {
 		showJailConfirm = false;
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Jail: ${jailTargetName}`);
 		const success = gameStore.jailPlayer(jailTargetId);
 		if (success) {
 			const ps = gameStore.playerStates[jailTargetId];
@@ -527,42 +544,40 @@
 		}
 	}
 
-	// --- Night action handler (admin side — Nakaw consensus only) ---
-	function handleApplyNightAction(action: { participantId: string; approveSteal: boolean }) {
-		if (!roomStore.isAdmin) return;
-		const result = gameStore.recordStealVote(action.participantId, action.approveSteal);
-		if (result === 'approved') {
-			toast.success('Nakaw approved unanimously — the heist succeeds.');
-		} else if (result === 'rejected') {
-			toast.warning('Nakaw rejected — at least one Corrupt voted No. No steal this year.');
-		}
-	}
-
-	// --- Night action submit (corrupt player — Nakaw only) ---
-	function handleNightActionSubmit(approveSteal: boolean) {
-		showNightAction = false;
-		gameStore.submitNightAction(approveSteal);
-		toast.success('Night action submitted.');
-	}
-
 	// --- Admin ability execution ---
 	function handleAdminAutoJail(targetId: string) {
+		const name = gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Auto Jail: ${name}`);
 		const success = gameStore.executeAutoJail(targetId);
 		if (success) {
-			const name = gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
 			toast.warning(`Auto Jail executed on ${name}.`);
 		} else {
+			snapshotStore.popLatest(); // discard snapshot on failure
 			toast.error(`Not enough Public Spending (need ${gameStore.autoJailCost}).`);
 		}
 	}
 
 	function handleAdminTokhang(targetId: string) {
+		const name = gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Tokhang: ${name}`);
 		const success = gameStore.applyHitman(targetId);
 		if (success) {
-			const name = gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
 			toast.error(`Tokhang executed — ${name} permanently eliminated.`);
 		} else {
+			snapshotStore.popLatest(); // discard snapshot on failure
 			toast.error('Tokhang failed — not enough Corruption Fund or target unavailable.');
+		}
+	}
+
+	function handleNakaw(confirmed: boolean) {
+		if (confirmed) {
+			snapshotStore.takeSnapshot(gameStore.exportGameState(), 'Nakaw');
+		}
+		gameStore.executeNakaw(confirmed);
+		if (confirmed) {
+			toast.success(`Nakaw executed — ${gameStore.state.stealThisYear} stolen from Kaban.`);
+		} else {
+			toast.info('Nakaw skipped for this year.');
 		}
 	}
 
@@ -585,10 +600,35 @@
 		}
 	}
 
+	// --- Phase transitions ---
+	function handleEnterDayPhase() {
+		gameStore.enterDayPhase();
+		toast.info('Day Phase beginning…');
+	}
+
+	function handleEnterNightPhase() {
+		gameStore.enterNightPhase();
+		toast.info('Night Phase beginning…');
+	}
+
 	// --- Year advancement ---
 	function handleAdvanceYear() {
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Year ${gameStore.trackers.year} → ${gameStore.trackers.year + 1}`);
 		gameStore.advanceYear();
 		toast.success(`Advanced to Year ${gameStore.trackers.year}`);
+	}
+
+	// --- Undo last action ---
+	function handleUndo() {
+		const snap = snapshotStore.popLatest();
+		if (!snap) return;
+		gameStore.importGameState(snap.state);
+		peerService.broadcast({
+			type: 'state-sync',
+			payload: { gameState: snap.state, localRole: null, participants: roomStore.participants },
+			timestamp: Date.now()
+		});
+		toast.success(`Undid: ${snap.label}`);
 	}
 
 	// --- Announce Kaban ---
@@ -639,6 +679,16 @@
 </script>
 
 <Toaster position="top-center" />
+
+<!-- Phase/intro cinematic overlay for admin -->
+{#if !isSpectator && gameStore.cinematicOverlay}
+	<PhaseBanner overlay={gameStore.cinematicOverlay} />
+{/if}
+
+<!-- Phase/intro cinematic overlay for players (received via peer message) -->
+{#if !isSpectator && !roomStore.isAdmin && playerBannerOverlay}
+	<PhaseBanner overlay={playerBannerOverlay} />
+{/if}
 
 <RoleRevealDialog
 	bind:open={showRoleDialog}
@@ -704,13 +754,6 @@
 	onCancel={() => { showJailConfirm = false; }}
 />
 
-<NightActionDialog
-	bind:open={showNightAction}
-	maxSteal={nightActionRequest?.maxSteal ?? 0}
-	onSubmit={handleNightActionSubmit}
-	onClose={() => { showNightAction = false; gameStore.closeNightAction(); }}
-/>
-
 <CoaInboxDialog
 	bind:open={showCoaInbox}
 	inbox={gameStore.coaInbox}
@@ -736,6 +779,10 @@
 	onConfirm={confirmTransferAdmin}
 	onCancel={() => { showTransferDialog = false; }}
 />
+
+{#if isSpectator}
+	<SpectatorView />
+{:else}
 
 {#if isJailed && myPlayerState && localRole}
 	<JailedScreen
@@ -836,6 +883,8 @@
 											onAnnounceKaban={handleAnnounceKaban}
 											onAdvanceYear={handleAdvanceYear}
 											onSendAudit={handleSendAuditToCoa}
+											onEnterDayPhase={handleEnterDayPhase}
+											onEnterNightPhase={handleEnterNightPhase}
 										/>
 
 										<AdminProjectPanel
@@ -849,7 +898,10 @@
 											onAutoJail={handleAdminAutoJail}
 											onTokhang={handleAdminTokhang}
 											onSuhol={handleAdminSuhol}
+											onNakaw={handleNakaw}
 										/>
+
+										<AdminUndoButton onUndo={handleUndo} />
 
 										<AdminRoleDistributionPanel
 											{isTransferring}
@@ -914,4 +966,6 @@
 			</div>
 		</main>
 	</div>
+{/if}
+
 {/if}

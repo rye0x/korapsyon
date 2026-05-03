@@ -1,6 +1,7 @@
 import type { Participant, PlayerRole, AdminMessage } from '$lib/types/game';
 import type {
 	PeerMessage,
+	SpectatorEvent,
 	YouWereKickedPayload,
 	ParticipantJoinPayload,
 	ParticipantLeavePayload,
@@ -41,6 +42,10 @@ export interface MessageHandlers {
 	onAdminTransferNotice?: ((payload: unknown) => void) | null;
 	onStateSync?: ((payload: unknown) => void) | null;
 	onSpectatorSync?: ((payload: unknown) => void) | null;
+	onSpectatorEvent?: ((event: SpectatorEvent) => void) | null;
+	onPhaseBanner?: ((payload: { phase: 'day' | 'night'; year: number }) => void) | null;
+	onIntroSlide?: ((payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => void) | null;
+	onIntroCountdown?: ((payload: { count: number }) => void) | null;
 }
 
 /** Routes a PeerMessage to its handler. Caller handles connection-bound cases
@@ -148,6 +153,18 @@ export function routeMessage(message: PeerMessage, h: MessageHandlers): void {
 			break;
 		case 'spectator-sync':
 			h.onSpectatorSync?.(message.payload);
+			break;
+		case 'spectator-event':
+			h.onSpectatorEvent?.(message.payload as SpectatorEvent);
+			break;
+		case 'phase-banner':
+			h.onPhaseBanner?.(message.payload as { phase: 'day' | 'night'; year: number });
+			break;
+		case 'intro-slide':
+			h.onIntroSlide?.(message.payload as { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] });
+			break;
+		case 'intro-countdown':
+			h.onIntroCountdown?.(message.payload as { count: number });
 			break;
 	}
 }

@@ -7,6 +7,7 @@ import type {
 	WinResult,
 	PlayerRole
 } from '$lib/types/game';
+import type { SpectatorEvent } from '$lib/services/peer-types';
 import { DEFAULT_PROJECT_STATE, SMALL_PROJECTS, LARGE_PROJECTS } from './game-data';
 import { randomPickOne } from './game-helpers';
 import { peerService } from '$lib/services/peer.svelte';
@@ -16,6 +17,7 @@ export interface ProjectDeps {
 	saveGameSession: () => void;
 	broadcastTrackerUpdate: () => void;
 	triggerWinIfMet: () => WinResult | null;
+	emitSpectator: (event: SpectatorEvent) => void;
 }
 
 function getActivePlayers(state: GameState): PlayerRole[] {
@@ -32,7 +34,7 @@ function effectiveCommitteeSize(state: GameState, card: ProjectCard): number {
 }
 
 export function createProjectActions(state: GameState, deps: ProjectDeps) {
-	const { saveGameSession, broadcastTrackerUpdate, triggerWinIfMet } = deps;
+	const { saveGameSession, broadcastTrackerUpdate, triggerWinIfMet, emitSpectator } = deps;
 
 	function initiateProjectSelection(): boolean {
 		if (!roomStore.isAdmin || !state.presidentId) return false;
@@ -85,6 +87,7 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 			timestamp: Date.now()
 		});
 
+		emitSpectator({ type: 'decision', message: 'The President is deliberating on which national project to pursue…' });
 		return true;
 	}
 
@@ -117,6 +120,8 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 			payload: { project: chosen },
 			timestamp: Date.now()
 		});
+
+		emitSpectator({ type: 'decision', message: `Project chosen: ${chosen.name}` });
 	}
 
 	function receiveProjectSelected(project: ProjectCard): void {
@@ -155,6 +160,7 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 			timestamp: Date.now()
 		});
 
+		emitSpectator({ type: 'decision', message: `The committee for ${state.project.selectedProject?.name} has been assembled…` });
 		return true;
 	}
 
@@ -190,6 +196,7 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 			timestamp: Date.now()
 		});
 
+		emitSpectator({ type: 'decision', message: `The committee is now voting on ${state.project.selectedProject?.name ?? 'the project'}…` });
 		return true;
 	}
 
@@ -253,6 +260,16 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 			payload: { project, result, votes: state.project.votes },
 			timestamp: Date.now()
 		});
+
+		emitSpectator({
+			type: 'project-outcome',
+			projectName: project.name,
+			result,
+			cost: project.cost,
+			kickback: project.kickback,
+			votes: state.project.votes.map((v) => ({ name: v.participantName, vote: v.vote }))
+		});
+		setTimeout(() => emitSpectator({ type: 'discussion-open' }), 6000);
 	}
 
 	function receiveVoteSubmitted(vote: CommitteeVote): void {
