@@ -6,7 +6,7 @@ A simple guide for the admin running the table.
 
 | Tracker | Public or Private | Notes |
 |---|---|---|
-| Public Spending | Good only | Goes up when a Good Politician on a winning committee voted Support |
+| Public Spending | Good only | Goes up when a Good Politician sat on a winning committee (regardless of vote) |
 | Corruption Fund | Bad only (private) | Theft + kickbacks. Suhol and Tokhang spend from this |
 | Kaban ng Bayan | Public | Drops from theft and project cost. Refilled by yearly revenue |
 | Strike counter | Public | 0, 1, or 2 per player |
@@ -238,7 +238,7 @@ When the committee vote ends:
 
 - **Success** (majority Support).
   - Pull the project cost from the Kaban ng Bayan privately.
-  - If a Good Politician on the committee voted Support, raise Public Spending by the cost.
+  - If a Good Politician was on the committee (regardless of vote), raise Public Spending by the cost.
   - If a Corrupt Politician was on the committee (regardless of vote), add the kickback to the Corruption Fund and flag next Year's audit `Kickback: Yes`.
   - Say: *"The project succeeds."*
 - **Failure** (tie or majority Oppose).
