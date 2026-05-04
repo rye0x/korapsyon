@@ -85,14 +85,16 @@ export function createAbilityActions(state: GameState, deps: AbilityDeps) {
 
 	function applyHitman(targetId: string): boolean {
 		if (!roomStore.isAdmin) return false;
+
+		const ps = state.playerStates[targetId];
+		if (!ps || ps.status === 'eliminated') return false;
+		if (state.lawyerProtectedId === targetId) return false;
+
 		const { HITMAN_COST } = computeAbilityCosts(
 			state.trackers.publicSpendingTarget,
 			state.trackers.corruptionFundTarget
 		);
 		if (!spendCorruptionFund(HITMAN_COST)) return false;
-
-		const ps = state.playerStates[targetId];
-		if (!ps || ps.status === 'eliminated') return false;
 
 		ps.status = 'eliminated';
 		ps.strikes = 2;
@@ -181,6 +183,10 @@ export function createAbilityActions(state: GameState, deps: AbilityDeps) {
 
 	function executeAutoJail(targetId: string): boolean {
 		if (!roomStore.isAdmin) return false;
+
+		const ps = state.playerStates[targetId];
+		if (!ps || ps.status === 'eliminated') return false;
+
 		const { AUTO_JAIL_COST } = computeAbilityCosts(
 			state.trackers.publicSpendingTarget,
 			state.trackers.corruptionFundTarget
