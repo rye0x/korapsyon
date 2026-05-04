@@ -36,7 +36,7 @@
 				<div class="text-center">
 					<Dialog.Title class="text-2xl text-emerald-500">Project Succeeded!</Dialog.Title>
 					<Dialog.Description>
-						The committee voted to support the project.
+						{supportCount} Support · {opposeCount} Oppose
 					</Dialog.Description>
 				</div>
 			{:else}
@@ -46,7 +46,7 @@
 				<div class="text-center">
 					<Dialog.Title class="text-2xl text-red-500">Project Failed</Dialog.Title>
 					<Dialog.Description>
-						The committee did not reach majority support.
+						{supportCount} Support · {opposeCount} Oppose
 					</Dialog.Description>
 				</div>
 			{/if}

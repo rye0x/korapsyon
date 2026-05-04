@@ -9,8 +9,8 @@ Each Year the President picks between **two project cards** (one small, one larg
 | Field | Description |
 |---|---|
 | Project name | Flavor only |
-| Project cost | Pulled from the Kaban ng Bayan if the project succeeds. Also the amount added to Public Spending if a Good Politician on the committee voted Support. |
-| Kickback | Fixed amount added to the [Corruption Fund](/mechanics/kickbacks) if a Corrupt Politician on the committee voted Support. |
+| Project cost | Pulled from the Kaban ng Bayan if the project succeeds. Also the amount added to Public Spending if a Good Politician sat on the committee (regardless of vote). |
+| Kickback | Fixed amount added to the [Corruption Fund](/mechanics/kickbacks) if a Corrupt Politician sat on the committee (regardless of vote). |
 | Required committee size | Odd number: 1, 3, 5, or 7 |
 
 ::: info Cost = Value
@@ -57,7 +57,7 @@ These are every project card in the pool right now. Each Year the President is o
 | L8 | Disaster Relief Housing | 4 | 3 | 5 |
 
 ::: info Reading the card
-Cost or Value is the same number. It is pulled from the Kaban ng Bayan on success and can also be added to Public Spending if a Good Politician on the committee voted Support. The Kickback column is the bonus added to the Corruption Fund if a Corrupt Politician on the committee voted Support when the project succeeds.
+Cost or Value is the same number. It is pulled from the Kaban ng Bayan on success and is added to Public Spending if a Good Politician sat on the committee (regardless of vote). The Kickback column is the bonus added to the Corruption Fund if a Corrupt Politician sat on the committee (regardless of vote) when the project succeeds.
 :::
 
 ## Committee Selection
@@ -84,8 +84,8 @@ Each chosen committee member casts a secret vote of **Support** or **Oppose**.
 
 **Success:**
 1. The moderator pulls the project cost from the Kaban ng Bayan privately.
-2. If a Good Politician on the committee voted Support, Public Spending goes up by the project cost.
-3. If a Corrupt Politician on the committee voted Support, the kickback printed on the card is added to the Corruption Fund. The COA report is flagged `Kickback: Yes`.
+2. If a Good Politician was on the committee (regardless of vote), Public Spending goes up by the project cost.
+3. If a Corrupt Politician was on the committee (regardless of vote), the kickback printed on the card is added to the Corruption Fund. The COA report is flagged `Kickback: Yes`.
 4. Each committee member's vote (Support or Oppose) is saved into next Year's COA audit.
 5. Announce: *"The project succeeds."*
 

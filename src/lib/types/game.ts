@@ -8,6 +8,12 @@ export type RoleType =
 
 export type GamePhase = 'lobby' | 'role-reveal' | 'day' | 'night' | 'voting' | 'ended';
 
+export type CinematicOverlay =
+	| { type: 'phase-banner'; phase: 'day' | 'night'; year: number }
+	| { type: 'year-banner'; year: number }
+	| { type: 'intro-slide'; slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }
+	| { type: 'intro-countdown'; count: number };
+
 export type RoleAlignment = 'good' | 'corrupt' | 'neutral';
 
 export interface Role {
@@ -28,8 +34,16 @@ export interface Participant {
 	id: string;
 	name: string;
 	isAdmin: boolean;
+	isSpectator?: boolean;
 	joinedAt: number;
 	peerId?: string;
+}
+
+export interface GameEvent {
+	year: number;
+	timestamp: number;
+	message: string;
+	category: 'steal' | 'ability' | 'project' | 'jail' | 'year' | 'win';
 }
 
 // --- Player in-game status ---
@@ -56,17 +70,10 @@ export interface Trackers {
 
 // --- Audit system ---
 
-export interface AuditCommitteeMember {
-	id: string;
-	name: string;
-	vote: VoteChoice;
-}
-
 export interface AuditEntry {
 	year: number;
 	projectName: string;
-	committee: AuditCommitteeMember[];
-	kickbackOccurred: boolean; // true if any Corrupt voted Support on success
+	kickbackOccurred: boolean;
 }
 
 // --- COA report sent to COA player ---
@@ -74,13 +81,7 @@ export interface AuditEntry {
 export interface CoaReport {
 	year: number;
 	projectName: string;
-	committee: AuditCommitteeMember[];
 	kickbackOccurred: boolean;
-	kabanNgBayan: number;
-	publicSpending: number;
-	publicSpendingTarget: number;
-	corruptionFund: number;
-	corruptionFundTarget: number;
 	// If true, COA is muted this round — the audit is still accurate but they cannot speak during Discussion.
 	silenced?: boolean;
 }
@@ -104,9 +105,12 @@ export interface GameState {
 	coaInbox: CoaReport[]; // what COA has received
 	stealThisYear: number; // night phase steal amount (only applied if all free Corrupt agreed)
 	coaSilencedThisYear: boolean; // Suhol (Silence COA): COA still sees the audit but cannot speak this round
+	lawyerProtectedId: string | null; // reset each year; Tokhang on this player is blocked
+	gameLog: GameEvent[]; // admin-visible chronological event log
 	winCondition: WinResult | null;
 	showNightAction: boolean; // for corrupt politicians
 	showCoaInbox: boolean; // for COA
+	cinematicOverlay: CinematicOverlay | null;
 }
 
 export interface WinResult {
@@ -175,6 +179,8 @@ export interface ExportedGameState {
 	audits: AuditEntry[];
 	stealThisYear: number;
 	coaSilencedThisYear: boolean;
+	lawyerProtectedId: string | null;
+	gameLog: GameEvent[];
 	winCondition: WinResult | null;
 }
 

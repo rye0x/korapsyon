@@ -26,6 +26,7 @@ interface StoredSession {
 	participantId: string;
 	participantName: string;
 	isAdmin: boolean;
+	isSpectator?: boolean;
 	joinedAt: number;
 }
 
@@ -80,6 +81,7 @@ function createRoomStore() {
 	}
 
 	let getGameStateForSync: (() => ExportedGameState | null) | null = null;
+	let getLastSpectatorEventForSync: (() => unknown) | null = null;
 
 	let gameStartCallback: ((roleAssignments: PlayerRole[]) => void) | null = null;
 	let gameRoleAssignmentCallback: ((role: PlayerRole) => void) | null = null;
@@ -119,11 +121,60 @@ function createRoomStore() {
 		if (callbacks.onProjectPhaseUpdate) projectPhaseUpdateCallback = callbacks.onProjectPhaseUpdate;
 	}
 
-	function handleHostReconnect() {
+	let hostReconnectInFlight = false;
+
+	/** Soft reconnect: keep the player's UI/game state intact and just rebuild the
+	 *  data channel. Reloading the page (the previous behavior) was destructive on
+	 *  every brief blip — players lost the participant list, banners, and any
+	 *  open dialogs until the host re-broadcast everything. */
+	async function handleHostReconnect() {
 		if (!state.code || !state.localParticipant || state.isAdmin) return;
 		if (adminTransferInProgress) return;
-		if (browser) {
-			window.location.reload();
+		if (hostReconnectInFlight) return;
+		hostReconnectInFlight = true;
+
+		const roomCode = state.code;
+		state.isReconnecting = true;
+		state.connectionStatus = 'connecting';
+		state.isConnected = false;
+
+		try {
+			let conn;
+			try {
+				conn = await peerService.reconnectToHostWithBackoff(roomCode, 10);
+			} catch {
+				/** Our local peer instance might have been torn down too (signaling
+				 *  closed by the server, browser bfcache, etc). Re-init and retry. */
+				peerService.destroy();
+				const newPeerId = await peerService.initializePeer(roomCode, false);
+				if (state.localParticipant) {
+					state.localParticipant = { ...state.localParticipant, peerId: newPeerId };
+				}
+				conn = await peerService.reconnectToHostWithBackoff(roomCode, 10);
+			}
+
+			if (state.localParticipant) {
+				peerService.announceJoin(state.localParticipant, conn);
+				/** Ask the host to push fresh state for this peer (participant list +
+				 *  in-progress game state). The host already does this in
+				 *  handleAdminParticipantJoin, but explicitly requesting closes the
+				 *  edge case where our announce-join races a stale view. */
+				peerService.sendMessageToConn(conn, {
+					type: 'sync-request',
+					payload: null,
+					timestamp: Date.now()
+				});
+			}
+			state.isConnected = true;
+			state.connectionStatus = 'connected';
+			state.isReconnecting = false;
+		} catch (err) {
+			const msg = err instanceof Error ? err.message : 'Could not reconnect to host';
+			state.error = msg === 'Room not found' ? 'This room no longer exists' : 'Lost connection to the host';
+			state.connectionStatus = 'error';
+			state.isReconnecting = false;
+		} finally {
+			hostReconnectInFlight = false;
 		}
 	}
 
@@ -158,41 +209,111 @@ function createRoomStore() {
 		throw lastErr ?? new Error('Could not connect to the room host');
 	}
 
+	function rejectParticipantWithReason(participant: Participant, reason: string): void {
+		const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
+		if (!conn) return;
+		peerService.sendMessageToConn(conn, {
+			type: 'you-were-kicked',
+			payload: { reason },
+			timestamp: Date.now()
+		});
+		setTimeout(() => { try { conn.close(); } catch { /* ignore */ } }, 400);
+	}
+
+	/** Push the host's authoritative view to a single peer connection. Used both
+	 *  on participant-join (right after a player connects) and on sync-request
+	 *  (when a player explicitly asks for a refresh after a reconnect). Keeping
+	 *  this in one place ensures rejoining players always see the same screen
+	 *  the rest of the room sees. */
+	function pushFreshStateToConn(participant: Participant): void {
+		const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
+		if (!conn) return;
+
+		if (participant.isSpectator) {
+			const gameState = getGameStateForSync?.();
+			const lastEvent = getLastSpectatorEventForSync?.() ?? null;
+			peerService.sendParticipantList(state.participants, conn);
+			if (gameState) {
+				peerService.sendMessageToConn(conn, {
+					type: 'spectator-sync',
+					payload: { gameState, participants: state.participants, lastEvent },
+					timestamp: Date.now()
+				});
+			}
+			return;
+		}
+
+		const gameState = getGameStateForSync?.();
+		if (gameState && gameState.phase !== 'lobby') {
+			const playerRole = gameState.playerRoles.find((pr) => pr.participantId === participant.id);
+			if (playerRole) {
+				peerService.sendMessageToConn(conn, {
+					type: 'state-sync',
+					payload: { gameState, localRole: playerRole, participants: state.participants },
+					timestamp: Date.now()
+				});
+				return;
+			}
+		}
+		peerService.sendParticipantList(state.participants, conn);
+	}
+
+	function handleAdminParticipantJoin(participant: Participant): void {
+		if (participant.isSpectator) {
+			const existingSpectator = state.participants.find(
+				(p) => p.isSpectator && p.id !== participant.id
+			);
+			if (existingSpectator) {
+				rejectParticipantWithReason(
+					participant,
+					'A spectator is already watching this room. Only 1 spectator is allowed.'
+				);
+				return;
+			}
+			addParticipant(participant);
+			pushFreshStateToConn(participant);
+			/** Other players need to see the spectator count update too. */
+			peerService.sendParticipantList(state.participants);
+			return;
+		}
+
+		const gameState = getGameStateForSync?.();
+		if (gameState && gameState.phase !== 'lobby') {
+			const playerRole = gameState.playerRoles.find((pr) => pr.participantId === participant.id);
+			if (!playerRole) {
+				rejectParticipantWithReason(
+					participant,
+					'Game has already started. This room is no longer accepting new players.'
+				);
+				return;
+			}
+			addParticipant(participant);
+			pushFreshStateToConn(participant);
+			/** Tell everyone else this player is back so the lobby/roster updates. */
+			peerService.sendParticipantList(state.participants);
+			return;
+		}
+
+		addParticipant(participant);
+		/** Single broadcast covers both the joiner and everyone else — the joiner
+		 *  is already in `connectedPeers` once the conn opened, so it receives the
+		 *  same broadcast. (Previously we sent direct + broadcast → joiner got
+		 *  the list twice and could briefly render a flickering count.) */
+		peerService.sendParticipantList(state.participants);
+	}
+
+	function handleSyncRequest(remotePeerId: string): void {
+		if (!state.isAdmin) return;
+		const participant = state.participants.find((p) => p.peerId === remotePeerId);
+		if (!participant) return;
+		pushFreshStateToConn(participant);
+	}
+
 	function setupPeerCallbacks() {
 		peerService.setCallbacks({
 			onParticipantJoin: (participant) => {
 				if (state.isAdmin) {
-					const gameState = getGameStateForSync?.();
-					if (gameState && gameState.phase !== 'lobby') {
-						const playerRole = gameState.playerRoles.find(
-							(pr) => pr.participantId === participant.id
-						);
-						if (!playerRole) {
-							// Game in progress — reject players who were never assigned a role
-							const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
-							if (conn) {
-								peerService.sendMessageToConn(conn, {
-									type: 'you-were-kicked',
-									payload: { reason: 'Game has already started. This room is no longer accepting new players.' },
-									timestamp: Date.now()
-								});
-								setTimeout(() => { try { conn.close(); } catch { /* ignore */ } }, 400);
-							}
-							return;
-						}
-						addParticipant(participant);
-						const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
-						if (conn) {
-							peerService.sendMessageToConn(conn, {
-								type: 'state-sync',
-								payload: { gameState, localRole: playerRole, participants: state.participants },
-								timestamp: Date.now()
-							});
-						}
-						return;
-					}
-					addParticipant(participant);
-					peerService.sendParticipantList(state.participants);
+					handleAdminParticipantJoin(participant);
 				} else {
 					addParticipant(participant);
 				}
@@ -266,6 +387,9 @@ function createRoomStore() {
 			},
 			onProjectPhaseUpdate: (payload) => {
 				projectPhaseUpdateCallback?.(payload);
+			},
+			onSyncRequest: (conn) => {
+				handleSyncRequest(conn.peer);
 			}
 		});
 	}
@@ -396,6 +520,59 @@ function createRoomStore() {
 		}
 	}
 
+	async function joinAsSpectator(code: string, participantName: string): Promise<boolean> {
+		const normalizedCode = code.toUpperCase().trim();
+		const participantId = generateParticipantId();
+		const joinedAt = Date.now();
+
+		setStoredName(participantName);
+		setupPeerCallbacks();
+
+		state = {
+			code: normalizedCode,
+			isAdmin: false,
+			participants: [],
+			localParticipant: null,
+			isConnected: false,
+			connectionStatus: 'connecting',
+			error: null,
+			isReconnecting: false
+		};
+
+		try {
+			const peerId = await peerService.initializePeer(normalizedCode, false);
+
+			const localParticipant: Participant = {
+				id: participantId,
+				name: participantName,
+				isAdmin: false,
+				isSpectator: true,
+				joinedAt,
+				peerId
+			};
+
+			state.localParticipant = localParticipant;
+			state.participants = [localParticipant];
+
+			const conn = await connectToHostWithRetry(normalizedCode, 3);
+			peerService.announceJoin(localParticipant, conn);
+
+			state.isConnected = true;
+			state.connectionStatus = 'connected';
+
+			saveSession({ code: normalizedCode, participantId, participantName, isAdmin: false, isSpectator: true, joinedAt });
+			return true;
+		} catch (err) {
+			const msg = err instanceof Error ? err.message : 'Failed to join as spectator';
+			state.error = msg === 'Room not found' ? 'This room no longer exists' : msg;
+			state.connectionStatus = 'error';
+			state.isConnected = false;
+			peerService.destroy();
+			clearStoredSession();
+			throw err;
+		}
+	}
+
 	async function reconnectToRoom(roomCode: string): Promise<boolean> {
 		const session = getStoredSession();
 		
@@ -427,6 +604,7 @@ function createRoomStore() {
 				id: session.participantId,
 				name: session.participantName,
 				isAdmin: session.isAdmin,
+				isSpectator: session.isSpectator ?? false,
 				joinedAt: session.joinedAt,
 				peerId
 			};
@@ -572,7 +750,7 @@ function createRoomStore() {
 		if (!state.isAdmin || !state.code) return false;
 
 		const target = state.participants.find((p) => p.id === newAdminParticipantId);
-		if (!target?.peerId || target.isAdmin) return false;
+		if (!target?.peerId || target.isAdmin || target.isSpectator) return false;
 
 		const conn = peerService.getConnection(target.peerId);
 		if (!conn) return false;
@@ -752,11 +930,15 @@ function createRoomStore() {
 		get isReconnecting() {
 			return state.isReconnecting;
 		},
+		get isSpectator() {
+			return state.localParticipant?.isSpectator ?? false;
+		},
 		getStoredName,
 		getStoredSession,
 		hasStoredSession,
 		createRoom,
 		joinRoom,
+		joinAsSpectator,
 		reconnectToRoom,
 		leaveRoom,
 		kickParticipant,
@@ -771,6 +953,9 @@ function createRoomStore() {
 		acceptAdminTransfer,
 		setGameStateGetter(getter: () => ExportedGameState | null) {
 			getGameStateForSync = getter;
+		},
+		setLastSpectatorEventGetter(getter: () => unknown) {
+			getLastSpectatorEventForSync = getter;
 		}
 	};
 }

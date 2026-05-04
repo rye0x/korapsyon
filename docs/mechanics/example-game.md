@@ -46,8 +46,8 @@ Election: B elected President (serves Years 1 and 2).
 Governance: B picks the Large Project (cost 5, kickback 4, committee 5). Selects: A, C, G, I, J.
 
 Votes: A Support, C Support, G Support, I Support, J Oppose. 4 of 5, so it **succeeds**.
-- A is a Good Politician who voted Support, so Public Spending = **5**.
-- C is a Corrupt Politician who voted Support, so Corruption Fund += 4 = **7**.
+- A is a Good Politician on the committee, so Public Spending = **5**.
+- C is a Corrupt Politician on the committee, so Corruption Fund += 4 = **7**.
 - COA report saved: `Spending: 5 · Kickback: Yes · Votes: A=Support, C=Support, G=Support, I=Support, J=Oppose`.
 
 Discussion: G drops a vague hint that someone on the committee is Bad aligned but does not name a player yet.
@@ -80,8 +80,8 @@ B is still President (Year 2 of the term).
 Governance: B picks the Small Project (cost 2, kickback 1, committee 3). Selects: A, D, K.
 
 Votes: A Support, D Support, K Support. 3 of 3, so it **succeeds**.
-- A voted Support, so Public Spending += 2 = **7**.
-- D voted Support, so Corruption Fund += 1 = **11**.
+- A is a Good Politician on the committee, so Public Spending += 2 = **7**.
+- D is a Corrupt Politician on the committee, so Corruption Fund += 1 = **11**.
 - COA report saved: `Spending: 2 · Kickback: Yes · Votes: A=Support, D=Support, K=Support`.
 
 The COA shares the Year 1 audit: *"Spending 5, kickback occurred. Votes: A=Support, C=Support, G=Support, I=Support, J=Oppose."* The table notes that C voted Support and a kickback occurred.
@@ -117,7 +117,7 @@ Revenue: 11 active players × 1 = +11. (C and I are suspended. Neither pays.)
 
 B's term ends. A is elected President (serves Years 3 and 4).
 
-Governance: A picks the Large Project (cost 6, kickback 5, committee 7). A leaves D and E off the committee. Committee: A, B, F, G, H, K, L. All Good or neutral. Project succeeds. No Corrupt on the committee, so no kickback. A voted Support, so Public Spending += 6 = **13**.
+Governance: A picks the Large Project (cost 6, kickback 5, committee 7). A leaves D and E off the committee. Committee: A, B, F, G, H, K, L. All Good or neutral. Project succeeds. No Corrupt on the committee, so no kickback. A (Good Politician) is on the committee, so Public Spending += 6 = **13**.
 - COA report saved: `Spending: 6 · Kickback: No · Votes: [all Support]`.
 
 The COA shares the Year 2 audit: *"Spending 2, kickback occurred. Votes: A=Support, D=Support, K=Support."* Combined with the Year 1 read on C, both C and D are now strongly identified.
@@ -197,7 +197,7 @@ Governance: B picks the Large Project (cost 6, kickback 5, committee 7). B leave
 | Year | Mechanic shown |
 |---|---|
 | Setup | Corrupt recognition only. No steal at setup. |
-| 1 | Corrupt steal in the Hidden Phase, kickback added on Support, COA last in order |
+| 1 | Corrupt steal in the Hidden Phase, kickback added when a Corrupt sits on the committee, COA last in order |
 | 2 | Ombudsperson openly names suspects in Discussion, Lawyer Protect saves D, C gets a first strike |
 | 3 | COA shares the Year 2 audit (one Year delay), clean committee strategy, D first strike |
 | 4 | Two Corrupt suspended, one Corrupt still free to steal, table size shrinks, E first strike |

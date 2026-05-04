@@ -7,6 +7,7 @@
 	import Users from '@lucide/svelte/icons/users';
 	import UserX from '@lucide/svelte/icons/user-x';
 	import Star from '@lucide/svelte/icons/star';
+	import Eye from '@lucide/svelte/icons/eye';
 	import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
 
 	interface Props {
@@ -27,10 +28,14 @@
 		onTransferAdmin
 	}: Props = $props();
 
+	const playerCount = $derived(participants.filter((p) => !p.isAdmin && !p.isSpectator).length);
+
 	const sortedParticipants = $derived(
 		[...participants].sort((a, b) => {
 			if (a.isAdmin && !b.isAdmin) return -1;
 			if (!a.isAdmin && b.isAdmin) return 1;
+			if (a.isSpectator && !b.isSpectator) return 1;
+			if (!a.isSpectator && b.isSpectator) return -1;
 			return a.joinedAt - b.joinedAt;
 		})
 	);
@@ -40,7 +45,7 @@
 	<Card.Header>
 		<Card.Title class="flex items-center gap-2 text-lg">
 			<Users class="h-5 w-5" />
-			Participants ({participants.length})
+			Players ({playerCount})
 		</Card.Title>
 	</Card.Header>
 	<Card.Content>
@@ -53,23 +58,26 @@
 			<ul class="flex flex-col gap-2">
 				{#each sortedParticipants as participant (participant.id)}
 					<li
-						class="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors {participant.id ===
-						localParticipantId
-							? 'border-primary/50 bg-primary/5'
-							: ''} {participant.id === presidentId
-							? 'border-amber-500/50 bg-amber-500/5'
-							: ''}"
+						class="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors
+							{participant.id === localParticipantId ? 'border-primary/50 bg-primary/5' : ''}
+							{participant.id === presidentId ? 'border-amber-500/50 bg-amber-500/5' : ''}
+							{participant.isSpectator ? 'border-violet-500/30 bg-violet-500/5' : ''}"
 					>
 						<div class="relative">
 							<div
-								class="flex h-9 w-9 items-center justify-center rounded-full {participant.isAdmin
-									? 'bg-amber-500/10 text-amber-500'
-									: participant.id === presidentId
+								class="flex h-9 w-9 items-center justify-center rounded-full
+									{participant.isAdmin
 										? 'bg-amber-500/10 text-amber-500'
-										: 'bg-muted text-muted-foreground'}"
+										: participant.isSpectator
+											? 'bg-violet-500/10 text-violet-500'
+											: participant.id === presidentId
+												? 'bg-amber-500/10 text-amber-500'
+												: 'bg-muted text-muted-foreground'}"
 							>
 								{#if participant.isAdmin}
 									<Crown class="h-4 w-4" />
+								{:else if participant.isSpectator}
+									<Eye class="h-4 w-4" />
 								{:else if participant.id === presidentId}
 									<Star class="h-4 w-4" />
 								{:else}
@@ -91,15 +99,17 @@
 							<span class="text-xs text-muted-foreground">
 								{#if participant.isAdmin}
 									Administrator
+								{:else if participant.isSpectator}
+									Spectator
 								{:else if participant.id === presidentId}
 									President
 								{:else}
-									Participant
+									Player
 								{/if}
 							</span>
 						</div>
 						{#if isAdmin && participant.id !== localParticipantId && !participant.isAdmin}
-							{#if onTransferAdmin}
+							{#if onTransferAdmin && !participant.isSpectator}
 								<Button
 									type="button"
 									variant="ghost"

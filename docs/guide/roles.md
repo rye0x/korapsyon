@@ -53,7 +53,7 @@ During the Hidden Phase, every free (not jailed) Corrupt Politician must agree o
 The stolen amount is added to the **[Corruption Fund tracker](/mechanics/kickbacks)** and pulled out of the [Kaban ng Bayan](/mechanics/treasury) privately. The public treasury drop next Year will roll the steal in with project costs.
 
 ### Project Kickback *(Governance Phase, automatic)*
-When a Corrupt Politician sits on a successful project committee and votes Support, the kickback printed on the [project card](/mechanics/projects) is added to the **[Corruption Fund tracker](/mechanics/kickbacks)** automatically. Kickback amounts:
+When a Corrupt Politician sits on a successful project committee (regardless of vote), the kickback printed on the [project card](/mechanics/projects) is added to the **[Corruption Fund tracker](/mechanics/kickbacks)** automatically. Kickback amounts:
 
 | Project type | Kickback on card |
 |---|---|

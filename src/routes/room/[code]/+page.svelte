@@ -11,10 +11,12 @@
 	import * as Card from '$lib/components/ui/card';
 	import ParticipantsList from '$lib/components/ParticipantsList.svelte';
 	import RoomCodeDisplay from '$lib/components/RoomCodeDisplay.svelte';
-	import ConnectionStatus from '$lib/components/ConnectionStatus.svelte';
+	import GameHeader from '$lib/components/GameHeader.svelte';
+	import AdminProjectPanel from '$lib/components/AdminProjectPanel.svelte';
+	import AdminNightActionsPanel from '$lib/components/AdminNightActionsPanel.svelte';
+	import AdminRoleDistributionPanel from '$lib/components/AdminRoleDistributionPanel.svelte';
+	import PlayerGameView from '$lib/components/PlayerGameView.svelte';
 	import GameLobby from '$lib/components/GameLobby.svelte';
-	import RoleCard from '$lib/components/RoleCard.svelte';
-	import PresidentCard from '$lib/components/PresidentCard.svelte';
 	import RoleRevealDialog from '$lib/components/RoleRevealDialog.svelte';
 	import SendMessageDialog from '$lib/components/SendMessageDialog.svelte';
 	import IncomingMessageDialog from '$lib/components/IncomingMessageDialog.svelte';
@@ -23,35 +25,26 @@
 	import CommitteeSelectionDialog from '$lib/components/CommitteeSelectionDialog.svelte';
 	import CommitteeVoteDialog from '$lib/components/CommitteeVoteDialog.svelte';
 	import ProjectResultDialog from '$lib/components/ProjectResultDialog.svelte';
-	import TrackerStrip from '$lib/components/TrackerStrip.svelte';
 	import AdminTrackerPanel from '$lib/components/AdminTrackerPanel.svelte';
 	import JailConfirmDialog from '$lib/components/JailConfirmDialog.svelte';
-	import NightActionDialog from '$lib/components/NightActionDialog.svelte';
 	import CoaInboxDialog from '$lib/components/CoaInboxDialog.svelte';
+	import AdminUndoButton from '$lib/components/AdminUndoButton.svelte';
+	import AdminAuditLogPanel from '$lib/components/AdminAuditLogPanel.svelte';
+	import { snapshotStore } from '$lib/stores/game-snapshots.svelte';
 	import WinDialog from '$lib/components/WinDialog.svelte';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import { toast } from 'svelte-sonner';
-	import * as Popover from '$lib/components/ui/popover';
 	import ChangeRoleDialog from '$lib/components/ChangeRoleDialog.svelte';
 	import AdminTransferDialog from '$lib/components/AdminTransferDialog.svelte';
 	import JailedScreen from '$lib/components/JailedScreen.svelte';
-	import type { ProjectCard, CommitteeVote, VoteChoice, ProjectPhase, PlayerGameState, WinResult, CoaReport, RoleType, Role } from '$lib/types/game';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-	import LogOut from '@lucide/svelte/icons/log-out';
-	import Crown from '@lucide/svelte/icons/crown';
+	import SilencedScreen from '$lib/components/SilencedScreen.svelte';
+	import SpectatorView from '$lib/components/SpectatorView.svelte';
+	import PhaseBanner from '$lib/components/PhaseBanner.svelte';
+	import { spectatorStore } from '$lib/stores/spectator.svelte';
+	import type { CinematicOverlay, ProjectCard, CommitteeVote, VoteChoice, ProjectPhase, PlayerGameState, WinResult, CoaReport, RoleType, Role } from '$lib/types/game';
+	import type { SpectatorEvent } from '$lib/services/peer-types';
 	import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
-	import Eye from '@lucide/svelte/icons/eye';
-	import Star from '@lucide/svelte/icons/star';
-	import StarOff from '@lucide/svelte/icons/star-off';
-	import MessageSquare from '@lucide/svelte/icons/message-square';
-	import UserX from '@lucide/svelte/icons/user-x';
-	import MoreVertical from '@lucide/svelte/icons/more-vertical';
-	import Briefcase from '@lucide/svelte/icons/briefcase';
-	import Shield from '@lucide/svelte/icons/shield';
-	import FileText from '@lucide/svelte/icons/file-text';
-	import FlaskConical from '@lucide/svelte/icons/flask-conical';
-	import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
 
 	const code = $derived(page.params.code);
 	let isInitializing = $state(true);
@@ -61,7 +54,6 @@
 	let sendMessageTargetName = $state('');
 	let showIncomingMessage = $state(false);
 	let showPresidentDialog = $state(false);
-	let openPopoverId = $state<string | null>(null);
 
 	// Project system state
 	let showProjectSelection = $state(false);
@@ -73,16 +65,25 @@
 	let showJailConfirm = $state(false);
 	let jailTargetId = $state('');
 	let jailTargetName = $state('');
-	let showNightAction = $state(false);
-	let nightActionRequest = $state<{ maxSteal: number; canSilenceCoa: boolean; canHitman: boolean; silenceCost: number; hitmanCost: number } | null>(null);
 	let showCoaInbox = $state(false);
 	let showWin = $state(false);
-	let pendingNightActions = $state<{ participantId: string; participantName: string; approveSteal: boolean; hitmanTarget?: string; silenceCoa?: boolean }[]>([]);
 	let showChangeRole = $state(false);
 	let showTransferDialog = $state(false);
 	let transferTargetId = $state('');
 	let transferTargetName = $state('');
 	let isTransferring = $state(false);
+
+	// Local banner overlay for players receiving phase-banner/intro events
+	let playerBannerOverlay = $state<CinematicOverlay | null>(null);
+	let bannerClearTimer: ReturnType<typeof setTimeout> | null = null;
+
+	function showPlayerBanner(overlay: CinematicOverlay, durationMs = 5000): void {
+		if (bannerClearTimer) clearTimeout(bannerClearTimer);
+		playerBannerOverlay = overlay;
+		bannerClearTimer = setTimeout(() => { playerBannerOverlay = null; }, durationMs);
+	}
+
+	const isSpectator = $derived(roomStore.localParticipant?.isSpectator === true);
 
 	const isLocalPresident = $derived(
 		gameStore.presidentId != null &&
@@ -91,9 +92,7 @@
 
 	const localId = $derived(roomStore.localParticipant?.id ?? '');
 	const localRole = $derived(gameStore.localRole);
-	const isCorrupt = $derived(localRole?.type === 'corrupt-politician');
 	const isCoa = $derived(localRole?.type === 'coa');
-	const isGoodPolitician = $derived(localRole?.type === 'good-politician');
 	const myPlayerState = $derived(localId ? gameStore.playerStates[localId] : null);
 	const isJailed = $derived(
 		!roomStore.isAdmin &&
@@ -177,32 +176,19 @@
 			onPlayerJailed: (raw: unknown) => {
 				const p = raw as { participantId: string; playerStates: Record<string, PlayerGameState>; reason: string };
 				gameStore.receivePlayerJailed(p.participantId, p.playerStates);
-				const pr = gameStore.playerRoles.find((r) => r.participantId === p.participantId);
-				const name = pr?.participantName ?? 'A player';
-				if (p.reason === 'hitman') {
-					toast.error(`${name} has been permanently eliminated by the Hitman!`);
-				} else {
-					const ps = p.playerStates[p.participantId];
-					if (ps?.status === 'eliminated') {
-						toast.error(`${name} has been permanently eliminated!`);
-					} else {
-						toast.warning(`${name} has been jailed (Strike ${ps?.strikes ?? 1})`);
-					}
-				}
-			},
-			onNightActionRequest: (raw: unknown) => {
-				const req = raw as { maxSteal: number; canSilenceCoa: boolean; canHitman: boolean; silenceCost: number; hitmanCost: number };
-				if (isCorrupt) {
-					nightActionRequest = req;
-					showNightAction = true;
-				}
-			},
-			onNightActionSubmitted: (raw: unknown) => {
 				if (roomStore.isAdmin) {
-					const p = raw as { participantId: string; participantName: string; approveSteal: boolean; hitmanTarget?: string; silenceCoa?: boolean };
-					pendingNightActions = [...pendingNightActions, p];
-					toast.info(`Night action received from ${p.participantName}`);
-					handleApplyNightAction(p);
+					const pr = gameStore.playerRoles.find((r) => r.participantId === p.participantId);
+					const name = pr?.participantName ?? 'A player';
+					if (p.reason === 'hitman') {
+						toast.error(`${name} has been permanently eliminated by the Hitman!`);
+					} else {
+						const ps = p.playerStates[p.participantId];
+						if (ps?.status === 'eliminated') {
+							toast.error(`${name} has been permanently eliminated!`);
+						} else {
+							toast.warning(`${name} has been jailed (Strike ${ps?.strikes ?? 1})`);
+						}
+					}
 				}
 			},
 			onCoaAudit: (raw: unknown) => {
@@ -225,16 +211,8 @@
 				gameStore.receiveYearAdvanced(p.year, p.kabanNgBayan, p.playerStates);
 				toast.info(`Year ${p.year} has begun`);
 			},
-			onAutoJailTriggered: (raw: unknown) => {
-				const p = raw as { targetId: string; triggeredBy: string };
-				if (roomStore.isAdmin) {
-					const targetName = gameStore.playerRoles.find((r) => r.participantId === p.targetId)?.participantName ?? 'A player';
-					toast.warning(`Auto Jail triggered on ${targetName}! Review and confirm jail.`);
-				}
-			},
 			onCoaSilenced: (_raw: unknown) => {
 				gameStore.receiveCoaSilenced();
-				toast.warning('You have been silenced! You cannot speak this round.', { duration: 8000 });
 			},
 			onRoleChanged: (raw: unknown) => {
 				const p = raw as { role: Role };
@@ -242,6 +220,7 @@
 				toast.info(`Your role has been changed to: ${p.role.name}`);
 			},
 			onAdminTransfer: (raw: unknown) => {
+				if (isSpectator) return;
 				const payload = raw as import('$lib/types/game').AdminTransferPayload;
 				toast.info('You are becoming the new admin. Reconnecting...');
 				gameStore.importGameState(payload.gameState);
@@ -252,6 +231,7 @@
 				toast.info(`Admin role transferred to ${p.newAdminName}. Reconnecting...`);
 			},
 			onStateSync: (raw: unknown) => {
+				if (isSpectator) return;
 				const p = raw as {
 					gameState: import('$lib/types/game').ExportedGameState;
 					localRole: import('$lib/types/game').PlayerRole | null;
@@ -264,13 +244,35 @@
 					}
 					toast.success('Reconnected to game session');
 				}
-			}
+			},
+			onSpectatorSync: (raw: unknown) => {
+				if (!isSpectator) return;
+				const p = raw as { gameState: import('$lib/types/game').ExportedGameState; lastEvent?: SpectatorEvent };
+				if (p.gameState && p.gameState.phase !== 'lobby') {
+					gameStore.importGameState(p.gameState);
+				}
+				if (p.lastEvent) {
+					spectatorStore.enqueue(p.lastEvent);
+				}
+			},
+			onSpectatorEvent: (event: SpectatorEvent) => {
+				if (!isSpectator) return;
+				spectatorStore.enqueue(event);
+			},
+			onPhaseBanner: (payload: { phase: 'day' | 'night'; year: number }) => {
+				if (isSpectator) return;
+				showPlayerBanner({ type: 'phase-banner', phase: payload.phase, year: payload.year });
+			},
+			onIntroSlide: (_payload: unknown) => { /* players don't see team reveal */ },
+			onIntroCountdown: (_payload: unknown) => { /* players don't see intro countdown */ }
 		});
 
 		roomStore.setGameStateGetter(() => {
 			if (gameStore.phase === 'lobby') return null;
 			return gameStore.exportGameState();
 		});
+
+		roomStore.setLastSpectatorEventGetter(() => gameStore.getLastSpectatorEvent());
 
 		if (!code) {
 			isInitializing = false;
@@ -321,20 +323,33 @@
 	/** Player-side unload: tear down the DataChannel synchronously so the
 	 *  admin's `conn.on('close')` fires immediately and the ghost name is
 	 *  flushed from the lobby instead of waiting on the heartbeat timeout.
-	 *  Safari sometimes swallows the close event on tab close — pagehide is
-	 *  the only reliable signal there. */
+	 *
+	 *  IMPORTANT: do NOT destroy on every `pagehide`. On iOS Safari and Android
+	 *  Chrome, `pagehide` fires whenever the user switches apps, locks the
+	 *  screen, or pulls-to-refresh — even though the page is still alive in
+	 *  bfcache and the DataChannel is recoverable. Destroying there caused the
+	 *  cascade the user reported: any momentary backgrounding kicked the
+	 *  player and forced a full rejoin. We only tear down when the page is
+	 *  truly unloading (`event.persisted === false`), which Safari does set
+	 *  reliably on real navigations. */
 	$effect(() => {
 		if (!browser || roomStore.isAdmin) return;
-		const onUnload = () => {
+		const onBeforeUnload = () => {
 			try {
 				peerService.destroy();
 			} catch { /* best effort during unload */ }
 		};
-		window.addEventListener('beforeunload', onUnload);
-		window.addEventListener('pagehide', onUnload);
+		const onPageHide = (event: PageTransitionEvent) => {
+			if (event.persisted) return;
+			try {
+				peerService.destroy();
+			} catch { /* best effort during unload */ }
+		};
+		window.addEventListener('beforeunload', onBeforeUnload);
+		window.addEventListener('pagehide', onPageHide);
 		return () => {
-			window.removeEventListener('beforeunload', onUnload);
-			window.removeEventListener('pagehide', onUnload);
+			window.removeEventListener('beforeunload', onBeforeUnload);
+			window.removeEventListener('pagehide', onPageHide);
 		};
 	});
 
@@ -365,12 +380,6 @@
 	$effect(() => {
 		if (gameStore.winCondition && !showWin) {
 			showWin = true;
-		}
-	});
-
-	$effect(() => {
-		if (gameStore.showNightAction && isCorrupt) {
-			showNightAction = true;
 		}
 	});
 
@@ -440,32 +449,27 @@
 	}
 
 	function handleMakePresident(participantId: string) {
-		openPopoverId = null;
 		gameStore.setPresident(participantId);
 		const name = roomStore.participants.find((p) => p.id === participantId)?.name;
 		toast.success(`${name ?? 'Player'} is now the President`);
 	}
 
 	function handleEndPresidency() {
-		openPopoverId = null;
 		gameStore.endPresidency();
 		toast.info('Presidency has ended');
 	}
 
 	function handleOpenSendMessage(participantId: string, participantName: string) {
-		openPopoverId = null;
 		sendMessageTargetId = participantId;
 		sendMessageTargetName = participantName;
 		showSendMessageDialog = true;
 	}
 
 	function handleKickFromMain(participantId: string) {
-		openPopoverId = null;
 		roomStore.kickParticipant(participantId);
 	}
 
 	function handleOpenJail(participantId: string, participantName: string) {
-		openPopoverId = null;
 		jailTargetId = participantId;
 		jailTargetName = participantName;
 		showJailConfirm = true;
@@ -473,15 +477,19 @@
 
 	function handleConfirmJail() {
 		showJailConfirm = false;
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Jail: ${jailTargetName}`);
 		const success = gameStore.jailPlayer(jailTargetId);
 		if (success) {
 			const ps = gameStore.playerStates[jailTargetId];
 			if (ps?.status === 'eliminated') {
+				gameStore.logAction(`${jailTargetName} permanently eliminated`, 'jail');
 				toast.error(`${jailTargetName} has been permanently eliminated!`);
 			} else {
+				gameStore.logAction(`${jailTargetName} jailed (Strike ${ps?.strikes ?? 1})`, 'jail');
 				toast.warning(`${jailTargetName} has been jailed (Strike ${ps?.strikes ?? 1})`);
 			}
 		} else {
+			snapshotStore.popLatest();
 			toast.error('Could not jail player.');
 		}
 	}
@@ -554,36 +562,52 @@
 		}
 	}
 
-	// --- Night action handler (admin side) ---
-	function handleApplyNightAction(action: { participantId: string; approveSteal: boolean; hitmanTarget?: string; silenceCoa?: boolean }) {
-		if (!roomStore.isAdmin) return;
-
-		// Nakaw consensus: record this Corrupt's vote. Resolution happens once all free Corrupt have voted.
-		const result = gameStore.recordStealVote(action.participantId, action.approveSteal);
-		if (result === 'approved') {
-			toast.success('Nakaw approved unanimously — the heist succeeds.');
-		} else if (result === 'rejected') {
-			toast.warning('Nakaw rejected — at least one Corrupt voted No. No steal this year.');
-		}
-
-		// Suhol (Silence COA)
-		if (action.silenceCoa) {
-			const ok = gameStore.applySilenceCoa();
-			if (!ok) toast.error('Not enough Corruption Fund for Suhol.');
-		}
-
-		// Tokhang (Hitman)
-		if (action.hitmanTarget) {
-			const ok = gameStore.applyHitman(action.hitmanTarget);
-			if (!ok) toast.error('Tokhang failed — not enough Corruption Fund or target already eliminated.');
+	// --- Admin ability execution ---
+	function handleAdminAutoJail(targetId: string) {
+		const name = gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Auto Jail: ${name}`);
+		const success = gameStore.executeAutoJail(targetId);
+		if (success) {
+			gameStore.logAction(`Auto Jail: ${name}`, 'jail');
+			toast.warning(`Auto Jail executed on ${name}.`);
+		} else {
+			snapshotStore.popLatest();
+			toast.error(`Not enough Public Spending (need ${gameStore.autoJailCost}).`);
 		}
 	}
 
-	// --- Night action submit (corrupt player) ---
-	function handleNightActionSubmit(approveSteal: boolean, hitmanTarget?: string, silenceCoa?: boolean) {
-		showNightAction = false;
-		gameStore.submitNightAction(approveSteal, hitmanTarget, silenceCoa);
-		toast.success('Night action submitted.');
+	function handleAdminTokhang(targetId: string) {
+		const name = gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Tokhang: ${name}`);
+		const success = gameStore.applyHitman(targetId);
+		if (success) {
+			gameStore.logAction(`Tokhang: ${name} eliminated`, 'ability');
+			toast.error(`Tokhang executed — ${name} permanently eliminated.`);
+		} else {
+			snapshotStore.popLatest();
+			toast.error('Tokhang failed — not enough Corruption Fund or target unavailable.');
+		}
+	}
+
+	function handleNakaw(confirmed: boolean) {
+		if (confirmed) {
+			snapshotStore.takeSnapshot(gameStore.exportGameState(), 'Nakaw');
+			gameStore.executeNakaw(true);
+			gameStore.logAction(`Nakaw: ${gameStore.state.stealThisYear} stolen from Kaban`, 'steal');
+			toast.success(`Nakaw executed — ${gameStore.state.stealThisYear} stolen from Kaban.`);
+		} else {
+			gameStore.executeNakaw(false);
+			toast.info('Nakaw skipped for this year.');
+		}
+	}
+
+	function handleAdminSuhol() {
+		const success = gameStore.applySilenceCoa();
+		if (success) {
+			toast.warning('COA silenced via Suhol.');
+		} else {
+			toast.error('Suhol failed — not enough Corruption Fund.');
+		}
 	}
 
 	// --- COA ---
@@ -596,27 +620,44 @@
 		}
 	}
 
+	// --- Phase transitions ---
+	function handleEnterDayPhase() {
+		gameStore.enterDayPhase();
+		toast.info('Day Phase beginning…');
+	}
+
+	function handleEnterNightPhase() {
+		gameStore.enterNightPhase();
+		toast.info('Night Phase beginning…');
+	}
+
 	// --- Year advancement ---
 	function handleAdvanceYear() {
+		const fromYear = gameStore.trackers.year;
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Year ${fromYear} → ${fromYear + 1}`);
 		gameStore.advanceYear();
+		gameStore.logAction(`Year ${fromYear} → ${gameStore.trackers.year}`, 'year');
 		toast.success(`Advanced to Year ${gameStore.trackers.year}`);
+	}
+
+	// --- Undo last action ---
+	function handleUndo() {
+		const snap = snapshotStore.popLatest();
+		if (!snap) return;
+		gameStore.importGameState(snap.state);
+		gameStore.logAction(`Undid: ${snap.label}`, 'ability');
+		peerService.broadcast({
+			type: 'state-sync',
+			payload: { gameState: snap.state, localRole: null, participants: roomStore.participants },
+			timestamp: Date.now()
+		});
+		toast.success(`Undid: ${snap.label}`);
 	}
 
 	// --- Announce Kaban ---
 	function handleAnnounceKaban() {
 		gameStore.announceKaban();
 		toast.success(`Kaban ng Bayan announced: ${gameStore.trackers.kabanNgBayan}`);
-	}
-
-	// --- Auto Jail (Good Politician) ---
-	function handleAutoJail(targetId: string) {
-		const success = gameStore.triggerAutoJail(targetId);
-		if (success) {
-			const name = gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
-			toast.warning(`Auto Jail triggered on ${name}. Moderator will confirm.`);
-		} else {
-			toast.error(`Not enough Public Spending (need ${gameStore.autoJailCost}).`);
-		}
 	}
 
 	// --- Change Role (admin testing) ---
@@ -634,7 +675,6 @@
 	// --- Admin Transfer ---
 	function handleTransferAdmin(participantId: string) {
 		const targetName = roomStore.participants.find((p) => p.id === participantId)?.name ?? 'Player';
-		openPopoverId = null;
 		transferTargetId = participantId;
 		transferTargetName = targetName;
 		showTransferDialog = true;
@@ -662,6 +702,16 @@
 </script>
 
 <Toaster position="top-center" />
+
+<!-- Phase/intro cinematic overlay for admin -->
+{#if !isSpectator && gameStore.cinematicOverlay}
+	<PhaseBanner overlay={gameStore.cinematicOverlay} />
+{/if}
+
+<!-- Phase/intro cinematic overlay for players (received via peer message) -->
+{#if !isSpectator && !roomStore.isAdmin && playerBannerOverlay}
+	<PhaseBanner overlay={playerBannerOverlay} />
+{/if}
 
 <RoleRevealDialog
 	bind:open={showRoleDialog}
@@ -727,17 +777,6 @@
 	onCancel={() => { showJailConfirm = false; }}
 />
 
-<NightActionDialog
-	bind:open={showNightAction}
-	request={nightActionRequest}
-	playerRoles={gameStore.playerRoles}
-	playerStates={gameStore.playerStates}
-	localId={localId}
-	corruptionFund={gameStore.trackers.corruptionFund}
-	onSubmit={handleNightActionSubmit}
-	onClose={() => { showNightAction = false; gameStore.closeNightAction(); }}
-/>
-
 <CoaInboxDialog
 	bind:open={showCoaInbox}
 	inbox={gameStore.coaInbox}
@@ -764,12 +803,19 @@
 	onCancel={() => { showTransferDialog = false; }}
 />
 
+{#if isSpectator}
+	<SpectatorView />
+{:else}
+
 {#if isJailed && myPlayerState && localRole}
 	<JailedScreen
 		playerState={myPlayerState}
-		roleName={localRole.name}
 		year={gameStore.trackers.year}
 	/>
+{/if}
+
+{#if !isJailed && localRole?.type === 'coa' && gameStore.coaSilencedThisYear}
+	<SilencedScreen />
 {/if}
 
 {#if isInitializing || roomStore.isReconnecting || isTransferring}
@@ -793,57 +839,13 @@
 	</div>
 {:else}
 	<div class="min-h-screen bg-background">
-		<header class="sticky top-0 z-10 border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
-			<div class="container mx-auto flex h-auto min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-2">
-				<div class="flex items-center gap-2 min-w-0">
-					<Button variant="ghost" size="icon" class="shrink-0" href="/" onclick={handleLeaveRoom}>
-						<ArrowLeft class="h-5 w-5" />
-					</Button>
-					<div class="flex flex-wrap items-center gap-1.5 min-w-0">
-						<span class="font-mono text-sm font-bold">{code}</span>
-						{#if roomStore.isAdmin}
-							<span class="flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-500">
-								<Crown class="h-3 w-3" />
-								Admin
-							</span>
-						{/if}
-						{#if gameStore.presidentName}
-							<span class="flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-600 truncate max-w-40">
-								<Star class="h-3 w-3 shrink-0" />
-								<span class="truncate">Pres: {gameStore.presidentName}</span>
-							</span>
-						{/if}
-						{#if gameStore.trackers.year > 0 && gameStore.phase !== 'lobby'}
-							<span class="rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-medium text-blue-500">
-								Year {gameStore.trackers.year}
-							</span>
-						{/if}
-						<ConnectionStatus
-							status={roomStore.connectionStatus}
-							connectedPeers={peerService.connectedPeersCount}
-						/>
-					</div>
-				</div>
-				<div class="flex items-center gap-2 shrink-0">
-					{#if gameStore.phase !== 'lobby' && gameStore.localRole && !roomStore.isAdmin}
-						<Button variant="outline" size="sm" class="gap-1.5" onclick={handleViewRole}>
-							<Eye class="h-4 w-4" />
-							<span class="hidden sm:inline">View Role</span>
-						</Button>
-					{/if}
-					{#if isCoa && gameStore.coaInbox.length > 0}
-						<Button variant="outline" size="sm" class="gap-1.5 text-blue-500 border-blue-500/30" onclick={() => { showCoaInbox = true; }}>
-							<FileText class="h-4 w-4" />
-							<span class="hidden sm:inline">Inbox ({gameStore.coaInbox.length})</span>
-						</Button>
-					{/if}
-					<Button variant="outline" size="sm" class="gap-1.5" onclick={handleLeaveRoom}>
-						<LogOut class="h-4 w-4" />
-						<span class="hidden sm:inline">Leave</span>
-					</Button>
-				</div>
-			</div>
-		</header>
+		<GameHeader
+			{code}
+			{isCoa}
+			onLeaveRoom={handleLeaveRoom}
+			onViewRole={handleViewRole}
+			onOpenCoaInbox={() => { showCoaInbox = true; }}
+		/>
 
 		<main class="container mx-auto px-4 py-4 sm:py-6">
 			<div class="grid gap-6 lg:grid-cols-3">
@@ -875,7 +877,7 @@
 									</div>
 							</Card.Content>
 						</Card.Root>
-					{:else if gameStore.phase === 'role-reveal'}
+					{:else}
 						<Card.Root class="h-full">
 							<Card.Header>
 								<Card.Title class="flex items-center gap-2">
@@ -884,22 +886,25 @@
 								</Card.Title>
 								<Card.Description>
 									{#if roomStore.isAdmin}
-										Players are viewing their assigned roles. You are the moderator.
+										{#if gameStore.phase === 'role-reveal'}
+											Players are viewing their assigned roles. You are the moderator.
+										{:else if gameStore.phase === 'day'}
+											Day Phase — session in progress.
+										{:else if gameStore.phase === 'night'}
+											Night Phase — awaiting actions.
+										{:else if gameStore.phase === 'voting'}
+											Voting in progress.
+										{:else if gameStore.phase === 'ended'}
+											Game has ended.
+										{/if}
 									{:else}
-										Review your role and prepare for the game to begin.
+										Round {gameStore.round} · {gameStore.phase}
 									{/if}
 								</Card.Description>
 							</Card.Header>
 							<Card.Content>
 								{#if roomStore.isAdmin}
 									<div class="space-y-4">
-										<div class="rounded-lg border bg-muted/30 p-4 text-center">
-											<p class="text-sm text-muted-foreground">
-												As the moderator, you oversee the game but do not participate as a player. Click the menu on any player for actions.
-											</p>
-										</div>
-
-										<!-- Admin Tracker Panel -->
 										<AdminTrackerPanel
 											trackers={gameStore.trackers}
 											playerStates={gameStore.playerStates}
@@ -907,304 +912,42 @@
 											onAnnounceKaban={handleAnnounceKaban}
 											onAdvanceYear={handleAdvanceYear}
 											onSendAudit={handleSendAuditToCoa}
+											onEnterDayPhase={handleEnterDayPhase}
+											onEnterNightPhase={handleEnterNightPhase}
 										/>
 
-										<!-- Project Controls -->
-										<div class="rounded-lg border p-4 space-y-3">
-											<h4 class="font-medium flex items-center gap-2">
-												<Briefcase class="h-4 w-4" />
-												Project Management
-											</h4>
-											{#if gameStore.project.phase === 'idle'}
-												<Button
-													class="w-full gap-2"
-													onclick={handleInitiateProject}
-													disabled={!gameStore.presidentId}
-												>
-													<Briefcase class="h-4 w-4" />
-													Start Project Selection
-												</Button>
-												{#if !gameStore.presidentId}
-													<p class="text-xs text-muted-foreground text-center">Assign a President first to start a project.</p>
-												{/if}
-											{:else if gameStore.project.phase === 'president-selecting'}
-												<div class="flex items-center gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-													<Loader2 class="h-4 w-4 animate-spin" />
-													President is selecting a project...
-												</div>
-											{:else if gameStore.project.phase === 'committee-selection'}
-												<div class="space-y-2">
-													<div class="rounded-lg bg-muted/50 p-3 text-sm">
-														<span class="font-medium">{gameStore.project.selectedProject?.name}</span>
-														<span class="text-muted-foreground"> — Committee size: {gameStore.project.selectedProject?.committeeSize}</span>
-													</div>
-													<Button class="w-full gap-2" onclick={() => { showCommitteeSelection = true; }}>
-														<Briefcase class="h-4 w-4" />
-														Select Committee Members
-													</Button>
-												</div>
-											{:else if gameStore.project.phase === 'committee-alerted'}
-												<div class="space-y-2">
-													<div class="rounded-lg bg-muted/50 p-3 text-sm">
-														<span class="font-medium">{gameStore.project.selectedProject?.name}</span>
-														<span class="text-muted-foreground"> — Committee alerted ({gameStore.project.committeeIds.length} members)</span>
-													</div>
-													<Button class="w-full gap-2" onclick={handleInitiateVoting}>
-														<Briefcase class="h-4 w-4" />
-														Start Voting
-													</Button>
-												</div>
-											{:else if gameStore.project.phase === 'voting'}
-												<div class="space-y-2">
-													<div class="rounded-lg bg-muted/50 p-3 text-sm">
-														<span class="font-medium">{gameStore.project.selectedProject?.name}</span>
-													</div>
-													<div class="flex items-center gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-														<Loader2 class="h-4 w-4 animate-spin" />
-														Votes: {gameStore.project.votes.length} / {gameStore.project.committeeIds.length}
-													</div>
-												</div>
-											{:else if gameStore.project.phase === 'resolved'}
-												<div class="rounded-lg p-3 text-sm text-center {gameStore.project.result === 'success' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}">
-													<span class="font-semibold">
-														{gameStore.project.selectedProject?.name}: {gameStore.project.result === 'success' ? 'Succeeded' : 'Failed'}
-													</span>
-												</div>
-											{/if}
-										</div>
-
-										<!-- Role Distribution -->
-										<div class="space-y-2">
-											<h4 class="font-medium">Role Distribution</h4>
-											<div class="grid gap-2 sm:grid-cols-2">
-												{#each gameStore.playerRoles as playerRole}
-													{@const ps = gameStore.playerStates[playerRole.participantId]}
-													<div class="flex items-center justify-between rounded-lg border p-3 text-sm
-														{playerRole.participantId === gameStore.presidentId ? 'border-amber-500/50 bg-amber-500/5' : ''}
-														{ps?.status === 'suspended' ? 'opacity-60 border-amber-300' : ''}
-														{ps?.status === 'eliminated' ? 'opacity-40 border-red-300 bg-red-500/5' : ''}
-													">
-														<div class="flex items-center gap-2 min-w-0">
-															{#if playerRole.participantId === gameStore.presidentId}
-																<Star class="h-3.5 w-3.5 shrink-0 text-amber-500" />
-															{/if}
-															{#if ps?.status === 'suspended'}
-																<Shield class="h-3.5 w-3.5 shrink-0 text-amber-400" />
-															{/if}
-															{#if ps?.status === 'eliminated'}
-																<UserX class="h-3.5 w-3.5 shrink-0 text-red-400" />
-															{/if}
-															<span class="font-medium truncate">{playerRole.participantName}</span>
-															{#if ps?.strikes > 0}
-																<span class="shrink-0 text-xs text-amber-500">★{ps.strikes}</span>
-															{/if}
-														</div>
-														<div class="flex items-center gap-1.5 shrink-0">
-															<span class="text-muted-foreground text-xs">{playerRole.role.name}</span>
-															{#if ps?.status === 'suspended'}
-																<span class="text-xs text-amber-500">(Jail {ps.jailYearsRemaining}yr)</span>
-															{:else if ps?.status === 'eliminated'}
-																<span class="text-xs text-red-400">(Out)</span>
-															{/if}
-															{#if ps?.status !== 'eliminated'}
-																<Popover.Root bind:open={
-																	() => openPopoverId === playerRole.participantId,
-																	(v) => openPopoverId = v ? playerRole.participantId : null
-																}>
-																	<Popover.Trigger>
-																		<button
-																			class="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-																			title="Player actions"
-																		>
-																			<MoreVertical class="h-4 w-4" />
-																		</button>
-																	</Popover.Trigger>
-																	<Popover.Content class="w-48 p-1" align="end">
-																		<div class="flex flex-col gap-0.5">
-																			{#if playerRole.participantId === gameStore.presidentId}
-																				<button
-																					class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-																					onclick={() => handleEndPresidency()}
-																				>
-																					<StarOff class="h-4 w-4 text-amber-500" />
-																					End Presidency
-																				</button>
-																			{:else}
-																				<button
-																					class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-																					onclick={() => handleMakePresident(playerRole.participantId)}
-																				>
-																					<Star class="h-4 w-4 text-amber-500" />
-																					Make President
-																				</button>
-																			{/if}
-																			<button
-																				class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
-																				onclick={() => handleOpenSendMessage(playerRole.participantId, playerRole.participantName)}
-																			>
-																				<MessageSquare class="h-4 w-4 text-blue-500" />
-																				Send Message
-																			</button>
-																			<button
-																				class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-amber-500/10 text-amber-600 transition-colors text-left"
-																				onclick={() => handleOpenJail(playerRole.participantId, playerRole.participantName)}
-																			>
-																				<Shield class="h-4 w-4" />
-																				{ps?.strikes === 1 ? 'Eliminate (Strike 2)' : 'Jail (Strike 1)'}
-																			</button>
-																			<button
-																				class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-amber-500/10 text-amber-500 transition-colors text-left"
-																				onclick={() => { showChangeRole = true; }}
-																			>
-																				<FlaskConical class="h-4 w-4" />
-																				Change Role
-																			</button>
-																			<button
-																				class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-blue-500/10 text-blue-500 transition-colors text-left"
-																				onclick={() => handleTransferAdmin(playerRole.participantId)}
-																				disabled={isTransferring}
-																			>
-																				<ArrowRightLeft class="h-4 w-4" />
-																				Transfer Admin
-																			</button>
-																			<div class="my-0.5 h-px bg-border"></div>
-																			<button
-																				class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-destructive/10 text-destructive transition-colors text-left"
-																				onclick={() => handleKickFromMain(playerRole.participantId)}
-																			>
-																				<UserX class="h-4 w-4" />
-																				Kick Player
-																			</button>
-																		</div>
-																	</Popover.Content>
-																</Popover.Root>
-															{/if}
-														</div>
-													</div>
-												{/each}
-											</div>
-										</div>
-									</div>
-								{:else if gameStore.localRole}
-									<div class="space-y-4">
-										<RoleCard role={gameStore.localRole} />
-
-										<!-- Role-scoped tracker strip -->
-										<TrackerStrip
-											trackers={gameStore.trackers}
-											showPublic={isGoodPolitician}
-											showCorrupt={isCorrupt}
-											label={isGoodPolitician ? 'Your Progress' : isCorrupt ? 'Corruption Fund' : ''}
+										<AdminProjectPanel
+											onInitiateProject={handleInitiateProject}
+											onSelectForPresident={(id) => gameStore.selectProject(id)}
+											onOpenCommitteeSelection={() => { showCommitteeSelection = true; }}
+											onInitiateVoting={handleInitiateVoting}
 										/>
 
-										{#if isLocalPresident}
-											<PresidentCard />
-										{/if}
+										<AdminNightActionsPanel
+											onAutoJail={handleAdminAutoJail}
+											onTokhang={handleAdminTokhang}
+											onSuhol={handleAdminSuhol}
+											onNakaw={handleNakaw}
+										/>
 
-										<!-- Auto Jail button for Good Politicians -->
-										{#if isGoodPolitician}
-											<div class="rounded-lg border p-3 space-y-2">
-												<p class="text-sm font-medium flex items-center gap-2">
-													<Shield class="h-4 w-4 text-blue-500" />
-													Auto Jail Ability
-												</p>
-												<p class="text-xs text-muted-foreground">
-													Costs {gameStore.autoJailCost} from Public Spending. Triggers an admin jail review on a target.
-													Available: {gameStore.trackers.publicSpending} / {gameStore.autoJailCost}
-												</p>
-												{#if gameStore.trackers.publicSpending >= gameStore.autoJailCost}
-													<select
-														class="w-full rounded-md border bg-background px-3 py-1.5 text-sm"
-														id="auto-jail-target"
-													>
-														<option value="">— Select target —</option>
-														{#each gameStore.playerRoles.filter((pr) => pr.participantId !== localId && gameStore.playerStates[pr.participantId]?.status !== 'eliminated') as pr}
-															<option value={pr.participantId}>{pr.participantName}</option>
-														{/each}
-													</select>
-													<Button
-														variant="outline"
-														size="sm"
-														class="w-full gap-2 text-amber-600 border-amber-500/30"
-														onclick={() => {
-															const sel = document.getElementById('auto-jail-target') as HTMLSelectElement;
-															if (sel?.value) handleAutoJail(sel.value);
-															else toast.error('Select a target first.');
-														}}
-													>
-														<Shield class="h-4 w-4" />
-														Trigger Auto Jail
-													</Button>
-												{:else}
-													<p class="text-xs text-red-500">Not enough Public Spending (need {gameStore.autoJailCost}).</p>
-												{/if}
-											</div>
-										{/if}
+										<AdminUndoButton onUndo={handleUndo} />
 
-										<!-- COA silenced banner -->
-										{#if isCoa && gameStore.coaSilencedThisYear}
-											<div class="rounded-lg border border-red-400/50 bg-red-500/10 p-3 text-sm text-red-500 font-medium">
-												You have been <strong>silenced</strong> this round. You cannot speak during Discussion.
-											</div>
-										{/if}
+										<AdminAuditLogPanel audits={gameStore.audits} gameLog={gameStore.gameLog} />
 
-										{#if gameStore.project.phase !== 'idle'}
-											<div class="rounded-lg border p-4 space-y-2">
-												<h4 class="font-medium flex items-center gap-2">
-													<Briefcase class="h-4 w-4" />
-													Project Status
-												</h4>
-												{#if gameStore.project.phase === 'president-selecting' && isLocalPresident}
-													<p class="text-sm text-amber-500 font-medium">You are selecting a project. Check the dialog.</p>
-												{:else if gameStore.project.phase === 'president-selecting'}
-													<p class="text-sm text-muted-foreground">The President is selecting a project...</p>
-												{:else if gameStore.project.phase === 'committee-alerted' && gameStore.project.selectedProject}
-													{@const isOnCommittee = gameStore.project.committeeIds.includes(localId)}
-													{#if isOnCommittee}
-														<div class="rounded-lg bg-blue-500/10 p-3 text-sm text-blue-500">
-															<p class="font-medium">You are on the committee!</p>
-															<p class="mt-1">Project: {gameStore.project.selectedProject.name}</p>
-															<p>Waiting for moderator to start voting...</p>
-														</div>
-													{:else}
-														<p class="text-sm text-muted-foreground">A committee has been selected. Waiting for voting...</p>
-													{/if}
-												{:else if gameStore.project.phase === 'voting'}
-													<p class="text-sm text-muted-foreground">Committee is voting on the project...</p>
-												{:else if gameStore.project.phase === 'committee-selection'}
-													<p class="text-sm text-muted-foreground">Moderator is selecting the committee...</p>
-												{/if}
-											</div>
-										{/if}
+										<AdminRoleDistributionPanel
+											{isTransferring}
+											onMakePresident={handleMakePresident}
+											onEndPresidency={handleEndPresidency}
+											onSendMessage={handleOpenSendMessage}
+											onJail={handleOpenJail}
+											onOpenChangeRole={() => { showChangeRole = true; }}
+											onTransferAdmin={handleTransferAdmin}
+											onKick={handleKickFromMain}
+										/>
 									</div>
 								{:else}
-									<div class="flex min-h-[200px] items-center justify-center">
-										<Loader2 class="h-8 w-8 animate-spin text-muted-foreground" />
-									</div>
+									<PlayerGameView />
 								{/if}
-							</Card.Content>
-						</Card.Root>
-					{:else}
-						<Card.Root class="h-full">
-							<Card.Header>
-								<Card.Title class="flex items-center gap-2">
-									<Gamepad2 class="h-5 w-5" />
-									Game in Progress
-								</Card.Title>
-								<Card.Description>
-									Round {gameStore.round} - {gameStore.phase}
-								</Card.Description>
-							</Card.Header>
-							<Card.Content>
-								<div class="flex min-h-[300px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/25 bg-muted/30 p-8 text-center">
-									<Gamepad2 class="mb-4 h-12 w-12 text-muted-foreground/50" />
-									<h3 class="mb-2 text-lg font-medium text-muted-foreground">
-										Game Phase: {gameStore.phase}
-									</h3>
-									<p class="max-w-sm text-sm text-muted-foreground/75">
-										Game actions will be implemented in future updates.
-									</p>
-								</div>
 							</Card.Content>
 						</Card.Root>
 					{/if}
@@ -1231,4 +974,6 @@
 			</div>
 		</main>
 	</div>
+{/if}
+
 {/if}

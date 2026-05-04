@@ -1,41 +1,21 @@
 import { browser } from '$app/environment';
 import type { Participant, PlayerRole, AdminMessage } from '$lib/types/game';
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
+import type {
+	MessageType,
+	ConnectionStatus,
+	YouWereKickedPayload,
+	PeerMessage,
+	SpectatorEvent,
+	ParticipantJoinPayload,
+	ParticipantLeavePayload,
+	ParticipantListPayload,
+	GameStartPayload,
+	GameRoleAssignmentPayload
+} from './peer-types';
+import { routeMessage } from './peer-message-router';
 
-export type MessageType =
-	| 'participant-join'
-	| 'participant-leave'
-	| 'participant-list'
-	| 'sync-request'
-	| 'ping'
-	| 'pong'
-	| 'game-start'
-	| 'game-role-assignment'
-	| 'you-were-kicked'
-	| 'president-update'
-	| 'admin-message'
-	| 'project-selection-request'
-	| 'project-selected'
-	| 'committee-alert'
-	| 'vote-request'
-	| 'vote-submitted'
-	| 'project-resolved'
-	| 'project-phase-update'
-	// New message types
-	| 'tracker-update'
-	| 'player-jailed'
-	| 'night-action-request'
-	| 'night-action-submitted'
-	| 'coa-audit'
-	| 'kaban-announcement'
-	| 'win-condition-triggered'
-	| 'year-advanced'
-	| 'auto-jail-triggered'
-	| 'coa-silenced'
-	| 'role-changed'
-	| 'admin-transfer'
-	| 'admin-transfer-notice'
-	| 'state-sync';
+export type { MessageType, ConnectionStatus, YouWereKickedPayload, PeerMessage };
 
 /** Log which ICE candidate type actually won the connection.
  *  host = same LAN, srflx = STUN (direct across NAT), relay = TURN (firewall-proof but slowest).
@@ -94,46 +74,6 @@ function getPeerOptions(): PeerOptions {
 	};
 }
 
-export interface YouWereKickedPayload {
-	reason?: string;
-}
-
-export interface PeerMessage {
-	type: MessageType;
-	payload: unknown;
-	timestamp: number;
-}
-
-export interface ParticipantJoinPayload {
-	participant: Participant;
-}
-
-export interface ParticipantLeavePayload {
-	participantId: string;
-}
-
-export interface ParticipantListPayload {
-	participants: Participant[];
-}
-
-export interface GameStartPayload {
-	roleAssignments: PlayerRole[];
-}
-
-export interface GameRoleAssignmentPayload {
-	role: PlayerRole;
-}
-
-export interface PresidentUpdatePayload {
-	presidentId: string | null;
-}
-
-export interface AdminMessagePayload {
-	message: AdminMessage;
-}
-
-export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
-
 interface PeerServiceState {
 	status: ConnectionStatus;
 	peerId: string | null;
@@ -177,17 +117,27 @@ function createPeerService() {
 	let onKabanAnnouncement: ((payload: unknown) => void) | null = null;
 	let onWinConditionTriggered: ((payload: unknown) => void) | null = null;
 	let onYearAdvanced: ((payload: unknown) => void) | null = null;
-	let onAutoJailTriggered: ((payload: unknown) => void) | null = null;
 	let onCoaSilenced: ((payload: unknown) => void) | null = null;
 	let onRoleChanged: ((payload: unknown) => void) | null = null;
 	let onAdminTransfer: ((payload: unknown) => void) | null = null;
 	let onAdminTransferNotice: ((payload: unknown) => void) | null = null;
 	let onStateSync: ((payload: unknown) => void) | null = null;
+	let onSpectatorSync: ((payload: unknown) => void) | null = null;
+	let onSpectatorEvent: ((event: SpectatorEvent) => void) | null = null;
+	let onPhaseBanner: ((payload: { phase: 'day' | 'night'; year: number }) => void) | null = null;
+	let onIntroSlide: ((payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => void) | null = null;
+	let onIntroCountdown: ((payload: { count: number }) => void) | null = null;
+	let onSyncRequest: ((conn: DataConnection) => void) | null = null;
 
 	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 	const lastPongTime = new Map<string, number>();
-	const HEARTBEAT_INTERVAL = 5_000;
-	const HEARTBEAT_DEAD_THRESHOLD = 15_000;
+	/** Heartbeat is intentionally lax — single packet drops on flaky WiFi (very
+	 *  common on consumer hotspots) used to fire false-positive closes within
+	 *  15s and triggered a cascading reconnect storm. 25s still surfaces a
+	 *  genuinely dead peer within ~3 missed pings while tolerating short bursts
+	 *  of loss. */
+	const HEARTBEAT_INTERVAL = 8_000;
+	const HEARTBEAT_DEAD_THRESHOLD = 25_000;
 
 	function startHeartbeat(): void {
 		stopHeartbeat();
@@ -318,9 +268,16 @@ function createPeerService() {
 			});
 
 			peer.on('disconnected', () => {
-				if (state.status === 'connected') return;
-				state.status = 'disconnected';
-				onConnectionStatusChange?.('disconnected');
+				/** PeerJS lost its websocket to the signaling server, but already-open
+				 *  DataChannels keep working. Without an explicit reconnect, this peer
+				 *  becomes invisible to new joiners (and to its own host on rejoin)
+				 *  until the page reloads. Try to recover silently. */
+				try {
+					peer?.reconnect();
+				} catch { /* will fall through to close handler if it really died */ }
+				/** Don't surface this as a status change while DataChannels are still
+				 *  alive — flipping to 'disconnected' caused the UI to mark the player
+				 *  offline mid-game even though the host link was fine. */
 			});
 
 			peer.on('close', () => {
@@ -369,143 +326,62 @@ function createPeerService() {
 	}
 
 	function handleMessage(conn: DataConnection, message: PeerMessage) {
+		// Connection-bound cases handled inline; everything else routes by type.
 		switch (message.type) {
-			case 'participant-join': {
-				const payload = message.payload as ParticipantJoinPayload;
-				onParticipantJoin?.(payload.participant);
-				break;
-			}
-			case 'participant-leave': {
-				const payload = message.payload as ParticipantLeavePayload;
-				onParticipantLeave?.(payload.participantId);
-				break;
-			}
-			case 'participant-list': {
-				const payload = message.payload as ParticipantListPayload;
-				onParticipantListReceived?.(payload.participants);
-				break;
-			}
-			case 'sync-request': {
-				break;
-			}
-			case 'ping': {
+			case 'sync-request':
+				/** Reconnecting client asks host to push fresh state for this conn.
+				 *  Host wires onSyncRequest to re-send participant-list (+ state-sync
+				 *  if mid-game), so the rejoiner sees the same screen others see. */
+				onSyncRequest?.(conn);
+				return;
+			case 'ping':
 				sendMessageToConnection(conn, { type: 'pong', payload: null, timestamp: Date.now() });
-				break;
-			}
-			case 'pong': {
+				/** Treat any inbound traffic as proof of life. Without this, a client
+				 *  who sends only pings/data but never pongs (e.g. clock skew, dropped
+				 *  pong) appears dead even though the link is fine. */
 				lastPongTime.set(conn.peer, Date.now());
-				break;
-			}
-			case 'game-start': {
-				const payload = message.payload as GameStartPayload;
-				onGameStart?.(payload.roleAssignments);
-				break;
-			}
-			case 'game-role-assignment': {
-				const payload = message.payload as GameRoleAssignmentPayload;
-				onGameRoleAssignment?.(payload.role);
-				break;
-			}
-			case 'you-were-kicked': {
-				const payload = message.payload as YouWereKickedPayload;
-				onKicked?.(payload);
-				break;
-			}
-			case 'president-update': {
-				const payload = message.payload as PresidentUpdatePayload;
-				onPresidentUpdate?.(payload.presidentId);
-				break;
-			}
-			case 'admin-message': {
-				const payload = message.payload as AdminMessagePayload;
-				onAdminMessage?.(payload.message);
-				break;
-			}
-			case 'project-selection-request': {
-				onProjectSelectionRequest?.(message.payload as { smallProject: unknown; largeProject: unknown });
-				break;
-			}
-			case 'project-selected': {
-				onProjectSelected?.(message.payload as { project: unknown });
-				break;
-			}
-			case 'committee-alert': {
-				onCommitteeAlert?.(message.payload as { project: unknown; committeeIds: string[] });
-				break;
-			}
-			case 'vote-request': {
-				onVoteRequest?.(message.payload as { project: unknown });
-				break;
-			}
-			case 'vote-submitted': {
-				onVoteSubmitted?.(message.payload as { participantId: string; participantName: string; vote: string });
-				break;
-			}
-			case 'project-resolved': {
-				onProjectResolved?.(message.payload as { project: unknown; result: string; votes: unknown[] });
-				break;
-			}
-			case 'project-phase-update': {
-				onProjectPhaseUpdate?.(message.payload as { phase: string });
-				break;
-			}
-			case 'tracker-update': {
-				onTrackerUpdate?.(message.payload);
-				break;
-			}
-			case 'player-jailed': {
-				onPlayerJailed?.(message.payload);
-				break;
-			}
-			case 'night-action-request': {
-				onNightActionRequest?.(message.payload);
-				break;
-			}
-			case 'night-action-submitted': {
-				onNightActionSubmitted?.(message.payload);
-				break;
-			}
-			case 'coa-audit': {
-				onCoaAudit?.(message.payload);
-				break;
-			}
-			case 'kaban-announcement': {
-				onKabanAnnouncement?.(message.payload);
-				break;
-			}
-			case 'win-condition-triggered': {
-				onWinConditionTriggered?.(message.payload);
-				break;
-			}
-			case 'year-advanced': {
-				onYearAdvanced?.(message.payload);
-				break;
-			}
-			case 'auto-jail-triggered': {
-				onAutoJailTriggered?.(message.payload);
-				break;
-			}
-			case 'coa-silenced': {
-				onCoaSilenced?.(message.payload);
-				break;
-			}
-			case 'role-changed': {
-				onRoleChanged?.(message.payload);
-				break;
-			}
-			case 'admin-transfer': {
-				onAdminTransfer?.(message.payload);
-				break;
-			}
-			case 'admin-transfer-notice': {
-				onAdminTransferNotice?.(message.payload);
-				break;
-			}
-			case 'state-sync': {
-				onStateSync?.(message.payload);
-				break;
-			}
+				return;
+			case 'pong':
+				lastPongTime.set(conn.peer, Date.now());
+				return;
 		}
+		/** Any inbound non-control message also counts as proof of life. */
+		lastPongTime.set(conn.peer, Date.now());
+		routeMessage(message, {
+			onParticipantJoin,
+			onParticipantLeave,
+			onParticipantListReceived,
+			onGameStart,
+			onGameRoleAssignment,
+			onKicked,
+			onPresidentUpdate,
+			onAdminMessage,
+			onProjectSelectionRequest,
+			onProjectSelected,
+			onCommitteeAlert,
+			onVoteRequest,
+			onVoteSubmitted,
+			onProjectResolved,
+			onProjectPhaseUpdate,
+			onTrackerUpdate,
+			onPlayerJailed,
+			onNightActionRequest,
+			onNightActionSubmitted,
+			onCoaAudit,
+			onKabanAnnouncement,
+			onWinConditionTriggered,
+			onYearAdvanced,
+			onCoaSilenced,
+			onRoleChanged,
+			onAdminTransfer,
+			onAdminTransferNotice,
+			onStateSync,
+			onSpectatorSync,
+			onSpectatorEvent,
+			onPhaseBanner,
+			onIntroSlide,
+			onIntroCountdown
+		});
 	}
 
 	function wireOutgoingHostConnection(conn: DataConnection) {
@@ -774,12 +650,17 @@ function createPeerService() {
 		onKabanAnnouncement?: (payload: unknown) => void;
 		onWinConditionTriggered?: (payload: unknown) => void;
 		onYearAdvanced?: (payload: unknown) => void;
-		onAutoJailTriggered?: (payload: unknown) => void;
 		onCoaSilenced?: (payload: unknown) => void;
 		onRoleChanged?: (payload: unknown) => void;
 		onAdminTransfer?: (payload: unknown) => void;
 		onAdminTransferNotice?: (payload: unknown) => void;
 		onStateSync?: (payload: unknown) => void;
+		onSpectatorSync?: (payload: unknown) => void;
+		onSpectatorEvent?: (event: SpectatorEvent) => void;
+		onPhaseBanner?: (payload: { phase: 'day' | 'night'; year: number }) => void;
+		onIntroSlide?: (payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => void;
+		onIntroCountdown?: (payload: { count: number }) => void;
+		onSyncRequest?: (conn: DataConnection) => void;
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
@@ -808,12 +689,17 @@ function createPeerService() {
 		if (callbacks.onKabanAnnouncement) onKabanAnnouncement = callbacks.onKabanAnnouncement;
 		if (callbacks.onWinConditionTriggered) onWinConditionTriggered = callbacks.onWinConditionTriggered;
 		if (callbacks.onYearAdvanced) onYearAdvanced = callbacks.onYearAdvanced;
-		if (callbacks.onAutoJailTriggered) onAutoJailTriggered = callbacks.onAutoJailTriggered;
 		if (callbacks.onCoaSilenced) onCoaSilenced = callbacks.onCoaSilenced;
 		if (callbacks.onRoleChanged) onRoleChanged = callbacks.onRoleChanged;
 		if (callbacks.onAdminTransfer) onAdminTransfer = callbacks.onAdminTransfer;
 		if (callbacks.onAdminTransferNotice) onAdminTransferNotice = callbacks.onAdminTransferNotice;
 		if (callbacks.onStateSync) onStateSync = callbacks.onStateSync;
+		if (callbacks.onSpectatorSync) onSpectatorSync = callbacks.onSpectatorSync;
+		if (callbacks.onSpectatorEvent) onSpectatorEvent = callbacks.onSpectatorEvent;
+		if (callbacks.onPhaseBanner) onPhaseBanner = callbacks.onPhaseBanner;
+		if (callbacks.onIntroSlide) onIntroSlide = callbacks.onIntroSlide;
+		if (callbacks.onIntroCountdown) onIntroCountdown = callbacks.onIntroCountdown;
+		if (callbacks.onSyncRequest) onSyncRequest = callbacks.onSyncRequest;
 	}
 
 	return {

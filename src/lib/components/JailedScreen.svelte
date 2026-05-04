@@ -5,11 +5,10 @@
 
 	interface Props {
 		playerState: PlayerGameState;
-		roleName: string;
 		year: number;
 	}
 
-	let { playerState, roleName, year }: Props = $props();
+	let { playerState, year }: Props = $props();
 
 	const eliminated = $derived(playerState.status === 'eliminated');
 </script>
@@ -42,7 +41,6 @@
 	{/if}
 
 	<div class="flex flex-col items-center gap-0.5 text-xs text-muted-foreground">
-		<span>Role: <span class="font-medium text-foreground">{roleName}</span></span>
 		<span>Strikes: <span class="font-medium text-foreground">{playerState.strikes}/2</span></span>
 		<span>Current Year: <span class="font-medium text-foreground">{year}</span></span>
 	</div>

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Trackers, PlayerGameState, PlayerRole } from '$lib/types/game';
 	import { Button } from '$lib/components/ui/button';
+	import * as AlertDialog from '$lib/components/ui/alert-dialog';
+	import { onDestroy } from 'svelte';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import Coins from '@lucide/svelte/icons/coins';
 	import AlertTriangle from '@lucide/svelte/icons/alert-triangle';
@@ -12,6 +14,8 @@
 		onAnnounceKaban?: () => void;
 		onAdvanceYear?: () => void;
 		onSendAudit?: () => void;
+		onEnterDayPhase?: () => void;
+		onEnterNightPhase?: () => void;
 	}
 
 	let {
@@ -20,8 +24,25 @@
 		playerRoles,
 		onAnnounceKaban,
 		onAdvanceYear,
-		onSendAudit
+		onSendAudit,
+		onEnterDayPhase,
+		onEnterNightPhase
 	}: Props = $props();
+
+	let showAdvanceYearConfirm = $state(false);
+	let advanceYearLocked = $state(true);
+	let advanceYearLockTimer: ReturnType<typeof setTimeout> | null = null;
+
+	onDestroy(() => {
+		if (advanceYearLockTimer) clearTimeout(advanceYearLockTimer);
+	});
+
+	function openAdvanceYearConfirm() {
+		showAdvanceYearConfirm = true;
+		advanceYearLocked = true;
+		if (advanceYearLockTimer) clearTimeout(advanceYearLockTimer);
+		advanceYearLockTimer = setTimeout(() => { advanceYearLocked = false; }, 1000);
+	}
 
 	const publicPct = $derived(
 		trackers.publicSpendingTarget > 0
@@ -40,7 +61,38 @@
 	const eliminatedPlayers = $derived(
 		playerRoles.filter((pr) => playerStates[pr.participantId]?.status === 'eliminated')
 	);
+
+	const activePlayers = $derived(
+		playerRoles.filter((pr) => !playerStates[pr.participantId] || playerStates[pr.participantId]?.status === 'active')
+	);
+
+	function handleAdvanceYearConfirm() {
+		showAdvanceYearConfirm = false;
+		advanceYearLocked = true;
+		onAdvanceYear?.();
+	}
 </script>
+
+<!-- Advance Year Confirm -->
+<AlertDialog.Root bind:open={showAdvanceYearConfirm}>
+	<AlertDialog.Portal>
+		<AlertDialog.Overlay />
+		<AlertDialog.Content>
+			<AlertDialog.Header>
+				<AlertDialog.Title>Advance to Year {trackers.year + 1}?</AlertDialog.Title>
+				<AlertDialog.Description>
+					All {activePlayers.length} active player(s) will each contribute 1 to the Kaban ng Bayan (current: {trackers.kabanNgBayan}). Suspended players will have their sentence reduced by 1 year.
+				</AlertDialog.Description>
+			</AlertDialog.Header>
+			<AlertDialog.Footer>
+				<AlertDialog.Cancel onclick={() => { showAdvanceYearConfirm = false; }}>Cancel</AlertDialog.Cancel>
+				<AlertDialog.Action disabled={advanceYearLocked} onclick={handleAdvanceYearConfirm}>
+					Advance to Year {trackers.year + 1}
+				</AlertDialog.Action>
+			</AlertDialog.Footer>
+		</AlertDialog.Content>
+	</AlertDialog.Portal>
+</AlertDialog.Root>
 
 <div class="rounded-lg border p-4 space-y-4">
 	<h4 class="font-semibold flex items-center gap-2 text-sm">
@@ -115,7 +167,15 @@
 
 	<!-- Actions -->
 	<div class="space-y-2 pt-1 border-t">
-		<Button variant="outline" size="sm" class="w-full gap-2" onclick={onAdvanceYear}>
+		<div class="grid grid-cols-2 gap-2">
+			<Button variant="outline" size="sm" class="gap-1 text-amber-500 border-amber-500/30 hover:bg-amber-500/5" onclick={onEnterDayPhase}>
+				Day Phase
+			</Button>
+			<Button variant="outline" size="sm" class="gap-1 text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/5" onclick={onEnterNightPhase}>
+				Night Phase
+			</Button>
+		</div>
+		<Button variant="outline" size="sm" class="w-full gap-2" onclick={openAdvanceYearConfirm}>
 			<TrendingUp class="h-4 w-4" />
 			Advance to Year {trackers.year + 1}
 		</Button>

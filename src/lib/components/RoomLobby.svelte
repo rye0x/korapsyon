@@ -9,6 +9,7 @@
 	import Users from '@lucide/svelte/icons/users';
 	import Plus from '@lucide/svelte/icons/plus';
 	import LogIn from '@lucide/svelte/icons/log-in';
+	import Eye from '@lucide/svelte/icons/eye';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import { onMount } from 'svelte';
 	import { attachScopedUiSounds } from '$lib/sounds';
@@ -16,6 +17,7 @@
 	let containerEl: HTMLElement;
 	let showCreateDialog = $state(false);
 	let showJoinDialog = $state(false);
+	let showSpectateDialog = $state(false);
 	let participantName = $state(roomStore.getStoredName() || '');
 	let roomCode = $state('');
 	let error = $state('');
@@ -84,6 +86,37 @@
 		}
 	}
 
+	async function handleJoinAsSpectator() {
+		if (!participantName.trim()) {
+			error = 'Please enter your name';
+			return;
+		}
+		if (!roomCode.trim()) {
+			error = 'Please enter a room code';
+			return;
+		}
+
+		const normalizedCode = roomCode.toUpperCase().trim();
+		if (normalizedCode.length !== 6) {
+			error = 'Room code must be 6 characters';
+			return;
+		}
+
+		error = '';
+		isLoading = true;
+
+		try {
+			await roomStore.joinAsSpectator(normalizedCode, participantName.trim());
+			showSpectateDialog = false;
+			// eslint-disable-next-line svelte/no-navigation-without-resolve
+			await goto(`${base}/room/${normalizedCode}`);
+		} catch (err) {
+			error = err instanceof Error ? err.message : 'Failed to join as spectator';
+		} finally {
+			isLoading = false;
+		}
+	}
+
 	function resetDialogState() {
 		error = '';
 		roomCode = '';
@@ -130,6 +163,18 @@
 			<Button
 				variant="outline"
 				size="lg"
+				class="w-full gap-2 text-violet-600 border-violet-500/40 hover:bg-violet-500/5"
+				onclick={() => {
+					resetDialogState();
+					showSpectateDialog = true;
+				}}
+			>
+				<Eye class="h-5 w-5" />
+				Watch as Spectator
+			</Button>
+			<Button
+				variant="outline"
+				size="lg"
 				class="w-full gap-2"
 				onclick={() => {
 					resetDialogState();
@@ -137,7 +182,7 @@
 				}}
 				href="/"
 			>
-				Go Back to Menu	
+				Go Back to Menu
 			</Button>
 		</Card.Content>
 		<Card.Footer class="justify-center">
@@ -233,6 +278,62 @@
 					Connecting...
 				{:else}
 					Join Room
+				{/if}
+			</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
+
+<Dialog.Root bind:open={showSpectateDialog}>
+	<Dialog.Content>
+		<Dialog.Header>
+			<Dialog.Title>Watch as Spectator</Dialog.Title>
+			<Dialog.Description>
+				Enter your name and the room code to observe the game. Only 1 spectator is allowed per room.
+			</Dialog.Description>
+		</Dialog.Header>
+		<div class="flex flex-col gap-4 py-4">
+			<div class="flex flex-col gap-2">
+				<label for="spectate-name" class="text-sm font-medium">Your Name</label>
+				<input
+					id="spectate-name"
+					type="text"
+					bind:value={participantName}
+					placeholder="Enter your name"
+					class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+				/>
+			</div>
+			<div class="flex flex-col gap-2">
+				<label for="spectate-code" class="text-sm font-medium">Room Code</label>
+				<input
+					id="spectate-code"
+					type="text"
+					bind:value={roomCode}
+					placeholder="e.g., ABC123"
+					maxlength={6}
+					class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono uppercase tracking-widest ring-offset-background placeholder:text-muted-foreground placeholder:font-sans placeholder:tracking-normal placeholder:normal-case focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+					onkeydown={(e) => e.key === 'Enter' && handleJoinAsSpectator()}
+				/>
+			</div>
+			{#if error}
+				<p class="text-sm text-destructive">{error}</p>
+			{/if}
+		</div>
+		<Dialog.Footer>
+			<Button variant="outline" onclick={() => (showSpectateDialog = false)} disabled={isLoading}>
+				Cancel
+			</Button>
+			<Button
+				class="gap-2 bg-violet-600 hover:bg-violet-700"
+				onclick={handleJoinAsSpectator}
+				disabled={isLoading}
+			>
+				{#if isLoading}
+					<Loader2 class="h-4 w-4 animate-spin" />
+					Connecting...
+				{:else}
+					<Eye class="h-4 w-4" />
+					Watch
 				{/if}
 			</Button>
 		</Dialog.Footer>
