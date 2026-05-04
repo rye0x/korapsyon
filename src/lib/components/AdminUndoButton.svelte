@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { snapshotStore } from '$lib/stores/game-snapshots';
+	import { snapshotStore } from '$lib/stores/game-snapshots.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
 	import { onMount } from 'svelte';

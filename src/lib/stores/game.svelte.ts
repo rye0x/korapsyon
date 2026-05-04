@@ -20,7 +20,8 @@ import type {
 	CoaReport,
 	WinResult,
 	GameState,
-	ExportedGameState
+	ExportedGameState,
+	GameEvent
 } from '$lib/types/game';
 import { computeTargets, computeAbilityCosts } from '$lib/types/game';
 import type { SpectatorEvent } from '$lib/services/peer-types';
@@ -251,24 +252,21 @@ function createGameStore() {
 	// --- Intro sequence ---
 
 	function buildIntroSlides(roleAssignments: PlayerRole[]) {
-		const good = roleAssignments.filter((pr) => ['good-politician', 'coa', 'ombudsperson'].includes(pr.role.type));
+		const good = roleAssignments.filter((pr) => pr.role.type !== 'corrupt-politician');
 		const corrupt = roleAssignments.filter((pr) => pr.role.type === 'corrupt-politician');
-		const citizens = roleAssignments.filter((pr) => ['citizen', 'lawyer'].includes(pr.role.type));
 		return [
-			{ slideIndex: 0 as const, teamLabel: 'Team Integrity', players: good.map((p) => p.participantName) },
-			{ slideIndex: 1 as const, teamLabel: 'Team Corruption', players: corrupt.map((p) => p.participantName) },
-			{ slideIndex: 2 as const, teamLabel: 'Team Citizens', players: citizens.map((p) => p.participantName) }
+			{ slideIndex: 0 as const, teamLabel: 'Team Good', players: good.map((p) => p.participantName) },
+			{ slideIndex: 1 as const, teamLabel: 'Team Bad', players: corrupt.map((p) => p.participantName) }
 		];
 	}
 
 	function scheduleIntroSequence(roleAssignments: PlayerRole[]): void {
-		const SLIDE_MS = 7000;
+		const SLIDE_MS = 3000;
 		const COUNT_MS = 1000;
 		const slides = buildIntroSlides(roleAssignments);
 
 		slides.forEach((slide, i) => {
 			setTimeout(() => {
-				peerService.broadcast({ type: 'intro-slide', payload: slide, timestamp: Date.now() });
 				emitSpectator({ type: 'intro-slide', ...slide });
 				state.cinematicOverlay = { type: 'intro-slide', ...slide };
 			}, i * SLIDE_MS);
@@ -277,7 +275,6 @@ function createGameStore() {
 		const countdownStart = slides.length * SLIDE_MS;
 		([3, 2, 1] as const).forEach((count, i) => {
 			setTimeout(() => {
-				peerService.broadcast({ type: 'intro-countdown', payload: { count }, timestamp: Date.now() });
 				emitSpectator({ type: 'countdown', count });
 				state.cinematicOverlay = { type: 'intro-countdown', count };
 			}, countdownStart + i * COUNT_MS);
@@ -362,8 +359,11 @@ function createGameStore() {
 
 	// --- Spectator event emitter ---
 
+	let lastSpectatorEvent: SpectatorEvent | null = null;
+
 	function emitSpectator(event: SpectatorEvent): void {
 		if (!roomStore.isAdmin) return;
+		lastSpectatorEvent = event;
 		const spectator = roomStore.participants.find((p) => p.isSpectator);
 		if (!spectator?.peerId) return;
 		const conn = peerService.getConnection(spectator.peerId);
@@ -373,6 +373,10 @@ function createGameStore() {
 			payload: event,
 			timestamp: Date.now()
 		});
+	}
+
+	function getLastSpectatorEvent(): SpectatorEvent | null {
+		return lastSpectatorEvent;
 	}
 
 	// --- Sub-modules (initialized after helpers are defined) ---
@@ -756,6 +760,14 @@ function createGameStore() {
 		return player?.participantName ?? null;
 	}
 
+	function logAction(message: string, category: GameEvent['category']): void {
+		state.gameLog = [
+			...state.gameLog,
+			{ year: state.trackers.year, timestamp: Date.now(), message, category }
+		];
+		saveGameSession();
+	}
+
 	// --- Public API ---
 
 	return {
@@ -777,6 +789,7 @@ function createGameStore() {
 		get trackers() { return state.trackers; },
 		get playerStates() { return state.playerStates; },
 		get audits() { return state.audits; },
+		get gameLog() { return state.gameLog; },
 		get coaInbox() { return state.coaInbox; },
 		get winCondition() { return state.winCondition; },
 		get showNightAction() { return state.showNightAction; },
@@ -819,6 +832,8 @@ function createGameStore() {
 		exportGameState,
 		importGameState,
 		applyTransferAsOldAdmin,
+		getLastSpectatorEvent,
+		logAction,
 		// Phase transitions
 		enterDayPhase,
 		enterNightPhase,

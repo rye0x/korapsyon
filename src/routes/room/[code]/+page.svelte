@@ -29,13 +29,15 @@
 	import JailConfirmDialog from '$lib/components/JailConfirmDialog.svelte';
 	import CoaInboxDialog from '$lib/components/CoaInboxDialog.svelte';
 	import AdminUndoButton from '$lib/components/AdminUndoButton.svelte';
-	import { snapshotStore } from '$lib/stores/game-snapshots';
+	import AdminAuditLogPanel from '$lib/components/AdminAuditLogPanel.svelte';
+	import { snapshotStore } from '$lib/stores/game-snapshots.svelte';
 	import WinDialog from '$lib/components/WinDialog.svelte';
 	import { Toaster } from '$lib/components/ui/sonner';
 	import { toast } from 'svelte-sonner';
 	import ChangeRoleDialog from '$lib/components/ChangeRoleDialog.svelte';
 	import AdminTransferDialog from '$lib/components/AdminTransferDialog.svelte';
 	import JailedScreen from '$lib/components/JailedScreen.svelte';
+	import SilencedScreen from '$lib/components/SilencedScreen.svelte';
 	import SpectatorView from '$lib/components/SpectatorView.svelte';
 	import PhaseBanner from '$lib/components/PhaseBanner.svelte';
 	import { spectatorStore } from '$lib/stores/spectator.svelte';
@@ -174,16 +176,18 @@
 			onPlayerJailed: (raw: unknown) => {
 				const p = raw as { participantId: string; playerStates: Record<string, PlayerGameState>; reason: string };
 				gameStore.receivePlayerJailed(p.participantId, p.playerStates);
-				const pr = gameStore.playerRoles.find((r) => r.participantId === p.participantId);
-				const name = pr?.participantName ?? 'A player';
-				if (p.reason === 'hitman') {
-					toast.error(`${name} has been permanently eliminated by the Hitman!`);
-				} else {
-					const ps = p.playerStates[p.participantId];
-					if (ps?.status === 'eliminated') {
-						toast.error(`${name} has been permanently eliminated!`);
+				if (roomStore.isAdmin) {
+					const pr = gameStore.playerRoles.find((r) => r.participantId === p.participantId);
+					const name = pr?.participantName ?? 'A player';
+					if (p.reason === 'hitman') {
+						toast.error(`${name} has been permanently eliminated by the Hitman!`);
 					} else {
-						toast.warning(`${name} has been jailed (Strike ${ps?.strikes ?? 1})`);
+						const ps = p.playerStates[p.participantId];
+						if (ps?.status === 'eliminated') {
+							toast.error(`${name} has been permanently eliminated!`);
+						} else {
+							toast.warning(`${name} has been jailed (Strike ${ps?.strikes ?? 1})`);
+						}
 					}
 				}
 			},
@@ -209,7 +213,6 @@
 			},
 			onCoaSilenced: (_raw: unknown) => {
 				gameStore.receiveCoaSilenced();
-				toast.warning('You have been silenced! You cannot speak this round.', { duration: 8000 });
 			},
 			onRoleChanged: (raw: unknown) => {
 				const p = raw as { role: Role };
@@ -244,9 +247,12 @@
 			},
 			onSpectatorSync: (raw: unknown) => {
 				if (!isSpectator) return;
-				const p = raw as { gameState: import('$lib/types/game').ExportedGameState };
+				const p = raw as { gameState: import('$lib/types/game').ExportedGameState; lastEvent?: SpectatorEvent };
 				if (p.gameState && p.gameState.phase !== 'lobby') {
 					gameStore.importGameState(p.gameState);
+				}
+				if (p.lastEvent) {
+					spectatorStore.enqueue(p.lastEvent);
 				}
 			},
 			onSpectatorEvent: (event: SpectatorEvent) => {
@@ -257,20 +263,16 @@
 				if (isSpectator) return;
 				showPlayerBanner({ type: 'phase-banner', phase: payload.phase, year: payload.year });
 			},
-			onIntroSlide: (payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => {
-				if (isSpectator) return;
-				showPlayerBanner({ type: 'intro-slide', ...payload }, 7000);
-			},
-			onIntroCountdown: (payload: { count: number }) => {
-				if (isSpectator) return;
-				showPlayerBanner({ type: 'intro-countdown', count: payload.count }, 1000);
-			}
+			onIntroSlide: (_payload: unknown) => { /* players don't see team reveal */ },
+			onIntroCountdown: (_payload: unknown) => { /* players don't see intro countdown */ }
 		});
 
 		roomStore.setGameStateGetter(() => {
 			if (gameStore.phase === 'lobby') return null;
 			return gameStore.exportGameState();
 		});
+
+		roomStore.setLastSpectatorEventGetter(() => gameStore.getLastSpectatorEvent());
 
 		if (!code) {
 			isInitializing = false;
@@ -467,11 +469,14 @@
 		if (success) {
 			const ps = gameStore.playerStates[jailTargetId];
 			if (ps?.status === 'eliminated') {
+				gameStore.logAction(`${jailTargetName} permanently eliminated`, 'jail');
 				toast.error(`${jailTargetName} has been permanently eliminated!`);
 			} else {
+				gameStore.logAction(`${jailTargetName} jailed (Strike ${ps?.strikes ?? 1})`, 'jail');
 				toast.warning(`${jailTargetName} has been jailed (Strike ${ps?.strikes ?? 1})`);
 			}
 		} else {
+			snapshotStore.popLatest();
 			toast.error('Could not jail player.');
 		}
 	}
@@ -550,9 +555,10 @@
 		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Auto Jail: ${name}`);
 		const success = gameStore.executeAutoJail(targetId);
 		if (success) {
+			gameStore.logAction(`Auto Jail: ${name}`, 'jail');
 			toast.warning(`Auto Jail executed on ${name}.`);
 		} else {
-			snapshotStore.popLatest(); // discard snapshot on failure
+			snapshotStore.popLatest();
 			toast.error(`Not enough Public Spending (need ${gameStore.autoJailCost}).`);
 		}
 	}
@@ -562,9 +568,10 @@
 		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Tokhang: ${name}`);
 		const success = gameStore.applyHitman(targetId);
 		if (success) {
+			gameStore.logAction(`Tokhang: ${name} eliminated`, 'ability');
 			toast.error(`Tokhang executed — ${name} permanently eliminated.`);
 		} else {
-			snapshotStore.popLatest(); // discard snapshot on failure
+			snapshotStore.popLatest();
 			toast.error('Tokhang failed — not enough Corruption Fund or target unavailable.');
 		}
 	}
@@ -572,11 +579,11 @@
 	function handleNakaw(confirmed: boolean) {
 		if (confirmed) {
 			snapshotStore.takeSnapshot(gameStore.exportGameState(), 'Nakaw');
-		}
-		gameStore.executeNakaw(confirmed);
-		if (confirmed) {
+			gameStore.executeNakaw(true);
+			gameStore.logAction(`Nakaw: ${gameStore.state.stealThisYear} stolen from Kaban`, 'steal');
 			toast.success(`Nakaw executed — ${gameStore.state.stealThisYear} stolen from Kaban.`);
 		} else {
+			gameStore.executeNakaw(false);
 			toast.info('Nakaw skipped for this year.');
 		}
 	}
@@ -613,8 +620,10 @@
 
 	// --- Year advancement ---
 	function handleAdvanceYear() {
-		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Year ${gameStore.trackers.year} → ${gameStore.trackers.year + 1}`);
+		const fromYear = gameStore.trackers.year;
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Year ${fromYear} → ${fromYear + 1}`);
 		gameStore.advanceYear();
+		gameStore.logAction(`Year ${fromYear} → ${gameStore.trackers.year}`, 'year');
 		toast.success(`Advanced to Year ${gameStore.trackers.year}`);
 	}
 
@@ -623,6 +632,7 @@
 		const snap = snapshotStore.popLatest();
 		if (!snap) return;
 		gameStore.importGameState(snap.state);
+		gameStore.logAction(`Undid: ${snap.label}`, 'ability');
 		peerService.broadcast({
 			type: 'state-sync',
 			payload: { gameState: snap.state, localRole: null, participants: roomStore.participants },
@@ -787,9 +797,12 @@
 {#if isJailed && myPlayerState && localRole}
 	<JailedScreen
 		playerState={myPlayerState}
-		roleName={localRole.name}
 		year={gameStore.trackers.year}
 	/>
+{/if}
+
+{#if !isJailed && localRole?.type === 'coa' && gameStore.coaSilencedThisYear}
+	<SilencedScreen />
 {/if}
 
 {#if isInitializing || roomStore.isReconnecting || isTransferring}
@@ -851,7 +864,7 @@
 									</div>
 							</Card.Content>
 						</Card.Root>
-					{:else if gameStore.phase === 'role-reveal'}
+					{:else}
 						<Card.Root class="h-full">
 							<Card.Header>
 								<Card.Title class="flex items-center gap-2">
@@ -860,22 +873,25 @@
 								</Card.Title>
 								<Card.Description>
 									{#if roomStore.isAdmin}
-										Players are viewing their assigned roles. You are the moderator.
+										{#if gameStore.phase === 'role-reveal'}
+											Players are viewing their assigned roles. You are the moderator.
+										{:else if gameStore.phase === 'day'}
+											Day Phase — session in progress.
+										{:else if gameStore.phase === 'night'}
+											Night Phase — awaiting actions.
+										{:else if gameStore.phase === 'voting'}
+											Voting in progress.
+										{:else if gameStore.phase === 'ended'}
+											Game has ended.
+										{/if}
 									{:else}
-										Review your role and prepare for the game to begin.
+										Round {gameStore.round} · {gameStore.phase}
 									{/if}
 								</Card.Description>
 							</Card.Header>
 							<Card.Content>
 								{#if roomStore.isAdmin}
 									<div class="space-y-4">
-										<div class="rounded-lg border bg-muted/30 p-4 text-center">
-											<p class="text-sm text-muted-foreground">
-												As the moderator, you oversee the game but do not participate as a player. Click the menu on any player for actions.
-											</p>
-										</div>
-
-										<!-- Admin Tracker Panel -->
 										<AdminTrackerPanel
 											trackers={gameStore.trackers}
 											playerStates={gameStore.playerStates}
@@ -903,6 +919,8 @@
 
 										<AdminUndoButton onUndo={handleUndo} />
 
+										<AdminAuditLogPanel audits={gameStore.audits} gameLog={gameStore.gameLog} />
+
 										<AdminRoleDistributionPanel
 											{isTransferring}
 											onMakePresident={handleMakePresident}
@@ -917,29 +935,6 @@
 								{:else}
 									<PlayerGameView />
 								{/if}
-							</Card.Content>
-						</Card.Root>
-					{:else}
-						<Card.Root class="h-full">
-							<Card.Header>
-								<Card.Title class="flex items-center gap-2">
-									<Gamepad2 class="h-5 w-5" />
-									Game in Progress
-								</Card.Title>
-								<Card.Description>
-									Round {gameStore.round} - {gameStore.phase}
-								</Card.Description>
-							</Card.Header>
-							<Card.Content>
-								<div class="flex min-h-[300px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/25 bg-muted/30 p-8 text-center">
-									<Gamepad2 class="mb-4 h-12 w-12 text-muted-foreground/50" />
-									<h3 class="mb-2 text-lg font-medium text-muted-foreground">
-										Game Phase: {gameStore.phase}
-									</h3>
-									<p class="max-w-sm text-sm text-muted-foreground/75">
-										Game actions will be implemented in future updates.
-									</p>
-								</div>
 							</Card.Content>
 						</Card.Root>
 					{/if}

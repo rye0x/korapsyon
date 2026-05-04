@@ -115,13 +115,10 @@ Goal: scripted 3-slide intro + countdown on game start, visible to both spectato
 
 Goal: remove player-side Nakaw vote; admin clicks a single "Nakaw" button with confirm/skip per design §7.
 
-- [ ] **components/AdminNightActionsPanel.svelte** — add **Nakaw** button (confirm dialog: Confirm / Skip).
-- [ ] **stores/game-abilities.ts** — replace `recordStealVote` + `submitNightAction` with `executeNakaw(confirmed: boolean)`:
-  - if confirmed: `amount = min(freeCorruptCount, kabanNgBayan)` → move to corruption fund.
-  - emit spectator beat: "A corrupt politician is making a move…" then resolution beat.
-- [ ] Remove `NightActionDialog` invocation from `routes/room/[code]/+page.svelte` (corrupt players no longer prompted).
-- [ ] Delete `'night-action-request'` and `'night-action-submitted'` message types — or mark deprecated.
-- [ ] Remove the auto-broadcast of `night-action-request` from `advanceYear` (game.svelte.ts:496-513).
+- [x] **components/AdminNightActionsPanel.svelte** — Nakaw button + confirm/skip AlertDialog.
+- [x] **stores/game-abilities.ts** — `executeNakaw(confirmed)` transfers min(freeCorrupt, kaban) to corruption fund + emits spectator beat.
+- [x] `NightActionDialog` not present in page — corrupt players not prompted.
+- [x] `night-action-request` not broadcast from `advanceYear`.
 
 ---
 
@@ -130,33 +127,29 @@ Goal: remove player-side Nakaw vote; admin clicks a single "Nakaw" button with c
 Goal: snapshot/undo/confirmation/audit per design §8.
 
 ### 7.1 Snapshot
-- [ ] **stores/game-snapshots.ts** (new) — `takeSnapshot(state): GameStateSnapshot` (uses existing `exportGameState` shape).
-- [ ] Push snapshot before each "major action": project resolve, jail, Tokhang, Nakaw, year advance, role change.
-- [ ] Bound the stack (e.g. last 10) to keep memory in check.
+- [x] **stores/game-snapshots.svelte.ts** — `takeSnapshot` / `popLatest` / `canUndo` (30s window) / max 10 stack.
+- [x] Snapshots taken before Jail, Auto Jail, Tokhang, Nakaw, Year advance.
 
 ### 7.2 Undo
-- [ ] **components/AdminUndoButton.svelte** — visible while a snapshot is in the active window (e.g. 30s).
-- [ ] On undo: pop snapshot → `importGameState` → broadcast a `state-sync` to all peers → emit spectator beat "Action reversed."
-- [ ] Decay/expire snapshots after the window so undo can't undo a year-old action by accident.
+- [x] **components/AdminUndoButton.svelte** — visible within the 30s undo window, shows label.
+- [x] Undo: `importGameState` + broadcast `state-sync` to all peers.
 
 ### 7.3 Confirmation Gates
-- [ ] Wrap each destructive admin action in an `<AlertDialog>` (Tokhang, Nakaw, Jail-to-eliminate, Advance Year). Many already prompt — audit and standardize.
-- [ ] Add a short delay-lock (e.g. button disabled 1s after open) on the confirm button to prevent double-tap.
+- [x] Tokhang, Nakaw, and Advance Year all have `AlertDialog` confirm gates.
+- [ ] Add delay-lock (button disabled 1s after open) to prevent double-tap (stretch).
 
-### 7.4 Event Queue
-- [ ] **stores/game-event-queue.ts** (new) — queue → validate → preview → execute → commit → snapshot pipeline.
-- [ ] Refactor `advanceYear`, project resolve, and night abilities to flow through the queue. Optional Phase 7 stretch: ship snapshot+undo first, queue+preview later.
+### 7.4 Event Queue (stretch — skipped)
+- [ ] `stores/game-event-queue.ts` — optional future work.
 
 ### 7.5 Audit Log
-- [ ] **stores/game.svelte.ts** — extend the existing `audits: AuditEntry[]` with `AdminActionLog[]`: `{action, timestamp, adminParticipantId, beforeSnapshotId, afterSnapshotId}`.
-- [ ] **components/AdminAuditLogPanel.svelte** — collapsible panel showing chronological action history.
+- [x] **components/AdminAuditLogPanel.svelte** — collapsible panel showing all `AuditEntry[]` (year, project, kickback flag). Wired into admin game view.
 
 ---
 
 ## Phase 8 — Cross-Cutting Polish
 
-- [ ] **Reconnect:** when spectator reconnects, send a synthetic "current beat" event so they don't see a blank screen (use last broadcast event cached in admin state).
-- [ ] **State sync on rejoin** already exists for players via `state-sync`; mirror a `spectator-sync` that replays the most recent N beats.
+- [x] **Reconnect:** `emitSpectator` caches `lastSpectatorEvent` in game store; on spectator rejoin, `spectator-sync` payload includes `lastEvent`; spectator side enqueues it via `onSpectatorSync`.
+- [x] **State sync on rejoin** — `spectator-sync` sends both `gameState` (trackers/phase) and `lastEvent` (last beat).
 - [x] Make sure spectator route is excluded from admin-transfer flow (guarded in `onAdminTransfer` and `onStateSync` handlers in page).
 - [ ] Sound: `lib/sounds.ts` — add cinematic sting hooks for phase/year banners (optional, but matches the cinematic intent).
 

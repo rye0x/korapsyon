@@ -32,13 +32,7 @@
 			<PresidentCard />
 		{/if}
 
-		{#if isCoa && gameStore.coaSilencedThisYear}
-			<div class="rounded-lg border border-red-400/50 bg-red-500/10 p-3 text-sm text-red-500 font-medium">
-				You have been <strong>silenced</strong> this round. You cannot speak during Discussion.
-			</div>
-		{/if}
-
-		{#if gameStore.project.phase !== 'idle'}
+{#if gameStore.project.phase !== 'idle'}
 			<div class="rounded-lg border p-4 space-y-2">
 				<h4 class="font-medium flex items-center gap-2">
 					<Briefcase class="h-4 w-4" />

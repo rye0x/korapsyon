@@ -3,6 +3,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { BALANCE } from '$lib/types/game';
+	import { onDestroy } from 'svelte';
 	import Moon from '@lucide/svelte/icons/moon';
 	import Shield from '@lucide/svelte/icons/shield';
 	import UserX from '@lucide/svelte/icons/user-x';
@@ -22,6 +23,15 @@
 	let showTokhangConfirm = $state(false);
 	let pendingTokhangTarget = $state('');
 	let showNakawConfirm = $state(false);
+	let tokhangLocked = $state(true);
+	let nakawLocked = $state(true);
+	let tokhangLockTimer: ReturnType<typeof setTimeout> | null = null;
+	let nakawLockTimer: ReturnType<typeof setTimeout> | null = null;
+
+	onDestroy(() => {
+		if (tokhangLockTimer) clearTimeout(tokhangLockTimer);
+		if (nakawLockTimer) clearTimeout(nakawLockTimer);
+	});
 
 	const activePlayers = $derived(
 		gameStore.playerRoles.filter((pr) => gameStore.playerStates[pr.participantId]?.status === 'active')
@@ -43,13 +53,24 @@
 		if (!tokhangTarget) return;
 		pendingTokhangTarget = tokhangTarget;
 		showTokhangConfirm = true;
+		tokhangLocked = true;
+		if (tokhangLockTimer) clearTimeout(tokhangLockTimer);
+		tokhangLockTimer = setTimeout(() => { tokhangLocked = false; }, 1000);
 	}
 
 	function handleTokhangConfirm() {
 		showTokhangConfirm = false;
+		tokhangLocked = true;
 		onTokhang(pendingTokhangTarget);
 		pendingTokhangTarget = '';
 		tokhangTarget = '';
+	}
+
+	function openNakawConfirm() {
+		showNakawConfirm = true;
+		nakawLocked = true;
+		if (nakawLockTimer) clearTimeout(nakawLockTimer);
+		nakawLockTimer = setTimeout(() => { nakawLocked = false; }, 1000);
 	}
 </script>
 
@@ -66,7 +87,7 @@
 			</AlertDialog.Header>
 			<AlertDialog.Footer>
 				<AlertDialog.Cancel onclick={() => { showTokhangConfirm = false; }}>Cancel</AlertDialog.Cancel>
-				<AlertDialog.Action class="bg-red-600 hover:bg-red-700" onclick={handleTokhangConfirm}>
+				<AlertDialog.Action class="bg-red-600 hover:bg-red-700" disabled={tokhangLocked} onclick={handleTokhangConfirm}>
 					Execute Tokhang
 				</AlertDialog.Action>
 			</AlertDialog.Footer>
@@ -89,7 +110,7 @@
 				<AlertDialog.Cancel onclick={() => { showNakawConfirm = false; onNakaw(false); }}>
 					Skip (No Steal)
 				</AlertDialog.Cancel>
-				<AlertDialog.Action class="bg-indigo-600 hover:bg-indigo-700" onclick={() => { showNakawConfirm = false; onNakaw(true); }}>
+				<AlertDialog.Action class="bg-indigo-600 hover:bg-indigo-700" disabled={nakawLocked} onclick={() => { showNakawConfirm = false; onNakaw(true); }}>
 					Confirm Nakaw
 				</AlertDialog.Action>
 			</AlertDialog.Footer>
@@ -113,7 +134,7 @@
 			variant="outline" size="sm"
 			class="w-full gap-1.5 text-indigo-600 border-indigo-500/30"
 			disabled={freeCorruptCount === 0}
-			onclick={() => { showNakawConfirm = true; }}
+			onclick={openNakawConfirm}
 		>
 			<Wallet class="h-4 w-4" />
 			Execute / Skip Nakaw

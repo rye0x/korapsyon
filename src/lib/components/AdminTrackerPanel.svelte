@@ -2,6 +2,7 @@
 	import type { Trackers, PlayerGameState, PlayerRole } from '$lib/types/game';
 	import { Button } from '$lib/components/ui/button';
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
+	import { onDestroy } from 'svelte';
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import Coins from '@lucide/svelte/icons/coins';
 	import AlertTriangle from '@lucide/svelte/icons/alert-triangle';
@@ -29,6 +30,19 @@
 	}: Props = $props();
 
 	let showAdvanceYearConfirm = $state(false);
+	let advanceYearLocked = $state(true);
+	let advanceYearLockTimer: ReturnType<typeof setTimeout> | null = null;
+
+	onDestroy(() => {
+		if (advanceYearLockTimer) clearTimeout(advanceYearLockTimer);
+	});
+
+	function openAdvanceYearConfirm() {
+		showAdvanceYearConfirm = true;
+		advanceYearLocked = true;
+		if (advanceYearLockTimer) clearTimeout(advanceYearLockTimer);
+		advanceYearLockTimer = setTimeout(() => { advanceYearLocked = false; }, 1000);
+	}
 
 	const publicPct = $derived(
 		trackers.publicSpendingTarget > 0
@@ -54,6 +68,7 @@
 
 	function handleAdvanceYearConfirm() {
 		showAdvanceYearConfirm = false;
+		advanceYearLocked = true;
 		onAdvanceYear?.();
 	}
 </script>
@@ -71,7 +86,7 @@
 			</AlertDialog.Header>
 			<AlertDialog.Footer>
 				<AlertDialog.Cancel onclick={() => { showAdvanceYearConfirm = false; }}>Cancel</AlertDialog.Cancel>
-				<AlertDialog.Action onclick={handleAdvanceYearConfirm}>
+				<AlertDialog.Action disabled={advanceYearLocked} onclick={handleAdvanceYearConfirm}>
 					Advance to Year {trackers.year + 1}
 				</AlertDialog.Action>
 			</AlertDialog.Footer>
@@ -160,7 +175,7 @@
 				Night Phase
 			</Button>
 		</div>
-		<Button variant="outline" size="sm" class="w-full gap-2" onclick={() => { showAdvanceYearConfirm = true; }}>
+		<Button variant="outline" size="sm" class="w-full gap-2" onclick={openAdvanceYearConfirm}>
 			<TrendingUp class="h-4 w-4" />
 			Advance to Year {trackers.year + 1}
 		</Button>

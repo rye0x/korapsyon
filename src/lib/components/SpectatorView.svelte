@@ -4,6 +4,7 @@
 	import { spectatorStore } from '$lib/stores/spectator.svelte';
 	import type { SpectatorEvent } from '$lib/services/peer-types';
 	import type { ComponentProps } from 'svelte';
+	import { scale, fade } from 'svelte/transition';
 	import CinematicBanner from './spectator/CinematicBanner.svelte';
 	import IntroSlide from './spectator/IntroSlide.svelte';
 	import Countdown from './spectator/Countdown.svelte';
@@ -14,9 +15,41 @@
 	import TrendingUp from '@lucide/svelte/icons/trending-up';
 	import Coins from '@lucide/svelte/icons/coins';
 
-	const playerCount = $derived(
-		roomStore.participants.filter((p) => !p.isAdmin && !p.isSpectator).length
+	// Stable hash → deterministic position/animation per participant id
+	function hashId(s: string): number {
+		let h = 0;
+		for (let i = 0; i < s.length; i++) {
+			h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+		}
+		return Math.abs(h);
+	}
+
+	const BUBBLE_COLORS = [
+		'bg-violet-500/15 border-violet-400/30 text-violet-300',
+		'bg-sky-500/15 border-sky-400/30 text-sky-300',
+		'bg-emerald-500/15 border-emerald-400/30 text-emerald-300',
+		'bg-amber-500/15 border-amber-400/30 text-amber-300',
+		'bg-rose-500/15 border-rose-400/30 text-rose-300',
+		'bg-indigo-500/15 border-indigo-400/30 text-indigo-300',
+		'bg-teal-500/15 border-teal-400/30 text-teal-300',
+		'bg-fuchsia-500/15 border-fuchsia-400/30 text-fuchsia-300',
+	];
+
+	function bubbleProps(id: string) {
+		const h = hashId(id);
+		const left = 5 + (h % 82);          // 5–87 % from left
+		const top = 10 + ((h >> 7) % 72);   // 10–82 % from top
+		const dur = 5 + ((h >> 14) % 5);    // 5–9 s float cycle
+		const delay = -((h >> 10) % (dur * 1000)); // negative = pre-running
+		const color = BUBBLE_COLORS[h % BUBBLE_COLORS.length];
+		return { left, top, dur, delay, color };
+	}
+
+	const players = $derived(
+		roomStore.participants.filter((p) => !p.isAdmin && !p.isSpectator)
 	);
+
+	const playerCount = $derived(players.length);
 
 	const phaseLabel = $derived(() => {
 		if (gameStore.phase === 'lobby') return 'Waiting for game to start…';
@@ -42,8 +75,8 @@
 </script>
 
 <div class="relative flex min-h-screen flex-col items-center bg-background">
-	<!-- Passive info panel — always visible -->
-	<div class="w-full border-b bg-background/80 backdrop-blur-sm px-6 py-3 flex items-center justify-between">
+	<!-- Passive info bar -->
+	<div class="w-full border-b bg-background/80 backdrop-blur-sm px-6 py-3 flex items-center justify-between z-10">
 		<div class="flex items-center gap-2 text-sm text-muted-foreground">
 			<Eye class="h-4 w-4" />
 			<span class="font-mono font-bold">{roomStore.code ?? '—'}</span>
@@ -71,11 +104,29 @@
 		</div>
 	</div>
 
-	<!-- Event area — full height -->
-	<div class="flex flex-1 w-full items-center justify-center p-8">
+	<!-- Event / idle area -->
+	<div class="relative flex flex-1 w-full items-center justify-center overflow-hidden p-8">
+
+		<!-- Floating player bubbles — visible when idle -->
 		{#if !activeEvent}
-			<!-- Idle state -->
-			<div class="text-center space-y-4 max-w-sm">
+			{#each players as p (p.id)}
+				{@const bp = bubbleProps(p.id)}
+				<div
+					in:scale={{ duration: 400, start: 0 }}
+					out:scale={{ duration: 300, start: 0 }}
+					class="player-bubble absolute flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium backdrop-blur-sm select-none pointer-events-none
+						{bp.color}"
+					style="left:{bp.left}%;top:{bp.top}%;animation-duration:{bp.dur}s;animation-delay:{bp.delay}ms"
+				>
+					<span class="h-1.5 w-1.5 rounded-full bg-current opacity-60 shrink-0"></span>
+					{p.name}
+				</div>
+			{/each}
+		{/if}
+
+		<!-- Centre content -->
+		{#if !activeEvent}
+			<div class="relative z-10 text-center space-y-4 max-w-sm">
 				<div class="mx-auto h-20 w-20 rounded-full bg-primary/10 flex items-center justify-center">
 					<Eye class="h-10 w-10 text-primary" />
 				</div>
@@ -83,8 +134,13 @@
 				<p class="text-sm text-muted-foreground">
 					You are observing this session. Game events will appear here as they happen.
 				</p>
+				{#if playerCount > 0 && !isInGame}
+					<p class="text-xs text-muted-foreground/60 italic">
+						{playerCount} player{playerCount !== 1 ? 's' : ''} in the lobby
+					</p>
+				{/if}
 				{#if isInGame}
-					<div class="rounded-lg border bg-muted/30 p-4 text-left space-y-2">
+					<div class="rounded-lg border bg-background/60 backdrop-blur-sm p-4 text-left space-y-2">
 						<p class="text-xs font-medium text-muted-foreground">Year {gameStore.trackers.year}</p>
 						<div class="flex items-center justify-between text-xs">
 							<span class="text-amber-600">Kaban ng Bayan</span>
@@ -143,3 +199,20 @@
 		{/if}
 	</div>
 </div>
+
+<style>
+	@keyframes float-bubble {
+		0%   { transform: translateY(0px) translateX(0px); }
+		25%  { transform: translateY(-12px) translateX(6px); }
+		50%  { transform: translateY(-6px) translateX(-4px); }
+		75%  { transform: translateY(-16px) translateX(3px); }
+		100% { transform: translateY(0px) translateX(0px); }
+	}
+
+	.player-bubble {
+		animation-name: float-bubble;
+		animation-timing-function: ease-in-out;
+		animation-iteration-count: infinite;
+		animation-fill-mode: both;
+	}
+</style>

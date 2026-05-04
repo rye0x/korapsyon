@@ -81,6 +81,7 @@ function createRoomStore() {
 	}
 
 	let getGameStateForSync: (() => ExportedGameState | null) | null = null;
+	let getLastSpectatorEventForSync: (() => unknown) | null = null;
 
 	let gameStartCallback: ((roleAssignments: PlayerRole[]) => void) | null = null;
 	let gameRoleAssignmentCallback: ((role: PlayerRole) => void) | null = null;
@@ -185,17 +186,16 @@ function createRoomStore() {
 			addParticipant(participant);
 			peerService.sendParticipantList(state.participants);
 
-			// Send current game state to spectator so they don't see a blank screen on reconnect
+			// Send current game state + last spectator beat to reconnecting spectator
 			const gameState = getGameStateForSync?.();
-			if (gameState) {
-				const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
-				if (conn) {
-					peerService.sendMessageToConn(conn, {
-						type: 'spectator-sync',
-						payload: { gameState, participants: state.participants },
-						timestamp: Date.now()
-					});
-				}
+			const lastEvent = getLastSpectatorEventForSync?.() ?? null;
+			const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
+			if (conn && gameState) {
+				peerService.sendMessageToConn(conn, {
+					type: 'spectator-sync',
+					payload: { gameState, participants: state.participants, lastEvent },
+					timestamp: Date.now()
+				});
 			}
 			return;
 		}
@@ -223,6 +223,12 @@ function createRoomStore() {
 		}
 
 		addParticipant(participant);
+		// Send directly to the joining player first (reliable for reconnects), then
+		// broadcast to update every other connected player about the new arrival.
+		const directConn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
+		if (directConn) {
+			peerService.sendParticipantList(state.participants, directConn);
+		}
 		peerService.sendParticipantList(state.participants);
 	}
 
@@ -867,6 +873,9 @@ function createRoomStore() {
 		acceptAdminTransfer,
 		setGameStateGetter(getter: () => ExportedGameState | null) {
 			getGameStateForSync = getter;
+		},
+		setLastSpectatorEventGetter(getter: () => unknown) {
+			getLastSpectatorEventForSync = getter;
 		}
 	};
 }
