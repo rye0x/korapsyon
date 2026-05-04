@@ -323,20 +323,33 @@
 	/** Player-side unload: tear down the DataChannel synchronously so the
 	 *  admin's `conn.on('close')` fires immediately and the ghost name is
 	 *  flushed from the lobby instead of waiting on the heartbeat timeout.
-	 *  Safari sometimes swallows the close event on tab close — pagehide is
-	 *  the only reliable signal there. */
+	 *
+	 *  IMPORTANT: do NOT destroy on every `pagehide`. On iOS Safari and Android
+	 *  Chrome, `pagehide` fires whenever the user switches apps, locks the
+	 *  screen, or pulls-to-refresh — even though the page is still alive in
+	 *  bfcache and the DataChannel is recoverable. Destroying there caused the
+	 *  cascade the user reported: any momentary backgrounding kicked the
+	 *  player and forced a full rejoin. We only tear down when the page is
+	 *  truly unloading (`event.persisted === false`), which Safari does set
+	 *  reliably on real navigations. */
 	$effect(() => {
 		if (!browser || roomStore.isAdmin) return;
-		const onUnload = () => {
+		const onBeforeUnload = () => {
 			try {
 				peerService.destroy();
 			} catch { /* best effort during unload */ }
 		};
-		window.addEventListener('beforeunload', onUnload);
-		window.addEventListener('pagehide', onUnload);
+		const onPageHide = (event: PageTransitionEvent) => {
+			if (event.persisted) return;
+			try {
+				peerService.destroy();
+			} catch { /* best effort during unload */ }
+		};
+		window.addEventListener('beforeunload', onBeforeUnload);
+		window.addEventListener('pagehide', onPageHide);
 		return () => {
-			window.removeEventListener('beforeunload', onUnload);
-			window.removeEventListener('pagehide', onUnload);
+			window.removeEventListener('beforeunload', onBeforeUnload);
+			window.removeEventListener('pagehide', onPageHide);
 		};
 	});
 

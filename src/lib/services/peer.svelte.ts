@@ -127,11 +127,17 @@ function createPeerService() {
 	let onPhaseBanner: ((payload: { phase: 'day' | 'night'; year: number }) => void) | null = null;
 	let onIntroSlide: ((payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => void) | null = null;
 	let onIntroCountdown: ((payload: { count: number }) => void) | null = null;
+	let onSyncRequest: ((conn: DataConnection) => void) | null = null;
 
 	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 	const lastPongTime = new Map<string, number>();
-	const HEARTBEAT_INTERVAL = 5_000;
-	const HEARTBEAT_DEAD_THRESHOLD = 15_000;
+	/** Heartbeat is intentionally lax — single packet drops on flaky WiFi (very
+	 *  common on consumer hotspots) used to fire false-positive closes within
+	 *  15s and triggered a cascading reconnect storm. 25s still surfaces a
+	 *  genuinely dead peer within ~3 missed pings while tolerating short bursts
+	 *  of loss. */
+	const HEARTBEAT_INTERVAL = 8_000;
+	const HEARTBEAT_DEAD_THRESHOLD = 25_000;
 
 	function startHeartbeat(): void {
 		stopHeartbeat();
@@ -262,9 +268,16 @@ function createPeerService() {
 			});
 
 			peer.on('disconnected', () => {
-				if (state.status === 'connected') return;
-				state.status = 'disconnected';
-				onConnectionStatusChange?.('disconnected');
+				/** PeerJS lost its websocket to the signaling server, but already-open
+				 *  DataChannels keep working. Without an explicit reconnect, this peer
+				 *  becomes invisible to new joiners (and to its own host on rejoin)
+				 *  until the page reloads. Try to recover silently. */
+				try {
+					peer?.reconnect();
+				} catch { /* will fall through to close handler if it really died */ }
+				/** Don't surface this as a status change while DataChannels are still
+				 *  alive — flipping to 'disconnected' caused the UI to mark the player
+				 *  offline mid-game even though the host link was fine. */
 			});
 
 			peer.on('close', () => {
@@ -316,14 +329,24 @@ function createPeerService() {
 		// Connection-bound cases handled inline; everything else routes by type.
 		switch (message.type) {
 			case 'sync-request':
+				/** Reconnecting client asks host to push fresh state for this conn.
+				 *  Host wires onSyncRequest to re-send participant-list (+ state-sync
+				 *  if mid-game), so the rejoiner sees the same screen others see. */
+				onSyncRequest?.(conn);
 				return;
 			case 'ping':
 				sendMessageToConnection(conn, { type: 'pong', payload: null, timestamp: Date.now() });
+				/** Treat any inbound traffic as proof of life. Without this, a client
+				 *  who sends only pings/data but never pongs (e.g. clock skew, dropped
+				 *  pong) appears dead even though the link is fine. */
+				lastPongTime.set(conn.peer, Date.now());
 				return;
 			case 'pong':
 				lastPongTime.set(conn.peer, Date.now());
 				return;
 		}
+		/** Any inbound non-control message also counts as proof of life. */
+		lastPongTime.set(conn.peer, Date.now());
 		routeMessage(message, {
 			onParticipantJoin,
 			onParticipantLeave,
@@ -637,6 +660,7 @@ function createPeerService() {
 		onPhaseBanner?: (payload: { phase: 'day' | 'night'; year: number }) => void;
 		onIntroSlide?: (payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => void;
 		onIntroCountdown?: (payload: { count: number }) => void;
+		onSyncRequest?: (conn: DataConnection) => void;
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
@@ -675,6 +699,7 @@ function createPeerService() {
 		if (callbacks.onPhaseBanner) onPhaseBanner = callbacks.onPhaseBanner;
 		if (callbacks.onIntroSlide) onIntroSlide = callbacks.onIntroSlide;
 		if (callbacks.onIntroCountdown) onIntroCountdown = callbacks.onIntroCountdown;
+		if (callbacks.onSyncRequest) onSyncRequest = callbacks.onSyncRequest;
 	}
 
 	return {

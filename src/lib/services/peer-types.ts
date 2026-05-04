@@ -1,5 +1,4 @@
 import type { Participant, PlayerRole, AdminMessage } from '$lib/types/game';
-import { type } from 'node:os';
 
 export type MessageType =
 	| 'participant-join'

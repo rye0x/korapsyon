@@ -14,7 +14,8 @@
 			return {
 				label: isDay ? 'DAY PHASE' : 'NIGHT PHASE',
 				sublabel: isDay ? 'The session is in order' : 'The shadows stir',
-				color: isDay ? 'text-amber-300' : 'text-indigo-300',
+				color: isDay ? 'text-amber-300' : 'text-black',
+				subColor: isDay ? 'text-muted-foreground' : 'text-black font-bold',
 				bg: isDay ? 'bg-amber-950/70' : 'bg-indigo-950/70',
 				border: isDay ? 'border-amber-500/30' : 'border-indigo-500/30',
 				year: `Year ${overlay.year}`
@@ -25,6 +26,7 @@
 				label: `YEAR ${overlay.year}`,
 				sublabel: 'A new chapter begins',
 				color: 'text-primary',
+				subColor: 'text-muted-foreground',
 				bg: 'bg-background/70',
 				border: 'border-primary/30',
 				year: null
@@ -35,6 +37,7 @@
 				label: overlay.teamLabel.toUpperCase(),
 				sublabel: overlay.players.join(' · '),
 				color: 'text-primary',
+				subColor: 'text-muted-foreground',
 				bg: 'bg-background/70',
 				border: 'border-primary/30',
 				year: null
@@ -45,6 +48,7 @@
 				label: String(overlay.count),
 				sublabel: 'Game begins in…',
 				color: 'text-primary',
+				subColor: 'text-muted-foreground',
 				bg: 'bg-background/80',
 				border: 'border-primary/40',
 				year: null
@@ -69,7 +73,7 @@
 			<h1 class="text-5xl font-black tracking-tight {config()!.color} leading-none">
 				{config()!.label}
 			</h1>
-			<p class="mt-3 text-sm text-muted-foreground">{config()!.sublabel}</p>
+			<p class="mt-3 text-sm {config()!.subColor}">{config()!.sublabel}</p>
 		</div>
 	</div>
 {/if}

@@ -121,11 +121,60 @@ function createRoomStore() {
 		if (callbacks.onProjectPhaseUpdate) projectPhaseUpdateCallback = callbacks.onProjectPhaseUpdate;
 	}
 
-	function handleHostReconnect() {
+	let hostReconnectInFlight = false;
+
+	/** Soft reconnect: keep the player's UI/game state intact and just rebuild the
+	 *  data channel. Reloading the page (the previous behavior) was destructive on
+	 *  every brief blip — players lost the participant list, banners, and any
+	 *  open dialogs until the host re-broadcast everything. */
+	async function handleHostReconnect() {
 		if (!state.code || !state.localParticipant || state.isAdmin) return;
 		if (adminTransferInProgress) return;
-		if (browser) {
-			window.location.reload();
+		if (hostReconnectInFlight) return;
+		hostReconnectInFlight = true;
+
+		const roomCode = state.code;
+		state.isReconnecting = true;
+		state.connectionStatus = 'connecting';
+		state.isConnected = false;
+
+		try {
+			let conn;
+			try {
+				conn = await peerService.reconnectToHostWithBackoff(roomCode, 10);
+			} catch {
+				/** Our local peer instance might have been torn down too (signaling
+				 *  closed by the server, browser bfcache, etc). Re-init and retry. */
+				peerService.destroy();
+				const newPeerId = await peerService.initializePeer(roomCode, false);
+				if (state.localParticipant) {
+					state.localParticipant = { ...state.localParticipant, peerId: newPeerId };
+				}
+				conn = await peerService.reconnectToHostWithBackoff(roomCode, 10);
+			}
+
+			if (state.localParticipant) {
+				peerService.announceJoin(state.localParticipant, conn);
+				/** Ask the host to push fresh state for this peer (participant list +
+				 *  in-progress game state). The host already does this in
+				 *  handleAdminParticipantJoin, but explicitly requesting closes the
+				 *  edge case where our announce-join races a stale view. */
+				peerService.sendMessageToConn(conn, {
+					type: 'sync-request',
+					payload: null,
+					timestamp: Date.now()
+				});
+			}
+			state.isConnected = true;
+			state.connectionStatus = 'connected';
+			state.isReconnecting = false;
+		} catch (err) {
+			const msg = err instanceof Error ? err.message : 'Could not reconnect to host';
+			state.error = msg === 'Room not found' ? 'This room no longer exists' : 'Lost connection to the host';
+			state.connectionStatus = 'error';
+			state.isReconnecting = false;
+		} finally {
+			hostReconnectInFlight = false;
 		}
 	}
 
@@ -171,6 +220,44 @@ function createRoomStore() {
 		setTimeout(() => { try { conn.close(); } catch { /* ignore */ } }, 400);
 	}
 
+	/** Push the host's authoritative view to a single peer connection. Used both
+	 *  on participant-join (right after a player connects) and on sync-request
+	 *  (when a player explicitly asks for a refresh after a reconnect). Keeping
+	 *  this in one place ensures rejoining players always see the same screen
+	 *  the rest of the room sees. */
+	function pushFreshStateToConn(participant: Participant): void {
+		const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
+		if (!conn) return;
+
+		if (participant.isSpectator) {
+			const gameState = getGameStateForSync?.();
+			const lastEvent = getLastSpectatorEventForSync?.() ?? null;
+			peerService.sendParticipantList(state.participants, conn);
+			if (gameState) {
+				peerService.sendMessageToConn(conn, {
+					type: 'spectator-sync',
+					payload: { gameState, participants: state.participants, lastEvent },
+					timestamp: Date.now()
+				});
+			}
+			return;
+		}
+
+		const gameState = getGameStateForSync?.();
+		if (gameState && gameState.phase !== 'lobby') {
+			const playerRole = gameState.playerRoles.find((pr) => pr.participantId === participant.id);
+			if (playerRole) {
+				peerService.sendMessageToConn(conn, {
+					type: 'state-sync',
+					payload: { gameState, localRole: playerRole, participants: state.participants },
+					timestamp: Date.now()
+				});
+				return;
+			}
+		}
+		peerService.sendParticipantList(state.participants, conn);
+	}
+
 	function handleAdminParticipantJoin(participant: Participant): void {
 		if (participant.isSpectator) {
 			const existingSpectator = state.participants.find(
@@ -184,19 +271,9 @@ function createRoomStore() {
 				return;
 			}
 			addParticipant(participant);
+			pushFreshStateToConn(participant);
+			/** Other players need to see the spectator count update too. */
 			peerService.sendParticipantList(state.participants);
-
-			// Send current game state + last spectator beat to reconnecting spectator
-			const gameState = getGameStateForSync?.();
-			const lastEvent = getLastSpectatorEventForSync?.() ?? null;
-			const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
-			if (conn && gameState) {
-				peerService.sendMessageToConn(conn, {
-					type: 'spectator-sync',
-					payload: { gameState, participants: state.participants, lastEvent },
-					timestamp: Date.now()
-				});
-			}
 			return;
 		}
 
@@ -211,25 +288,25 @@ function createRoomStore() {
 				return;
 			}
 			addParticipant(participant);
-			const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
-			if (conn) {
-				peerService.sendMessageToConn(conn, {
-					type: 'state-sync',
-					payload: { gameState, localRole: playerRole, participants: state.participants },
-					timestamp: Date.now()
-				});
-			}
+			pushFreshStateToConn(participant);
+			/** Tell everyone else this player is back so the lobby/roster updates. */
+			peerService.sendParticipantList(state.participants);
 			return;
 		}
 
 		addParticipant(participant);
-		// Send directly to the joining player first (reliable for reconnects), then
-		// broadcast to update every other connected player about the new arrival.
-		const directConn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
-		if (directConn) {
-			peerService.sendParticipantList(state.participants, directConn);
-		}
+		/** Single broadcast covers both the joiner and everyone else — the joiner
+		 *  is already in `connectedPeers` once the conn opened, so it receives the
+		 *  same broadcast. (Previously we sent direct + broadcast → joiner got
+		 *  the list twice and could briefly render a flickering count.) */
 		peerService.sendParticipantList(state.participants);
+	}
+
+	function handleSyncRequest(remotePeerId: string): void {
+		if (!state.isAdmin) return;
+		const participant = state.participants.find((p) => p.peerId === remotePeerId);
+		if (!participant) return;
+		pushFreshStateToConn(participant);
 	}
 
 	function setupPeerCallbacks() {
@@ -310,6 +387,9 @@ function createRoomStore() {
 			},
 			onProjectPhaseUpdate: (payload) => {
 				projectPhaseUpdateCallback?.(payload);
+			},
+			onSyncRequest: (conn) => {
+				handleSyncRequest(conn.peer);
 			}
 		});
 	}

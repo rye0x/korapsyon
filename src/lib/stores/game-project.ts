@@ -234,7 +234,7 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 		if (result === 'success') {
 			const committeeGood = state.project.votes.filter((v) => {
 				const pr = state.playerRoles.find((r) => r.participantId === v.participantId);
-				return pr?.role.type === 'good-politician' && v.vote === 'support';
+				return pr?.role.type === 'good-politician';
 			});
 			if (committeeGood.length > 0) {
 				state.trackers.publicSpending += project.cost;
