@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { gameStore } from '$lib/stores/game.svelte';
+	import { gameStore, PRESIDENT_INFO } from '$lib/stores/game.svelte';
 	import { roomStore } from '$lib/stores/room.svelte';
-	import RoleCard from '$lib/components/RoleCard.svelte';
-	import PresidentCard from '$lib/components/PresidentCard.svelte';
 	import TrackerStrip from '$lib/components/TrackerStrip.svelte';
 	import Briefcase from '@lucide/svelte/icons/briefcase';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
@@ -19,7 +17,35 @@
 
 {#if localRole}
 	<div class="space-y-4">
-		<RoleCard role={localRole} />
+		<!-- Role details (text only). Portrait PNG is reserved for the View Role dialog. -->
+		<div class="border-border/60 bg-card text-card-foreground space-y-3 rounded-xl border p-4 shadow-card">
+			<div class="flex items-center justify-between gap-2">
+				<h3 class="brand-display text-xl">{localRole.name}</h3>
+				<span class="brand-label text-muted-foreground text-[0.65rem]">
+					{localRole.alignment === 'good'
+						? 'Good'
+						: localRole.alignment === 'corrupt'
+							? 'Corrupt'
+							: 'Neutral'}
+				</span>
+			</div>
+			<p class="text-foreground/85 text-sm leading-relaxed italic">
+				{localRole.description}
+			</p>
+			{#if localRole.abilities.length > 0}
+				<div class="space-y-2">
+					<h4 class="brand-label text-foreground text-xs">Abilities</h4>
+					<ul class="space-y-1.5">
+						{#each localRole.abilities as ability}
+							<li class="text-muted-foreground flex items-start gap-2 text-sm">
+								<span class="bg-brand-gold mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"></span>
+								<span>{ability}</span>
+							</li>
+						{/each}
+					</ul>
+				</div>
+			{/if}
+		</div>
 
 		<TrackerStrip
 			trackers={gameStore.trackers}
@@ -29,7 +55,31 @@
 		/>
 
 		{#if isLocalPresident}
-			<PresidentCard />
+			<!-- Presidential powers (text only). Portrait reserved for the View Role dialog. -->
+			<div class="border-[color:var(--color-brand-gold)]/30 bg-card text-card-foreground space-y-3 rounded-xl border p-4 shadow-card">
+				<div class="flex items-center justify-between gap-2">
+					<h3 class="brand-display text-xl">{PRESIDENT_INFO.name}</h3>
+					<span class="brand-label text-[color:var(--color-brand-gold-dark)] text-[0.65rem]">
+						In Office
+					</span>
+				</div>
+				<p class="text-foreground/85 text-sm leading-relaxed italic">
+					{PRESIDENT_INFO.description}
+				</p>
+				{#if PRESIDENT_INFO.abilities.length > 0}
+					<div class="space-y-2">
+						<h4 class="brand-label text-foreground text-xs">Presidential Powers</h4>
+						<ul class="space-y-1.5">
+							{#each PRESIDENT_INFO.abilities as ability}
+								<li class="text-muted-foreground flex items-start gap-2 text-sm">
+									<span class="bg-brand-gold mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"></span>
+									<span>{ability}</span>
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+			</div>
 		{/if}
 
 {#if gameStore.project.phase !== 'idle'}
