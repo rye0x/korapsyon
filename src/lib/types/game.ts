@@ -11,7 +11,14 @@ export type GamePhase = 'lobby' | 'role-reveal' | 'day' | 'night' | 'voting' | '
 export type CinematicOverlay =
 	| { type: 'phase-banner'; phase: 'day' | 'night'; year: number }
 	| { type: 'year-banner'; year: number }
-	| { type: 'intro-slide'; slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }
+	| {
+			type: 'intro-slide';
+			roleType: RoleType;
+			roleName: string;
+			alignment: RoleAlignment;
+			teamLabel: string;
+			players: string[];
+	  }
 	| { type: 'intro-countdown'; count: number };
 
 export type RoleAlignment = 'good' | 'corrupt' | 'neutral';

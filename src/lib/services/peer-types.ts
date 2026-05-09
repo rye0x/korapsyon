@@ -1,4 +1,4 @@
-import type { Participant, PlayerRole, AdminMessage } from '$lib/types/game';
+import type { Participant, PlayerRole, AdminMessage, RoleType, RoleAlignment } from '$lib/types/game';
 
 export type MessageType =
 	| 'participant-join'
@@ -47,7 +47,14 @@ export type SpectatorEvent =
 	| { type: 'protection'; message: string }
 	| { type: 'phase-banner'; phase: 'day' | 'night'; year: number }
 	| { type: 'year-banner'; year: number }
-	| { type: 'intro-slide'; slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }
+	| {
+			type: 'intro-slide';
+			roleType: RoleType;
+			roleName: string;
+			alignment: RoleAlignment;
+			teamLabel: string;
+			players: string[];
+	  }
 	| { type: 'countdown'; count: 3 | 2 | 1 }
 	| { type: 'discussion-open' }
 	| { type: 'kaban-collection'; activeCount: number };

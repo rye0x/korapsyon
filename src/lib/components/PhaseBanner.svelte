@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { fade, scale } from 'svelte/transition';
 	import type { CinematicOverlay } from '$lib/types/game';
+	import { tagalogYear, tagalogPhaseLabel, tagalogPhaseSublabel } from '$lib/i18n';
 
 	interface Props {
 		overlay: CinematicOverlay;
@@ -12,8 +13,8 @@
 		if (overlay.type === 'phase-banner') {
 			const isDay = overlay.phase === 'day';
 			return {
-				label: isDay ? 'Day Phase' : 'Night Phase',
-				sublabel: isDay ? 'The session is in order' : 'The shadows stir',
+				label: tagalogPhaseLabel(overlay.phase),
+				sublabel: tagalogPhaseSublabel(overlay.phase),
 				color: isDay
 					? 'text-[color:var(--color-brand-gold)]'
 					: 'text-[color:var(--color-brand-parchment)]',
@@ -24,13 +25,13 @@
 				border: isDay
 					? 'border-[color:var(--color-brand-gold)]/40'
 					: 'border-[color:var(--color-brand-indigo)]/60',
-				year: `Year ${overlay.year}`
+				year: tagalogYear(overlay.year)
 			};
 		}
 		if (overlay.type === 'year-banner') {
 			return {
-				label: `Year ${overlay.year}`,
-				sublabel: 'A new chapter begins',
+				label: tagalogYear(overlay.year),
+				sublabel: 'Bagong kabanata ang nagsisimula',
 				color: 'text-[color:var(--color-brand-gold)]',
 				subColor: 'text-[color:var(--color-brand-parchment)]/75',
 				bg: 'bg-[color:var(--color-brand-navy)]/85',
@@ -40,8 +41,8 @@
 		}
 		if (overlay.type === 'intro-slide') {
 			return {
-				label: overlay.teamLabel,
-				sublabel: overlay.players.join(' · '),
+				label: overlay.roleName,
+				sublabel: `${overlay.teamLabel} — ${overlay.players.join(' · ')}`,
 				color: 'text-[color:var(--color-brand-gold)]',
 				subColor: 'text-[color:var(--color-brand-parchment)]/80',
 				bg: 'bg-[color:var(--color-brand-navy)]/85',
@@ -52,7 +53,7 @@
 		if (overlay.type === 'intro-countdown') {
 			return {
 				label: String(overlay.count),
-				sublabel: 'Game begins in…',
+				sublabel: 'Magsisimula sa…',
 				color: 'text-[color:var(--color-brand-gold)]',
 				subColor: 'text-[color:var(--color-brand-parchment)]/75',
 				bg: 'bg-[color:var(--color-brand-navy)]/90',
@@ -75,10 +76,10 @@
 		>
 			{#if overlay.type === 'phase-banner'}
 				<p class="brand-label mb-2 text-[0.65rem] tracking-[0.3em] text-[color:var(--color-brand-parchment)]/55">
-					{overlay.year ? `Year ${overlay.year}` : ''}
+					{config()!.year ?? ''}
 				</p>
 			{/if}
-			<h1 class="brand-display text-5xl leading-none {config()!.color}">
+			<h1 class="brand-display text-5xl uppercase leading-none {config()!.color}">
 				{config()!.label}
 			</h1>
 			<p class="mt-3 text-sm italic {config()!.subColor}">{config()!.sublabel}</p>

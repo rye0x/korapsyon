@@ -17,9 +17,9 @@
 			</div>
 		</div>
 		<div class="space-y-2">
-			<h2 class="text-3xl font-black text-sky-400 tracking-tight">OPEN FLOOR</h2>
+			<h2 class="brand-display text-3xl uppercase tracking-tight text-sky-400">Bukas na Diskusyon</h2>
 			<p class="text-base font-medium text-foreground">
-				You may now discuss what is happening in our Country.
+				Maaari na ninyong pag-usapan ang mga nangyayari sa ating Bayan.
 			</p>
 		</div>
 		<p class="text-sm italic text-muted-foreground">"{flavor}"</p>

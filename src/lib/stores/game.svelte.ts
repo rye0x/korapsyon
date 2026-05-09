@@ -251,16 +251,37 @@ function createGameStore() {
 	// --- Intro sequence ---
 
 	function buildIntroSlides(roleAssignments: PlayerRole[]) {
-		const good = roleAssignments.filter((pr) => pr.role.type !== 'corrupt-politician');
-		const corrupt = roleAssignments.filter((pr) => pr.role.type === 'corrupt-politician');
-		return [
-			{ slideIndex: 0 as const, teamLabel: 'Team Good', players: good.map((p) => p.participantName) },
-			{ slideIndex: 1 as const, teamLabel: 'Team Bad', players: corrupt.map((p) => p.participantName) }
+		const ROLE_ORDER: RoleType[] = [
+			'good-politician',
+			'ombudsperson',
+			'coa',
+			'lawyer',
+			'citizen',
+			'corrupt-politician'
 		];
+		const grouped = new Map<RoleType, PlayerRole[]>();
+		for (const pr of roleAssignments) {
+			const list = grouped.get(pr.role.type) ?? [];
+			list.push(pr);
+			grouped.set(pr.role.type, list);
+		}
+		return ROLE_ORDER.flatMap((roleType) => {
+			const members = grouped.get(roleType);
+			if (!members || members.length === 0) return [];
+			const role = members[0].role;
+			const teamLabel = role.alignment === 'corrupt' ? 'Mga Tiwali' : 'Mga Tapat';
+			return [{
+				roleType,
+				roleName: role.name,
+				alignment: role.alignment,
+				teamLabel,
+				players: members.map((p) => p.participantName)
+			}];
+		});
 	}
 
 	function scheduleIntroSequence(roleAssignments: PlayerRole[]): void {
-		const SLIDE_MS = 3000;
+		const SLIDE_MS = 5000;
 		const COUNT_MS = 1000;
 		const slides = buildIntroSlides(roleAssignments);
 
