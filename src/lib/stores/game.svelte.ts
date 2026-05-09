@@ -7,7 +7,6 @@ import type {
 	RoleType,
 	PlayerRole,
 	GamePhase,
-	CinematicOverlay,
 	AdminMessage,
 	ProjectCard,
 	ProjectState,
@@ -347,6 +346,24 @@ function createGameStore() {
 				});
 			}
 		}
+
+		for (const participant of roomStore.participants) {
+			if (!participant.isSpectator || !participant.peerId) continue;
+			const conn = peerService.getConnection(participant.peerId);
+			if (!conn) continue;
+			peerService.sendMessageToConn(conn, {
+				type: 'tracker-update',
+				payload: {
+					publicSpending: state.trackers.publicSpending,
+					publicSpendingTarget: state.trackers.publicSpendingTarget,
+					corruptionFund: state.trackers.corruptionFund,
+					corruptionFundTarget: state.trackers.corruptionFundTarget,
+					kabanNgBayan: state.trackers.kabanNgBayan,
+					year: state.trackers.year
+				},
+				timestamp: Date.now()
+			});
+		}
 	}
 
 	function receiveTrackerUpdate(payload: Partial<Trackers>): void {
@@ -354,6 +371,8 @@ function createGameStore() {
 		if (payload.publicSpendingTarget !== undefined) state.trackers.publicSpendingTarget = payload.publicSpendingTarget;
 		if (payload.corruptionFund !== undefined) state.trackers.corruptionFund = payload.corruptionFund;
 		if (payload.corruptionFundTarget !== undefined) state.trackers.corruptionFundTarget = payload.corruptionFundTarget;
+		if (payload.kabanNgBayan !== undefined) state.trackers.kabanNgBayan = payload.kabanNgBayan;
+		if (payload.year !== undefined) state.trackers.year = payload.year;
 		saveGameSession();
 	}
 
@@ -424,6 +443,7 @@ function createGameStore() {
 		state.winCondition = null;
 
 		peerService.broadcastGameStart(roleAssignments, roomStore.participants);
+		broadcastTrackerUpdate();
 		state.isStarting = false;
 		saveGameSession();
 		scheduleIntroSequence(roleAssignments);
