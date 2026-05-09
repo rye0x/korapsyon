@@ -31,7 +31,7 @@
 		<Dialog.Content class="max-w-md">
 			<Dialog.Header>
 				<Dialog.Title class="flex items-center gap-2">
-					<Moon class="h-5 w-5 text-indigo-400" />
+					<Moon class="h-5 w-5 text-brand-indigo" />
 					Night Phase — Nakaw
 				</Dialog.Title>
 				<Dialog.Description>
@@ -58,7 +58,7 @@
 						<Button
 							variant={approveSteal === false ? 'default' : 'outline'}
 							size="sm"
-							class={approveSteal === false ? 'bg-red-600 hover:bg-red-700 text-white flex-1' : 'flex-1'}
+							class={approveSteal === false ? 'bg-brand-crimson hover:bg-brand-crimson text-white flex-1' : 'flex-1'}
 							onclick={() => { approveSteal = false; }}
 						>
 							No — Skip

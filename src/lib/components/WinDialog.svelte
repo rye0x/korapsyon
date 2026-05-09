@@ -17,22 +17,26 @@
 		<AlertDialog.Overlay />
 		<AlertDialog.Content>
 			<AlertDialog.Header>
-				<AlertDialog.Title class="flex items-center gap-2 text-xl">
-					<Trophy class="h-6 w-6 {winResult?.winner === 'good' ? 'text-emerald-500' : 'text-red-500'}" />
+				<AlertDialog.Title class="brand-display flex items-center gap-2 text-3xl">
+					<Trophy
+						class="h-7 w-7 {winResult?.winner === 'good'
+							? 'text-emerald-700'
+							: 'text-[color:var(--color-brand-crimson)]'}"
+					/>
 					{#if winResult?.winner === 'good'}
-						Good Wins!
+						The Republic Holds
 					{:else if winResult?.winner === 'bad'}
-						Bad Wins!
+						Korapsyon Prevails
 					{:else}
 						Game Over
 					{/if}
 				</AlertDialog.Title>
-				<AlertDialog.Description class="text-base">
+				<AlertDialog.Description class="text-base italic">
 					{winResult?.reason ?? ''}
 				</AlertDialog.Description>
 			</AlertDialog.Header>
 			<AlertDialog.Footer>
-				<AlertDialog.Action onclick={onClose}>Close</AlertDialog.Action>
+				<AlertDialog.Action class="brand-label" onclick={onClose}>Close</AlertDialog.Action>
 			</AlertDialog.Footer>
 		</AlertDialog.Content>
 	</AlertDialog.Portal>

@@ -40,39 +40,43 @@
 	});
 
 	const statusColor = $derived(() => {
-		if (playerCount < MIN_PLAYERS) return 'text-amber-500';
+		if (playerCount < MIN_PLAYERS) return 'text-[color:var(--color-brand-gold-dark)]';
 		if (playerCount > MAX_PLAYERS) return 'text-destructive';
-		return 'text-emerald-500';
+		return 'text-emerald-600';
 	});
 </script>
 
-<Card.Root>
+<Card.Root class="shadow-card">
 	<Card.Header>
-		<Card.Title class="flex items-center gap-2">
-			<Users class="h-5 w-5" />
+		<Card.Title class="brand-display flex items-center gap-2 text-2xl">
+			<Users class="text-brand-gold-dark h-5 w-5" />
 			Game Lobby
 		</Card.Title>
-		<Card.Description>
+		<Card.Description class="italic">
 			{#if isAdmin}
 				Wait for players to join, then start the game when ready.
 			{:else}
-				Waiting for the administrator to start the game.
+				Waiting for the moderator to start the game.
 			{/if}
 		</Card.Description>
 	</Card.Header>
 	<Card.Content class="space-y-4">
 		<div class="space-y-2">
 			<div class="flex items-center justify-between text-sm">
-				<span class="text-muted-foreground">Players</span>
-				<span class="font-medium">
-					{playerCount} / {MIN_PLAYERS}-{MAX_PLAYERS}
+				<span class="brand-label text-muted-foreground text-xs">Players</span>
+				<span class="brand-label text-foreground text-xs">
+					{playerCount} / {MIN_PLAYERS}–{MAX_PLAYERS}
 				</span>
 			</div>
-			<div class="h-2 w-full overflow-hidden rounded-full bg-muted">
+			<div class="bg-muted h-2 w-full overflow-hidden rounded-full">
 				<div
 					class={cn(
 						'h-full transition-all duration-500',
-						canStart ? 'bg-emerald-500' : playerCount > MAX_PLAYERS ? 'bg-destructive' : 'bg-amber-500'
+						canStart
+							? 'bg-emerald-600'
+							: playerCount > MAX_PLAYERS
+								? 'bg-destructive'
+								: 'bg-[color:var(--color-brand-gold)]'
 					)}
 					style="width: {progressPercentage}%"
 				></div>
@@ -83,36 +87,36 @@
 				{:else}
 					<AlertCircle class="h-4 w-4" />
 				{/if}
-				<span>{statusMessage()}</span>
+				<span class="italic">{statusMessage()}</span>
 			</div>
 		</div>
 
-		<div class="rounded-lg border bg-muted/30 p-3">
-			<h4 class="mb-2 text-sm font-medium">Role Distribution</h4>
-			<div class="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+		<div class="bg-muted/40 border-border/60 rounded-lg border p-3">
+			<h4 class="brand-label text-foreground mb-2 text-xs">Role Distribution</h4>
+			<div class="text-muted-foreground grid grid-cols-2 gap-2 text-xs">
 				<div class="flex justify-between">
 					<span>Good Politicians</span>
-					<span class="font-medium text-emerald-500">2</span>
+					<span class="font-medium text-emerald-600">2</span>
 				</div>
 				<div class="flex justify-between">
 					<span>Corrupt Politicians</span>
-					<span class="font-medium text-red-500">3</span>
+					<span class="font-medium text-[color:var(--color-brand-crimson)]">3</span>
 				</div>
 				<div class="flex justify-between">
 					<span>Lawyer</span>
-					<span class="font-medium text-emerald-500">1</span>
+					<span class="font-medium text-emerald-600">1</span>
 				</div>
 				<div class="flex justify-between">
 					<span>Ombudsperson</span>
-					<span class="font-medium text-emerald-500">1</span>
+					<span class="font-medium text-emerald-600">1</span>
 				</div>
 				<div class="flex justify-between">
 					<span>COA</span>
-					<span class="font-medium text-emerald-500">1</span>
+					<span class="font-medium text-emerald-600">1</span>
 				</div>
 				<div class="flex justify-between">
 					<span>Citizens</span>
-					<span class="font-medium text-blue-500">{Math.max(0, playerCount - 8)}</span>
+					<span class="font-medium text-[color:var(--color-brand-indigo)]">{Math.max(0, playerCount - 8)}</span>
 				</div>
 			</div>
 		</div>
@@ -145,20 +149,20 @@
 				onclick={onStartGame}
 				disabled={!canStart || isStarting}
 				size="lg"
-				class="w-full gap-2"
+				class="brand-label w-full gap-2"
 			>
 				{#if isStarting}
 					<Loader2 class="h-5 w-5 animate-spin" />
-					Starting Game...
+					Starting…
 				{:else}
 					<Play class="h-5 w-5" />
 					Start Game
 				{/if}
 			</Button>
 		{:else}
-			<div class="flex items-center justify-center gap-2 rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+			<div class="text-muted-foreground flex items-center justify-center gap-2 rounded-lg border border-dashed p-4 text-sm italic">
 				<Loader2 class="h-4 w-4 animate-spin" />
-				Waiting for admin to start...
+				Waiting for moderator to start…
 			</div>
 		{/if}
 	</Card.Content>

@@ -2,12 +2,16 @@
 	import VolumeX from '@lucide/svelte/icons/volume-x';
 </script>
 
-<div class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background/95 p-6 text-center backdrop-blur">
-	<div class="mb-6 rounded-full bg-orange-500/10 p-6">
-		<VolumeX class="h-16 w-16 text-orange-500" />
+<div
+	class="bg-background/95 fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center backdrop-blur"
+>
+	<div
+		class="mb-6 rounded-full border border-[color:var(--color-brand-crimson)]/40 bg-[color:var(--color-brand-crimson)]/10 p-6"
+	>
+		<VolumeX class="h-16 w-16 text-[color:var(--color-brand-crimson)]" />
 	</div>
-	<h1 class="mb-2 text-4xl font-bold text-orange-500">Silenced</h1>
-	<p class="max-w-md text-muted-foreground">
+	<h1 class="brand-display mb-2 text-5xl text-[color:var(--color-brand-crimson)]">Silenced</h1>
+	<p class="text-muted-foreground max-w-md italic">
 		You have been silenced this round. You cannot speak during Discussion.
 	</p>
 </div>

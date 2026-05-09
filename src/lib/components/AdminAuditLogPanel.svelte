@@ -19,11 +19,11 @@
 
 	const categoryColor: Record<GameEvent['category'], string> = {
 		steal: 'text-purple-400',
-		ability: 'text-red-400',
-		project: 'text-blue-400',
-		jail: 'text-amber-400',
+		ability: 'text-brand-crimson',
+		project: 'text-brand-indigo',
+		jail: 'text-brand-gold-dark',
 		year: 'text-emerald-400',
-		win: 'text-yellow-400'
+		win: 'text-brand-gold-dark'
 	};
 
 	function formatTime(ts: number): string {
@@ -86,8 +86,8 @@
 								</div>
 								<div class="shrink-0 flex items-center gap-1">
 									{#if entry.kickbackOccurred}
-										<AlertTriangle class="h-3.5 w-3.5 text-red-400" />
-										<span class="text-red-400 font-medium">Kickback</span>
+										<AlertTriangle class="h-3.5 w-3.5 text-brand-crimson" />
+										<span class="text-brand-crimson font-medium">Kickback</span>
 									{:else}
 										<CheckCircle class="h-3.5 w-3.5 text-emerald-400" />
 										<span class="text-emerald-400 font-medium">Clean</span>

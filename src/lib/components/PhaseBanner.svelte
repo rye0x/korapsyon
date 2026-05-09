@@ -12,34 +12,40 @@
 		if (overlay.type === 'phase-banner') {
 			const isDay = overlay.phase === 'day';
 			return {
-				label: isDay ? 'DAY PHASE' : 'NIGHT PHASE',
+				label: isDay ? 'Day Phase' : 'Night Phase',
 				sublabel: isDay ? 'The session is in order' : 'The shadows stir',
-				color: isDay ? 'text-amber-300' : 'text-black',
-				subColor: isDay ? 'text-muted-foreground' : 'text-black font-bold',
-				bg: isDay ? 'bg-amber-950/70' : 'bg-indigo-950/70',
-				border: isDay ? 'border-amber-500/30' : 'border-indigo-500/30',
+				color: isDay
+					? 'text-[color:var(--color-brand-gold)]'
+					: 'text-[color:var(--color-brand-parchment)]',
+				subColor: isDay
+					? 'text-[color:var(--color-brand-parchment)]/75'
+					: 'text-[color:var(--color-brand-parchment)]/85',
+				bg: isDay ? 'bg-[color:var(--color-brand-navy)]/85' : 'bg-[#0a0b16]/90',
+				border: isDay
+					? 'border-[color:var(--color-brand-gold)]/40'
+					: 'border-[color:var(--color-brand-indigo)]/60',
 				year: `Year ${overlay.year}`
 			};
 		}
 		if (overlay.type === 'year-banner') {
 			return {
-				label: `YEAR ${overlay.year}`,
+				label: `Year ${overlay.year}`,
 				sublabel: 'A new chapter begins',
-				color: 'text-primary',
-				subColor: 'text-muted-foreground',
-				bg: 'bg-background/70',
-				border: 'border-primary/30',
+				color: 'text-[color:var(--color-brand-gold)]',
+				subColor: 'text-[color:var(--color-brand-parchment)]/75',
+				bg: 'bg-[color:var(--color-brand-navy)]/85',
+				border: 'border-[color:var(--color-brand-gold)]/40',
 				year: null
 			};
 		}
 		if (overlay.type === 'intro-slide') {
 			return {
-				label: overlay.teamLabel.toUpperCase(),
+				label: overlay.teamLabel,
 				sublabel: overlay.players.join(' · '),
-				color: 'text-primary',
-				subColor: 'text-muted-foreground',
-				bg: 'bg-background/70',
-				border: 'border-primary/30',
+				color: 'text-[color:var(--color-brand-gold)]',
+				subColor: 'text-[color:var(--color-brand-parchment)]/80',
+				bg: 'bg-[color:var(--color-brand-navy)]/85',
+				border: 'border-[color:var(--color-brand-gold)]/40',
 				year: null
 			};
 		}
@@ -47,10 +53,10 @@
 			return {
 				label: String(overlay.count),
 				sublabel: 'Game begins in…',
-				color: 'text-primary',
-				subColor: 'text-muted-foreground',
-				bg: 'bg-background/80',
-				border: 'border-primary/40',
+				color: 'text-[color:var(--color-brand-gold)]',
+				subColor: 'text-[color:var(--color-brand-parchment)]/75',
+				bg: 'bg-[color:var(--color-brand-navy)]/90',
+				border: 'border-[color:var(--color-brand-gold)]/50',
 				year: null
 			};
 		}
@@ -65,15 +71,17 @@
 	>
 		<div
 			in:scale={{ duration: 400, start: 0.85 }}
-			class="rounded-2xl border {config()!.border} bg-background/20 p-12 text-center shadow-2xl max-w-sm w-full mx-4"
+			class="mx-4 w-full max-w-sm rounded-2xl border {config()!.border} bg-[color:var(--color-brand-navy)]/40 p-12 text-center shadow-seal"
 		>
 			{#if overlay.type === 'phase-banner'}
-				<p class="text-xs tracking-[0.3em] uppercase text-muted-foreground mb-2">{overlay.year ? `Year ${overlay.year}` : ''}</p>
+				<p class="brand-label mb-2 text-[0.65rem] tracking-[0.3em] text-[color:var(--color-brand-parchment)]/55">
+					{overlay.year ? `Year ${overlay.year}` : ''}
+				</p>
 			{/if}
-			<h1 class="text-5xl font-black tracking-tight {config()!.color} leading-none">
+			<h1 class="brand-display text-5xl leading-none {config()!.color}">
 				{config()!.label}
 			</h1>
-			<p class="mt-3 text-sm {config()!.subColor}">{config()!.sublabel}</p>
+			<p class="mt-3 text-sm italic {config()!.subColor}">{config()!.sublabel}</p>
 		</div>
 	</div>
 {/if}

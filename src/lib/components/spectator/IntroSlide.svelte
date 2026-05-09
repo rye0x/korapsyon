@@ -10,8 +10,8 @@
 	let { slideIndex, teamLabel, players }: Props = $props();
 
 	const teamConfig = $derived(() => {
-		if (slideIndex === 0) return { color: 'text-emerald-400', border: 'border-emerald-500/40', bg: 'bg-emerald-950/40', subtitle: 'Guardians of the Public Trust' };
-		if (slideIndex === 1) return { color: 'text-red-400', border: 'border-red-500/40', bg: 'bg-red-950/40', subtitle: 'Servants of Self-Interest' };
+		if (slideIndex === 0) return { color: 'text-emerald-400', border: 'border-emerald-500/40', bg: 'bg-[#0a1a10]/40', subtitle: 'Guardians of the Public Trust' };
+		if (slideIndex === 1) return { color: 'text-brand-crimson', border: 'border-brand-crimson/40', bg: 'bg-[#1a0a08]/40', subtitle: 'Servants of Self-Interest' };
 		return { color: 'text-sky-400', border: 'border-sky-500/40', bg: 'bg-sky-950/40', subtitle: 'Voice of the People' };
 	});
 </script>

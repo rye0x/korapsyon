@@ -46,31 +46,31 @@
 		{#each gameStore.playerRoles as playerRole}
 			{@const ps = gameStore.playerStates[playerRole.participantId]}
 			<div class="flex items-center justify-between rounded-lg border p-3 text-sm
-				{playerRole.participantId === gameStore.presidentId ? 'border-amber-500/50 bg-amber-500/5' : ''}
-				{ps?.status === 'suspended' ? 'opacity-60 border-amber-300' : ''}
-				{ps?.status === 'eliminated' ? 'opacity-40 border-red-300 bg-red-500/5' : ''}
+				{playerRole.participantId === gameStore.presidentId ? 'border-brand-gold/50 bg-brand-gold/5' : ''}
+				{ps?.status === 'suspended' ? 'opacity-60 border-brand-gold' : ''}
+				{ps?.status === 'eliminated' ? 'opacity-40 border-brand-crimson bg-brand-crimson/5' : ''}
 			">
 				<div class="flex items-center gap-2 min-w-0">
 					{#if playerRole.participantId === gameStore.presidentId}
-						<Star class="h-3.5 w-3.5 shrink-0 text-amber-500" />
+						<Star class="h-3.5 w-3.5 shrink-0 text-brand-gold-dark" />
 					{/if}
 					{#if ps?.status === 'suspended'}
-						<Shield class="h-3.5 w-3.5 shrink-0 text-amber-400" />
+						<Shield class="h-3.5 w-3.5 shrink-0 text-brand-gold-dark" />
 					{/if}
 					{#if ps?.status === 'eliminated'}
-						<UserX class="h-3.5 w-3.5 shrink-0 text-red-400" />
+						<UserX class="h-3.5 w-3.5 shrink-0 text-brand-crimson" />
 					{/if}
 					<span class="font-medium truncate">{playerRole.participantName}</span>
 					{#if ps?.strikes > 0}
-						<span class="shrink-0 text-xs text-amber-500">★{ps.strikes}</span>
+						<span class="shrink-0 text-xs text-brand-gold-dark">★{ps.strikes}</span>
 					{/if}
 				</div>
 				<div class="flex items-center gap-1.5 shrink-0">
 					<span class="text-muted-foreground text-xs">{playerRole.role.name}</span>
 					{#if ps?.status === 'suspended'}
-						<span class="text-xs text-amber-500">(Jail {ps.jailYearsRemaining}yr)</span>
+						<span class="text-xs text-brand-gold-dark">(Jail {ps.jailYearsRemaining}yr)</span>
 					{:else if ps?.status === 'eliminated'}
-						<span class="text-xs text-red-400">(Out)</span>
+						<span class="text-xs text-brand-crimson">(Out)</span>
 					{/if}
 					{#if ps?.status !== 'eliminated'}
 						<Popover.Root bind:open={
@@ -92,7 +92,7 @@
 											class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
 											onclick={() => withClose(onEndPresidency)}
 										>
-											<StarOff class="h-4 w-4 text-amber-500" />
+											<StarOff class="h-4 w-4 text-brand-gold-dark" />
 											End Presidency
 										</button>
 									{:else}
@@ -100,7 +100,7 @@
 											class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
 											onclick={() => withClose(() => onMakePresident(playerRole.participantId))}
 										>
-											<Star class="h-4 w-4 text-amber-500" />
+											<Star class="h-4 w-4 text-brand-gold-dark" />
 											Make President
 										</button>
 									{/if}
@@ -108,25 +108,25 @@
 										class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
 										onclick={() => withClose(() => onSendMessage(playerRole.participantId, playerRole.participantName))}
 									>
-										<MessageSquare class="h-4 w-4 text-blue-500" />
+										<MessageSquare class="h-4 w-4 text-brand-indigo" />
 										Send Message
 									</button>
 									<button
-										class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-amber-500/10 text-amber-600 transition-colors text-left"
+										class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-brand-gold/10 text-brand-gold-dark transition-colors text-left"
 										onclick={() => withClose(() => onJail(playerRole.participantId, playerRole.participantName))}
 									>
 										<Shield class="h-4 w-4" />
 										{ps?.strikes === 1 ? 'Eliminate (Strike 2)' : 'Jail (Strike 1)'}
 									</button>
 									<button
-										class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-amber-500/10 text-amber-500 transition-colors text-left"
+										class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-brand-gold/10 text-brand-gold-dark transition-colors text-left"
 										onclick={() => withClose(onOpenChangeRole)}
 									>
 										<FlaskConical class="h-4 w-4" />
 										Change Role
 									</button>
 									<button
-										class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-blue-500/10 text-blue-500 transition-colors text-left"
+										class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-brand-indigo/10 text-brand-indigo transition-colors text-left"
 										onclick={() => withClose(() => onTransferAdmin(playerRole.participantId))}
 										disabled={isTransferring}
 									>

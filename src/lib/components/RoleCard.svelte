@@ -19,28 +19,32 @@
 
 	let { role, showAbilities = true, compact = false, class: className }: Props = $props();
 
+	// Brand-aligned semantics: emerald (good), crimson (corrupt), indigo (neutral)
 	const alignmentConfig = $derived(
 		{
 			good: {
-				gradient: 'from-emerald-500/20 via-emerald-500/10 to-transparent',
-				border: 'border-emerald-500/30',
-				badge: 'bg-emerald-500/20 text-emerald-400',
-				icon: 'text-emerald-400',
-				glow: 'shadow-emerald-500/20'
+				gradient: 'from-emerald-700/15 via-emerald-700/5 to-transparent',
+				border: 'border-emerald-700/30',
+				badge: 'bg-emerald-700/12 text-emerald-700',
+				icon: 'text-emerald-700',
+				glow: 'shadow-emerald-700/15'
 			},
 			corrupt: {
-				gradient: 'from-red-500/20 via-red-500/10 to-transparent',
-				border: 'border-red-500/30',
-				badge: 'bg-red-500/20 text-red-400',
-				icon: 'text-red-400',
-				glow: 'shadow-red-500/20'
+				gradient:
+					'from-[color:var(--color-brand-crimson)]/20 via-[color:var(--color-brand-crimson)]/8 to-transparent',
+				border: 'border-[color:var(--color-brand-crimson)]/35',
+				badge:
+					'bg-[color:var(--color-brand-crimson)]/12 text-[color:var(--color-brand-crimson)]',
+				icon: 'text-[color:var(--color-brand-crimson)]',
+				glow: 'shadow-[color:var(--color-brand-crimson)]/15'
 			},
 			neutral: {
-				gradient: 'from-blue-500/20 via-blue-500/10 to-transparent',
-				border: 'border-blue-500/30',
-				badge: 'bg-blue-500/20 text-blue-400',
-				icon: 'text-blue-400',
-				glow: 'shadow-blue-500/20'
+				gradient:
+					'from-[color:var(--color-brand-indigo)]/18 via-[color:var(--color-brand-indigo)]/8 to-transparent',
+				border: 'border-[color:var(--color-brand-indigo)]/35',
+				badge: 'bg-[color:var(--color-brand-indigo)]/12 text-[color:var(--color-brand-indigo)]',
+				icon: 'text-[color:var(--color-brand-indigo)]',
+				glow: 'shadow-[color:var(--color-brand-indigo)]/15'
 			}
 		}[role.alignment]
 	);
@@ -99,10 +103,10 @@
 							{/if}
 						</div>
 						<div>
-							<Card.Title class="text-xl">{role.name}</Card.Title>
+							<Card.Title class="brand-display text-2xl">{role.name}</Card.Title>
 							<span
 								class={cn(
-									'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
+									'brand-label inline-flex items-center rounded-full px-2 py-0.5 text-[0.65rem]',
 									alignmentConfig.badge
 								)}
 							>
@@ -137,10 +141,10 @@
 					{/if}
 				</div>
 				<div>
-					<p class="font-semibold">{role.name}</p>
+					<p class="brand-display text-base">{role.name}</p>
 					<span
 						class={cn(
-							'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
+							'brand-label inline-flex items-center rounded-full px-2 py-0.5 text-[0.65rem]',
 							alignmentConfig.badge
 						)}
 					>
@@ -152,13 +156,13 @@
 
 		{#if !compact}
 			<Card.Content class="space-y-4">
-				<p class="text-sm text-muted-foreground leading-relaxed">
+				<p class="text-foreground/80 text-sm leading-relaxed italic">
 					{role.description}
 				</p>
 
 				{#if showAbilities && role.abilities.length > 0}
 					<div class="space-y-2">
-						<h4 class="text-sm font-semibold text-foreground">Abilities</h4>
+						<h4 class="brand-label text-foreground text-xs">Abilities</h4>
 						<ul class="space-y-1.5">
 							{#each role.abilities as ability}
 								<li class="flex items-start gap-2 text-sm text-muted-foreground">

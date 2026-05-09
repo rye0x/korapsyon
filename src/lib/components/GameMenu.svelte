@@ -80,17 +80,28 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <main>
-	<div class="overlay"></div>
+	<div class="vignette"></div>
+
 	<div class="content">
-		<h1 class="title" in:fly={{ y: 20, duration: 600, easing: cubicOut }}>Korapsyon</h1>
-		<p class="subtitle" in:fly={{ y: 20, duration: 600, delay: 150, easing: cubicOut }}>
-			A social deduction game of governance, theft, and accountability
+		<span class="batch-id" in:fly={{ y: 8, duration: 500, easing: cubicOut }}>Math · CXCVIII</span>
+
+		<h1 class="title" in:fly={{ y: 20, duration: 600, delay: 80, easing: cubicOut }}>Korapsyon</h1>
+
+		<div class="rule" in:fly={{ y: 8, duration: 500, delay: 180, easing: cubicOut }}>
+			<span class="rule-line"></span>
+			<span class="rule-glyph">✦</span>
+			<span class="rule-line"></span>
+		</div>
+
+		<p class="subtitle" in:fly={{ y: 20, duration: 600, delay: 250, easing: cubicOut }}>
+			A social deduction game of governance, theft, and accountability.
 		</p>
-		<nav class="nav-links">
+
+		<nav class="nav-links" aria-label="Primary">
 			{#each items as item, i (item.href)}
 				<div
 					class="nav-btn-wrap"
-					in:fly={{ y: 20, duration: 600, delay: 300 + i * 150, easing: cubicOut }}
+					in:fly={{ y: 20, duration: 600, delay: 380 + i * 130, easing: cubicOut }}
 				>
 					<Button
 						size="lg"
@@ -108,6 +119,7 @@
 				</div>
 			{/each}
 		</nav>
+
 	</div>
 </main>
 
@@ -118,18 +130,31 @@
 		align-items: center;
 		justify-content: center;
 		min-height: 100vh;
-		background: radial-gradient(ellipse at top, #1a1a2e 0%, #0a0a14 70%, #000 100%);
+		background:
+			radial-gradient(
+				ellipse at center top,
+				rgba(245, 200, 66, 0.08) 0%,
+				rgba(26, 28, 46, 0) 55%
+			),
+			radial-gradient(ellipse at center, #1a1c2e 0%, #131527 70%, #0a0b16 100%);
+		overflow: hidden;
+		isolation: isolate;
 	}
 
-	.overlay {
+	/* Subtle parchment-grain vignette so the navy hero feels warm, not corporate. */
+	.vignette {
 		position: absolute;
 		inset: 0;
-		background: linear-gradient(
-			to bottom,
-			rgba(0, 0, 0, 0.2) 0%,
-			rgba(0, 0, 0, 0.4) 50%,
-			rgba(0, 0, 0, 0.6) 100%
-		);
+		pointer-events: none;
+		background:
+			radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.55) 100%),
+			repeating-linear-gradient(
+				115deg,
+				rgba(245, 241, 228, 0.012) 0px,
+				rgba(245, 241, 228, 0.012) 1px,
+				transparent 1px,
+				transparent 3px
+			);
 	}
 
 	.content {
@@ -138,38 +163,78 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 1.5rem;
+		gap: 1.25rem;
 		text-align: center;
-		padding: 2rem;
+		padding: 2.5rem 1.5rem;
+		max-width: 36rem;
+	}
+
+	.batch-id {
+		font-family: var(--font-label);
+		text-transform: uppercase;
+		letter-spacing: var(--tracking-brand-xl);
+		font-size: 0.75rem;
+		color: #f5c842;
+		padding: 0.35rem 0.85rem;
+		border: 1px solid rgba(245, 200, 66, 0.5);
+		border-radius: 9999px;
+		background: rgba(245, 200, 66, 0.06);
 	}
 
 	.title {
-		font-family: 'Exo', system-ui, sans-serif;
-		font-size: clamp(3.5rem, 10vw, 6.5rem);
+		font-family: var(--font-script);
 		font-weight: 400;
-		letter-spacing: 0.04em;
-		color: white;
-		text-shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
+		font-size: clamp(3.5rem, 11vw, 7rem);
+		line-height: 1;
+		letter-spacing: 0.02em;
+		color: #f5f1e4;
+		text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55);
+		margin: 0;
+	}
+
+	.rule {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		width: 100%;
+		max-width: 18rem;
+		color: #f5c842;
+	}
+	.rule-line {
+		flex: 1;
+		height: 1px;
+		background: linear-gradient(
+			to var(--dir, right),
+			rgba(245, 200, 66, 0) 0%,
+			rgba(245, 200, 66, 0.55) 100%
+		);
+	}
+	.rule-line:last-child {
+		--dir: left;
+	}
+	.rule-glyph {
+		font-size: 0.85rem;
+		opacity: 0.85;
 	}
 
 	.subtitle {
-		font-family: 'Exo', system-ui, sans-serif;
-		color: rgba(255, 255, 255, 0.8);
-		font-size: clamp(1rem, 2.5vw, 1.4rem);
-		letter-spacing: 0.08em;
+		font-family: var(--font-body);
+		color: rgba(245, 241, 228, 0.82);
+		font-size: clamp(1rem, 2.2vw, 1.2rem);
+		line-height: 1.65;
 		max-width: 32rem;
-		line-height: 1.5;
-		text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+		margin: 0;
+		font-style: italic;
 	}
 
 	.nav-links {
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		gap: 0.75rem;
+		gap: 0.7rem;
 		width: 100%;
-		max-width: 16rem;
-		margin-top: 0.5rem;
+		max-width: 17rem;
+		margin-top: 0.75rem;
 	}
 
 	.nav-btn-wrap {
@@ -178,32 +243,36 @@
 
 	.nav-links :global(.nav-btn) {
 		width: 100%;
-		font-family: 'Exo', system-ui, sans-serif;
-		font-size: 1.35rem;
-		font-weight: 400;
-		letter-spacing: 0.1em;
-		backdrop-filter: blur(8px);
+		font-family: var(--font-label);
+		font-size: 1.05rem;
+		font-weight: 500;
+		letter-spacing: var(--tracking-brand-wide);
+		text-transform: uppercase;
+		border-radius: 6px;
 		transition:
 			background-color 0.2s ease,
 			border-color 0.2s ease,
 			box-shadow 0.2s ease,
-			color 0.2s ease;
+			color 0.2s ease,
+			transform 0.2s ease;
 	}
 
+	/* Outline (resting) — gold border on navy, parchment text */
 	.nav-links :global(.nav-btn:not(.bg-primary)) {
-		background: rgba(255, 255, 255, 0.08);
-		border-color: rgba(255, 255, 255, 0.25);
-		color: white;
+		background: transparent;
+		border: 1.5px solid rgba(245, 200, 66, 0.55);
+		color: #f5f1e4;
 	}
 
+	/* Default / hover / focused — gold seal CTA: gold bg, navy text */
 	.nav-links :global(.nav-btn:hover),
 	.nav-links :global(.nav-btn.is-focused) {
-		background: rgba(255, 255, 255, 0.22);
-		border-color: rgba(255, 255, 255, 0.6);
-		color: white;
+		background: #f5c842;
+		border-color: #f5c842;
+		color: #1a1c2e;
 		box-shadow:
-			0 0 0 2px rgba(255, 255, 255, 0.15),
-			0 8px 24px rgba(0, 0, 0, 0.4);
+			0 0 0 2px rgba(245, 200, 66, 0.18),
+			0 8px 24px rgba(245, 200, 66, 0.18);
 		cursor: pointer;
 	}
 

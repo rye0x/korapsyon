@@ -87,7 +87,7 @@
 			</AlertDialog.Header>
 			<AlertDialog.Footer>
 				<AlertDialog.Cancel onclick={() => { showTokhangConfirm = false; }}>Cancel</AlertDialog.Cancel>
-				<AlertDialog.Action class="bg-red-600 hover:bg-red-700" disabled={tokhangLocked} onclick={handleTokhangConfirm}>
+				<AlertDialog.Action class="bg-brand-crimson hover:bg-brand-crimson" disabled={tokhangLocked} onclick={handleTokhangConfirm}>
 					Execute Tokhang
 				</AlertDialog.Action>
 			</AlertDialog.Footer>
@@ -110,7 +110,7 @@
 				<AlertDialog.Cancel onclick={() => { showNakawConfirm = false; onNakaw(false); }}>
 					Skip (No Steal)
 				</AlertDialog.Cancel>
-				<AlertDialog.Action class="bg-indigo-600 hover:bg-indigo-700" disabled={nakawLocked} onclick={() => { showNakawConfirm = false; onNakaw(true); }}>
+				<AlertDialog.Action class="bg-brand-indigo hover:bg-brand-indigo" disabled={nakawLocked} onclick={() => { showNakawConfirm = false; onNakaw(true); }}>
 					Confirm Nakaw
 				</AlertDialog.Action>
 			</AlertDialog.Footer>
@@ -120,7 +120,7 @@
 
 <div class="rounded-lg border p-4 space-y-4">
 	<h4 class="font-medium flex items-center gap-2">
-		<Moon class="h-4 w-4 text-indigo-400" />
+		<Moon class="h-4 w-4 text-brand-indigo" />
 		Night Actions
 	</h4>
 
@@ -132,7 +132,7 @@
 		</p>
 		<Button
 			variant="outline" size="sm"
-			class="w-full gap-1.5 text-indigo-600 border-indigo-500/30"
+			class="w-full gap-1.5 text-brand-indigo border-brand-indigo/30"
 			disabled={freeCorruptCount === 0}
 			onclick={openNakawConfirm}
 		>
@@ -154,7 +154,7 @@
 			</select>
 			<Button
 				variant="outline" size="sm"
-				class="gap-1.5 text-amber-600 border-amber-500/30 shrink-0"
+				class="gap-1.5 text-brand-gold-dark border-brand-gold/30 shrink-0"
 				disabled={!autoJailTarget || gameStore.trackers.publicSpending < gameStore.autoJailCost}
 				onclick={handleAutoJail}
 			>
@@ -177,7 +177,7 @@
 			</select>
 			<Button
 				variant="outline" size="sm"
-				class="gap-1.5 text-red-600 border-red-500/30 shrink-0"
+				class="gap-1.5 text-brand-crimson border-brand-crimson/30 shrink-0"
 				disabled={!tokhangTarget || gameStore.trackers.corruptionFund < gameStore.hitmanCost}
 				onclick={handleTokhangRequest}
 			>
@@ -193,7 +193,7 @@
 		<p class="text-xs text-muted-foreground">Costs {BALANCE.SILENCE_COA_COST} from Corruption Fund. Silences COA this round.</p>
 		<Button
 			variant="outline" size="sm"
-			class="w-full gap-1.5 text-orange-600 border-orange-500/30"
+			class="w-full gap-1.5 text-brand-crimson border-brand-crimson/30"
 			disabled={gameStore.trackers.corruptionFund < BALANCE.SILENCE_COA_COST || gameStore.coaSilencedThisYear}
 			onclick={onSuhol}
 		>

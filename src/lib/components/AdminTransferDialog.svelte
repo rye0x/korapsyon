@@ -18,7 +18,7 @@
 		<AlertDialog.Content>
 			<AlertDialog.Header>
 				<AlertDialog.Title class="flex items-center gap-2">
-					<ArrowRightLeft class="h-5 w-5 text-blue-500" />
+					<ArrowRightLeft class="h-5 w-5 text-brand-indigo" />
 					Transfer Admin to {targetName}?
 				</AlertDialog.Title>
 				<AlertDialog.Description>
@@ -28,7 +28,7 @@
 			<AlertDialog.Footer>
 				<AlertDialog.Cancel onclick={onCancel}>Cancel</AlertDialog.Cancel>
 				<AlertDialog.Action
-					class="bg-blue-600 hover:bg-blue-700"
+					class="bg-brand-indigo hover:bg-brand-indigo"
 					onclick={onConfirm}
 				>
 					Transfer Admin

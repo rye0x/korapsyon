@@ -21,8 +21,8 @@
 	<Dialog.Content class="max-w-md" showCloseButton={false}>
 		<div class="flex flex-col items-center gap-6 py-4">
 			<div class="flex flex-col items-center gap-2 text-center">
-				<div class="flex h-14 w-14 items-center justify-center rounded-full bg-amber-500/10">
-					<Star class="h-7 w-7 text-amber-500" />
+				<div class="flex h-14 w-14 items-center justify-center rounded-full bg-brand-gold/10">
+					<Star class="h-7 w-7 text-brand-gold-dark" />
 				</div>
 				<Dialog.Title class="text-2xl">You Are Now the President</Dialog.Title>
 				<Dialog.Description class="text-sm text-muted-foreground">
@@ -30,7 +30,7 @@
 				</Dialog.Description>
 			</div>
 
-			<div class="w-full space-y-4 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4">
+			<div class="w-full space-y-4 rounded-lg border border-brand-gold/30 bg-brand-gold/5 p-4">
 				<p class="text-sm text-muted-foreground leading-relaxed">
 					{PRESIDENT_INFO.description}
 				</p>
@@ -40,7 +40,7 @@
 					<ul class="space-y-1.5">
 						{#each PRESIDENT_INFO.abilities as ability}
 							<li class="flex items-start gap-2 text-sm text-muted-foreground">
-								<span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0"></span>
+								<span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-brand-gold shrink-0"></span>
 								<span>{ability}</span>
 							</li>
 						{/each}

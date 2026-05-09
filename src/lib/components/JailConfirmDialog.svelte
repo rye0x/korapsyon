@@ -32,7 +32,7 @@
 					{#if isFirstStrike}
 						This is {playerName}'s <strong>first strike</strong>. They will be suspended for 3 years.
 					{:else if isSecondStrike}
-						This is {playerName}'s <strong>second strike</strong>. They will be <strong class="text-red-500">permanently eliminated</strong> from the game. This cannot be undone.
+						This is {playerName}'s <strong>second strike</strong>. They will be <strong class="text-brand-crimson">permanently eliminated</strong> from the game. This cannot be undone.
 					{:else}
 						Jail {playerName}?
 					{/if}
@@ -41,7 +41,7 @@
 			<AlertDialog.Footer>
 				<AlertDialog.Cancel onclick={onCancel}>Cancel</AlertDialog.Cancel>
 				<AlertDialog.Action
-					class={isSecondStrike ? 'bg-red-600 hover:bg-red-700' : ''}
+					class={isSecondStrike ? 'bg-brand-crimson hover:bg-brand-crimson' : ''}
 					onclick={onConfirm}
 				>
 					{#if isSecondStrike}

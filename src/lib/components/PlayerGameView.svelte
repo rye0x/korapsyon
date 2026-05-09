@@ -33,36 +33,44 @@
 		{/if}
 
 {#if gameStore.project.phase !== 'idle'}
-			<div class="rounded-lg border p-4 space-y-2">
-				<h4 class="font-medium flex items-center gap-2">
-					<Briefcase class="h-4 w-4" />
+			<div class="bg-muted/30 space-y-2 rounded-lg border p-4">
+				<h4 class="brand-display flex items-center gap-2 text-base">
+					<Briefcase class="text-brand-gold-dark h-4 w-4" />
 					Project Status
 				</h4>
 				{#if gameStore.project.phase === 'president-selecting' && isLocalPresident}
-					<p class="text-sm text-amber-500 font-medium">You are selecting a project. Check the dialog.</p>
+					<p class="text-sm font-medium text-[color:var(--color-brand-gold-dark)] italic">
+						You are selecting a project. Check the dialog.
+					</p>
 				{:else if gameStore.project.phase === 'president-selecting'}
-					<p class="text-sm text-muted-foreground">The President is selecting a project...</p>
+					<p class="text-muted-foreground text-sm italic">The President is selecting a project…</p>
 				{:else if gameStore.project.phase === 'committee-alerted' && gameStore.project.selectedProject}
 					{@const isOnCommittee = gameStore.project.committeeIds.includes(localId)}
 					{#if isOnCommittee}
-						<div class="rounded-lg bg-blue-500/10 p-3 text-sm text-blue-500">
-							<p class="font-medium">You are on the committee!</p>
-							<p class="mt-1">Project: {gameStore.project.selectedProject.name}</p>
-							<p>Waiting for moderator to start voting...</p>
+						<div
+							class="rounded-lg border border-[color:var(--color-brand-indigo)]/30 bg-[color:var(--color-brand-indigo)]/8 p-3 text-sm text-[color:var(--color-brand-indigo)]"
+						>
+							<p class="brand-label">You are on the committee</p>
+							<p class="text-foreground/80 mt-1 italic">
+								Project · {gameStore.project.selectedProject.name}
+							</p>
+							<p class="text-muted-foreground italic">Waiting for moderator to start voting…</p>
 						</div>
 					{:else}
-						<p class="text-sm text-muted-foreground">A committee has been selected. Waiting for voting...</p>
+						<p class="text-muted-foreground text-sm italic">
+							A committee has been selected. Waiting for voting…
+						</p>
 					{/if}
 				{:else if gameStore.project.phase === 'voting'}
-					<p class="text-sm text-muted-foreground">Committee is voting on the project...</p>
+					<p class="text-muted-foreground text-sm italic">Committee is voting on the project…</p>
 				{:else if gameStore.project.phase === 'committee-selection'}
-					<p class="text-sm text-muted-foreground">Moderator is selecting the committee...</p>
+					<p class="text-muted-foreground text-sm italic">Moderator is selecting the committee…</p>
 				{/if}
 			</div>
 		{/if}
 	</div>
 {:else}
 	<div class="flex min-h-[200px] items-center justify-center">
-		<Loader2 class="h-8 w-8 animate-spin text-muted-foreground" />
+		<Loader2 class="text-brand-gold-dark h-8 w-8 animate-spin" />
 	</div>
 {/if}

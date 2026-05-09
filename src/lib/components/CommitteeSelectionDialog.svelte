@@ -49,8 +49,8 @@
 	<Dialog.Content class="max-w-lg" showCloseButton={false}>
 		<div class="flex flex-col gap-5 py-4">
 			<div class="flex flex-col items-center gap-2 text-center">
-				<div class="flex h-12 w-12 items-center justify-center rounded-full bg-blue-500/10">
-					<Users class="h-6 w-6 text-blue-500" />
+				<div class="flex h-12 w-12 items-center justify-center rounded-full bg-brand-indigo/10">
+					<Users class="h-6 w-6 text-brand-indigo" />
 				</div>
 				<Dialog.Title class="text-2xl">Select Committee</Dialog.Title>
 				<Dialog.Description>
@@ -90,7 +90,7 @@
 						<div class="flex items-center gap-2">
 							<span class="font-medium">{player.participantName}</span>
 							{#if isPresident}
-								<span class="rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-500">
+								<span class="rounded-full bg-brand-gold/10 px-1.5 py-0.5 text-[10px] font-medium text-brand-gold-dark">
 									President
 								</span>
 							{/if}

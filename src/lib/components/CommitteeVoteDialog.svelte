@@ -40,7 +40,7 @@
 				<div class="rounded-lg border bg-muted/30 p-4 space-y-2">
 					<div class="font-semibold text-lg">{project.name}</div>
 					<div class="text-xs rounded-full inline-block px-2 py-0.5 font-medium
-						{project.size === 'small' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-amber-500/10 text-amber-500'}">
+						{project.size === 'small' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-brand-gold/10 text-brand-gold-dark'}">
 						{project.size === 'small' ? 'Small Project' : 'Large Project'}
 					</div>
 					<div class="grid grid-cols-3 gap-3 pt-2 text-sm">
@@ -52,7 +52,7 @@
 						<div class="flex flex-col items-center gap-1 rounded-lg bg-background p-2">
 							<BadgeDollarSign class="h-4 w-4 text-muted-foreground" />
 							<span class="text-xs text-muted-foreground">Kickback</span>
-							<span class="font-bold text-red-400">{project.kickback}</span>
+							<span class="font-bold text-brand-crimson">{project.kickback}</span>
 						</div>
 						<div class="flex flex-col items-center gap-1 rounded-lg bg-background p-2">
 							<Users class="h-4 w-4 text-muted-foreground" />

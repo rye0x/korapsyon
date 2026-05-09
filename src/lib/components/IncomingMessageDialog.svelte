@@ -21,8 +21,8 @@
 <Dialog.Root bind:open onOpenChange={(v) => { if (!v) handleDismiss(); }}>
 	<Dialog.Content class="max-w-md" showCloseButton={false}>
 		<div class="flex flex-col items-center gap-4 py-4">
-			<div class="flex h-12 w-12 items-center justify-center rounded-full bg-blue-500/10">
-				<MessageSquare class="h-6 w-6 text-blue-500" />
+			<div class="flex h-12 w-12 items-center justify-center rounded-full bg-brand-indigo/10">
+				<MessageSquare class="h-6 w-6 text-brand-indigo" />
 			</div>
 			<div class="text-center">
 				<Dialog.Title class="text-lg">Message from Admin</Dialog.Title>

@@ -123,7 +123,7 @@
 		<div class="grid grid-cols-3 gap-3 px-4 pt-3 pb-2">
 
 			<!-- Public Spending Threshold -->
-			<div class="rounded-xl border border-emerald-500/30 bg-emerald-950/40 p-3 space-y-1.5">
+			<div class="rounded-xl border border-emerald-500/30 bg-[#0a1a10]/40 p-3 space-y-1.5">
 				<div class="flex items-center gap-1.5 text-xs font-semibold tracking-widest uppercase text-emerald-400">
 					<TrendingUp class="h-3.5 w-3.5" />
 					Public Spending Threshold
@@ -134,7 +134,7 @@
 					</span>
 					<span class="text-sm text-emerald-600 font-mono">/ {gameStore.trackers.publicSpendingTarget}</span>
 				</div>
-				<div class="h-2 rounded-full bg-emerald-950 overflow-hidden">
+				<div class="h-2 rounded-full bg-[#0a1a10] overflow-hidden">
 					<div
 						class="h-full rounded-full bg-emerald-400 transition-all duration-700"
 						style="width:{pct(gameStore.trackers.publicSpending, gameStore.trackers.publicSpendingTarget)}%"
@@ -144,46 +144,46 @@
 			</div>
 
 			<!-- Kaban ng Bayan -->
-			<div class="rounded-xl border border-amber-500/30 bg-amber-950/40 p-3 space-y-1.5">
-				<div class="flex items-center gap-1.5 text-xs font-semibold tracking-widest uppercase text-amber-400">
+			<div class="rounded-xl border border-brand-gold/30 bg-[#1f1908]/40 p-3 space-y-1.5">
+				<div class="flex items-center gap-1.5 text-xs font-semibold tracking-widest uppercase text-brand-gold-dark">
 					<Coins class="h-3.5 w-3.5" />
 					Kaban ng Bayan
 				</div>
 				<div class="flex items-end justify-between">
-					<span class="text-3xl font-black text-amber-300 leading-none">
+					<span class="text-3xl font-black text-brand-gold-dark leading-none">
 						{gameStore.trackers.kabanNgBayan}
 					</span>
-					<span class="text-xs text-amber-600">treasury</span>
+					<span class="text-xs text-brand-gold-dark">treasury</span>
 				</div>
-				<div class="h-2 rounded-full bg-amber-950/60 overflow-hidden">
+				<div class="h-2 rounded-full bg-[#1f1908]/60 overflow-hidden">
 					<!-- Visual indicator: non-zero = has funds -->
 					<div
-						class="h-full rounded-full bg-amber-400 transition-all duration-700"
+						class="h-full rounded-full bg-brand-gold transition-all duration-700"
 						style="width:{gameStore.trackers.kabanNgBayan > 0 ? Math.min(100, gameStore.trackers.kabanNgBayan * 10) : 0}%"
 					></div>
 				</div>
-				<p class="text-[10px] text-amber-700">National treasury fund</p>
+				<p class="text-[10px] text-brand-gold-dark">National treasury fund</p>
 			</div>
 
 			<!-- Corruption Fund -->
-			<div class="rounded-xl border border-red-500/30 bg-red-950/40 p-3 space-y-1.5">
-				<div class="flex items-center gap-1.5 text-xs font-semibold tracking-widest uppercase text-red-400">
+			<div class="rounded-xl border border-brand-crimson/30 bg-[#1a0a08]/40 p-3 space-y-1.5">
+				<div class="flex items-center gap-1.5 text-xs font-semibold tracking-widest uppercase text-brand-crimson">
 					<ShieldAlert class="h-3.5 w-3.5" />
 					Corruption Fund
 				</div>
 				<div class="flex items-end justify-between">
-					<span class="text-3xl font-black text-red-300 leading-none">
+					<span class="text-3xl font-black text-brand-crimson leading-none">
 						{gameStore.trackers.corruptionFund}
 					</span>
-					<span class="text-sm text-red-700 font-mono">/ {gameStore.trackers.corruptionFundTarget}</span>
+					<span class="text-sm text-brand-crimson font-mono">/ {gameStore.trackers.corruptionFundTarget}</span>
 				</div>
-				<div class="h-2 rounded-full bg-red-950 overflow-hidden">
+				<div class="h-2 rounded-full bg-[#1a0a08] overflow-hidden">
 					<div
-						class="h-full rounded-full bg-red-500 transition-all duration-700"
+						class="h-full rounded-full bg-brand-crimson transition-all duration-700"
 						style="width:{pct(gameStore.trackers.corruptionFund, gameStore.trackers.corruptionFundTarget)}%"
 					></div>
 				</div>
-				<p class="text-[10px] text-red-800">Corrupt wins when full</p>
+				<p class="text-[10px] text-brand-crimson">Corrupt wins when full</p>
 			</div>
 		</div>
 
@@ -204,15 +204,15 @@
 								{gameStore.playerStates[pr.participantId]?.status === 'eliminated'
 									? 'border-slate-700/30 bg-slate-900/20'
 									: gameStore.playerStates[pr.participantId]?.status === 'suspended'
-									? 'border-yellow-600/30 bg-yellow-950/20'
-									: 'border-emerald-500/20 bg-emerald-950/20'}"
+									? 'border-brand-gold/30 bg-[#1f1908]/20'
+									: 'border-emerald-500/20 bg-[#0a1a10]/20'}"
 						>
 							<p class="text-sm font-semibold leading-tight {playerClasses(pr)} text-foreground">
 								{pr.participantName}
 							</p>
 							<p class="text-[11px] text-emerald-600 mt-0.5">{pr.role.name}</p>
 							{#if badge}
-								<span class="text-[10px] font-medium text-yellow-500 mt-0.5 block">{badge}</span>
+								<span class="text-[10px] font-medium text-brand-gold-dark mt-0.5 block">{badge}</span>
 							{/if}
 						</div>
 					{/each}
@@ -258,7 +258,7 @@
 					{:else if activeEvent.type === 'phase-banner'}
 						<div class="text-center space-y-4">
 							<p class="text-xs tracking-[0.3em] uppercase text-muted-foreground">Year {activeEvent.year}</p>
-							<h1 class="text-6xl font-black {activeEvent.phase === 'day' ? 'text-amber-300' : 'text-indigo-300'}">
+							<h1 class="text-6xl font-black {activeEvent.phase === 'day' ? 'text-brand-gold-dark' : 'text-brand-indigo'}">
 								{activeEvent.phase === 'day' ? 'DAY PHASE' : 'NIGHT PHASE'}
 							</h1>
 							<p class="text-sm text-muted-foreground">
@@ -299,7 +299,7 @@
 
 			<!-- Bad / corrupt players column -->
 			<div class="w-52 shrink-0 flex flex-col gap-2">
-				<div class="flex items-center justify-end gap-1.5 text-xs font-bold tracking-widest uppercase text-red-400 mb-1">
+				<div class="flex items-center justify-end gap-1.5 text-xs font-bold tracking-widest uppercase text-brand-crimson mb-1">
 					Corrupt
 					<Skull class="h-3 w-3" />
 				</div>
@@ -311,15 +311,15 @@
 								{gameStore.playerStates[pr.participantId]?.status === 'eliminated'
 									? 'border-slate-700/30 bg-slate-900/20'
 									: gameStore.playerStates[pr.participantId]?.status === 'suspended'
-									? 'border-yellow-600/30 bg-yellow-950/20'
-									: 'border-red-500/20 bg-red-950/20'}"
+									? 'border-brand-gold/30 bg-[#1f1908]/20'
+									: 'border-brand-crimson/20 bg-[#1a0a08]/20'}"
 						>
 							<p class="text-sm font-semibold leading-tight {playerClasses(pr)} text-foreground">
 								{pr.participantName}
 							</p>
-							<p class="text-[11px] text-red-600 mt-0.5">{pr.role.name}</p>
+							<p class="text-[11px] text-brand-crimson mt-0.5">{pr.role.name}</p>
 							{#if badge}
-								<span class="text-[10px] font-medium text-yellow-500 mt-0.5 block">{badge}</span>
+								<span class="text-[10px] font-medium text-brand-gold-dark mt-0.5 block">{badge}</span>
 							{/if}
 						</div>
 					{/each}

@@ -101,12 +101,12 @@
 	</h4>
 
 	<!-- Kaban ng Bayan -->
-	<div class="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 flex items-center justify-between">
+	<div class="rounded-lg bg-brand-gold/10 border border-brand-gold/20 p-3 flex items-center justify-between">
 		<div class="flex items-center gap-2">
-			<Coins class="h-4 w-4 text-amber-500" />
-			<span class="text-sm font-medium text-amber-600">Kaban ng Bayan</span>
+			<Coins class="h-4 w-4 text-brand-gold-dark" />
+			<span class="text-sm font-medium text-brand-gold-dark">Kaban ng Bayan</span>
 		</div>
-		<span class="font-mono font-bold text-amber-600 text-lg">{trackers.kabanNgBayan}</span>
+		<span class="font-mono font-bold text-brand-gold-dark text-lg">{trackers.kabanNgBayan}</span>
 	</div>
 
 	<!-- Public Spending -->
@@ -127,12 +127,12 @@
 	<!-- Corruption Fund -->
 	<div class="space-y-1">
 		<div class="flex items-center justify-between text-xs">
-			<span class="font-medium text-red-500">Corruption Fund</span>
-			<span class="text-red-500 font-mono font-semibold">{trackers.corruptionFund} / {trackers.corruptionFundTarget}</span>
+			<span class="font-medium text-brand-crimson">Corruption Fund</span>
+			<span class="text-brand-crimson font-mono font-semibold">{trackers.corruptionFund} / {trackers.corruptionFundTarget}</span>
 		</div>
 		<div class="h-3 w-full overflow-hidden rounded-full bg-muted">
 			<div
-				class="h-full rounded-full bg-red-500 transition-all duration-500"
+				class="h-full rounded-full bg-brand-crimson transition-all duration-500"
 				style="width: {corruptPct}%"
 			></div>
 		</div>
@@ -143,7 +143,7 @@
 	{#if suspendedPlayers.length > 0 || eliminatedPlayers.length > 0}
 		<div class="space-y-1 pt-1 border-t">
 			{#if suspendedPlayers.length > 0}
-				<p class="text-xs font-medium text-amber-600 flex items-center gap-1">
+				<p class="text-xs font-medium text-brand-gold-dark flex items-center gap-1">
 					<AlertTriangle class="h-3 w-3" />
 					Suspended ({suspendedPlayers.length})
 				</p>
@@ -154,7 +154,7 @@
 				{/each}
 			{/if}
 			{#if eliminatedPlayers.length > 0}
-				<p class="text-xs font-medium text-red-500 flex items-center gap-1">
+				<p class="text-xs font-medium text-brand-crimson flex items-center gap-1">
 					<AlertTriangle class="h-3 w-3" />
 					Eliminated ({eliminatedPlayers.length})
 				</p>
@@ -168,10 +168,10 @@
 	<!-- Actions -->
 	<div class="space-y-2 pt-1 border-t">
 		<div class="grid grid-cols-2 gap-2">
-			<Button variant="outline" size="sm" class="gap-1 text-amber-500 border-amber-500/30 hover:bg-amber-500/5" onclick={onEnterDayPhase}>
+			<Button variant="outline" size="sm" class="gap-1 text-brand-gold-dark border-brand-gold/30 hover:bg-brand-gold/5" onclick={onEnterDayPhase}>
 				Day Phase
 			</Button>
-			<Button variant="outline" size="sm" class="gap-1 text-indigo-400 border-indigo-500/30 hover:bg-indigo-500/5" onclick={onEnterNightPhase}>
+			<Button variant="outline" size="sm" class="gap-1 text-brand-indigo border-brand-indigo/30 hover:bg-brand-indigo/5" onclick={onEnterNightPhase}>
 				Night Phase
 			</Button>
 		</div>
@@ -182,7 +182,7 @@
 		<Button variant="outline" size="sm" class="w-full gap-2" onclick={onSendAudit}>
 			Send Audit to COA
 		</Button>
-		<Button variant="ghost" size="sm" class="w-full gap-2 text-amber-600" onclick={onAnnounceKaban}>
+		<Button variant="ghost" size="sm" class="w-full gap-2 text-brand-gold-dark" onclick={onAnnounceKaban}>
 			<Coins class="h-4 w-4" />
 			Announce Kaban ({trackers.kabanNgBayan})
 		</Button>

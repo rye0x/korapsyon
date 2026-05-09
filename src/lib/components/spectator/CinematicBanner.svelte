@@ -20,21 +20,21 @@
 	const config = $derived(() => {
 		switch (event.type) {
 			case 'governance':
-				return { label: 'GOVERNANCE', color: 'text-black font-bold', bg: 'bg-green-200', border: 'border-green-500/50', darkText: true };
+				return { label: 'GOVERNANCE', color: 'text-brand-navy font-bold', bg: 'bg-emerald-100', border: 'border-emerald-600/50', darkText: true };
 			case 'decision':
-				return { label: 'DELIBERATION', color: 'text-amber-400', bg: 'bg-amber-950/60', border: 'border-amber-500/30', darkText: false };
+				return { label: 'DELIBERATION', color: 'text-brand-gold-dark', bg: 'bg-[#1f1908]/60', border: 'border-brand-gold/30', darkText: false };
 			case 'political-move':
-				return { label: 'POLITICAL MOVE', color: 'text-violet-400', bg: 'bg-violet-950/60', border: 'border-violet-500/30', darkText: false };
+				return { label: 'POLITICAL MOVE', color: 'text-brand-crimson', bg: 'bg-[#100a1f]/60', border: 'border-brand-crimson/30', darkText: false };
 			case 'crisis':
-				return { label: 'CRISIS', color: 'text-red-400', bg: 'bg-red-950/60', border: 'border-red-500/30', darkText: false };
+				return { label: 'CRISIS', color: 'text-brand-crimson', bg: 'bg-[#1a0a08]/60', border: 'border-brand-crimson/30', darkText: false };
 			case 'protection':
-				return { label: 'BLOCKED', color: 'text-emerald-400', bg: 'bg-emerald-950/60', border: 'border-emerald-500/30', darkText: false };
+				return { label: 'BLOCKED', color: 'text-emerald-400', bg: 'bg-[#0a1a10]/60', border: 'border-emerald-500/30', darkText: false };
 			case 'kaban-collection':
-				return { label: 'KABAN NG BAYAN', color: 'text-amber-500', bg: 'bg-amber-950/60', border: 'border-amber-500/30', darkText: false };
+				return { label: 'KABAN NG BAYAN', color: 'text-brand-gold-dark', bg: 'bg-[#1f1908]/60', border: 'border-brand-gold/30', darkText: false };
 			case 'discussion-open':
-				return { label: 'OPEN FLOOR', color: 'text-sky-400', bg: 'bg-sky-950/60', border: 'border-sky-500/30', darkText: false };
+				return { label: 'OPEN FLOOR', color: 'text-brand-indigo', bg: 'bg-[#0a0e1f]/60', border: 'border-brand-indigo/30', darkText: false };
 			default:
-				return { label: 'NOTICE', color: 'text-slate-300', bg: 'bg-slate-900/60', border: 'border-slate-600/30', darkText: false };
+				return { label: 'NOTICE', color: 'text-brand-parchment/85', bg: 'bg-brand-navy/60', border: 'border-brand-parchment/15', darkText: false };
 		}
 	});
 

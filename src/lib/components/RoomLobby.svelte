@@ -124,22 +124,23 @@
 	}
 </script>
 
-<div bind:this={containerEl}>
+<div bind:this={containerEl} class="bg-background text-foreground min-h-screen">
 <div class="flex min-h-screen items-center justify-center p-4">
-	<Card.Root class="w-full max-w-md">
+	<Card.Root class="border-border/60 w-full max-w-md shadow-card">
 		<Card.Header class="text-center">
-			<div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-				<Users class="h-8 w-8 text-primary" />
+			<div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-[color:var(--color-brand-gold)]/40 bg-[color:var(--color-brand-gold)]/10">
+				<Users class="text-brand-gold-dark h-8 w-8" />
 			</div>
-			<Card.Title class="text-2xl">Game Session</Card.Title>
-			<Card.Description>
+			<span class="brand-badge mx-auto mb-2">Math · CXCVIII</span>
+			<Card.Title class="brand-display text-3xl">Game Session</Card.Title>
+			<Card.Description class="font-[var(--font-body)] text-base italic">
 				Create a new room or join an existing session to monitor and coordinate gameplay.
 			</Card.Description>
 		</Card.Header>
 		<Card.Content class="flex flex-col gap-3">
 			<Button
 				size="lg"
-				class="w-full gap-2"
+				class="brand-label w-full gap-2"
 				onclick={() => {
 					resetDialogState();
 					showCreateDialog = true;
@@ -151,7 +152,7 @@
 			<Button
 				variant="outline"
 				size="lg"
-				class="w-full gap-2"
+				class="brand-label w-full gap-2"
 				onclick={() => {
 					resetDialogState();
 					showJoinDialog = true;
@@ -163,7 +164,7 @@
 			<Button
 				variant="outline"
 				size="lg"
-				class="w-full gap-2 text-violet-600 border-violet-500/40 hover:bg-violet-500/5"
+				class="brand-label w-full gap-2 border-[color:var(--color-brand-crimson)]/40 text-[color:var(--color-brand-crimson)] hover:bg-[color:var(--color-brand-crimson)]/5"
 				onclick={() => {
 					resetDialogState();
 					showSpectateDialog = true;
@@ -173,20 +174,20 @@
 				Watch as Spectator
 			</Button>
 			<Button
-				variant="outline"
+				variant="ghost"
 				size="lg"
-				class="w-full gap-2"
+				class="brand-label w-full gap-2"
 				onclick={() => {
 					resetDialogState();
 					showJoinDialog = true;
 				}}
 				href="/"
 			>
-				Go Back to Menu
+				← Back to Menu
 			</Button>
 		</Card.Content>
 		<Card.Footer class="justify-center">
-			<p class="text-xs text-muted-foreground">
+			<p class="text-muted-foreground text-center text-xs italic">
 				Rooms are temporary and will expire when all participants leave.
 			</p>
 		</Card.Footer>
@@ -324,7 +325,7 @@
 				Cancel
 			</Button>
 			<Button
-				class="gap-2 bg-violet-600 hover:bg-violet-700"
+				class="gap-2 bg-[color:var(--color-brand-crimson)] text-[color:var(--color-brand-parchment)] hover:bg-[color:var(--color-brand-crimson)]/90"
 				onclick={handleJoinAsSpectator}
 				disabled={isLoading}
 			>

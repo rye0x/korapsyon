@@ -89,7 +89,7 @@
 			</div>
 		</div>
 	{:else if gameStore.project.phase === 'resolved'}
-		<div class="rounded-lg p-3 text-sm text-center {gameStore.project.result === 'success' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-red-500/10 text-red-500'}">
+		<div class="rounded-lg p-3 text-sm text-center {gameStore.project.result === 'success' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-brand-crimson/10 text-brand-crimson'}">
 			<span class="font-semibold">
 				{gameStore.project.selectedProject?.name}: {gameStore.project.result === 'success' ? 'Succeeded' : 'Failed'}
 			</span>

@@ -40,11 +40,11 @@
 					</Dialog.Description>
 				</div>
 			{:else}
-				<div class="flex h-16 w-16 items-center justify-center rounded-full bg-red-500/10">
-					<XCircle class="h-8 w-8 text-red-500" />
+				<div class="flex h-16 w-16 items-center justify-center rounded-full bg-brand-crimson/10">
+					<XCircle class="h-8 w-8 text-brand-crimson" />
 				</div>
 				<div class="text-center">
-					<Dialog.Title class="text-2xl text-red-500">Project Failed</Dialog.Title>
+					<Dialog.Title class="text-2xl text-brand-crimson">Project Failed</Dialog.Title>
 					<Dialog.Description>
 						{supportCount} Support · {opposeCount} Oppose
 					</Dialog.Description>
@@ -69,7 +69,7 @@
 							<span class="font-medium">
 								<span class="text-emerald-500">{supportCount} Support</span>
 								{' / '}
-								<span class="text-red-500">{opposeCount} Oppose</span>
+								<span class="text-brand-crimson">{opposeCount} Oppose</span>
 							</span>
 						</div>
 
@@ -78,7 +78,7 @@
 								{#each votes as v}
 									<div class="flex items-center justify-between text-xs rounded-md bg-background px-2 py-1.5">
 										<span>{v.participantName}</span>
-										<span class="font-medium {v.vote === 'support' ? 'text-emerald-500' : 'text-red-500'}">
+										<span class="font-medium {v.vote === 'support' ? 'text-emerald-500' : 'text-brand-crimson'}">
 											{v.vote === 'support' ? 'Support' : 'Oppose'}
 										</span>
 									</div>

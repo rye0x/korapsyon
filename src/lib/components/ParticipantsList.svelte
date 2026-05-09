@@ -41,38 +41,45 @@
 	);
 </script>
 
-<Card.Root>
+<Card.Root class="shadow-card">
 	<Card.Header>
-		<Card.Title class="flex items-center gap-2 text-lg">
-			<Users class="h-5 w-5" />
-			Players ({playerCount})
+		<Card.Title class="brand-display flex items-center gap-2 text-xl">
+			<Users class="text-brand-gold-dark h-5 w-5" />
+			Players
+			<span class="brand-label text-muted-foreground ml-1 text-xs">· {playerCount}</span>
 		</Card.Title>
 	</Card.Header>
 	<Card.Content>
 		{#if participants.length === 0}
 			<div class="flex flex-col items-center justify-center py-8 text-center">
-				<User class="mb-2 h-8 w-8 text-muted-foreground/50" />
-				<p class="text-sm text-muted-foreground">No participants yet</p>
+				<User class="text-muted-foreground/50 mb-2 h-8 w-8" />
+				<p class="text-muted-foreground text-sm italic">No participants yet</p>
 			</div>
 		{:else}
 			<ul class="flex flex-col gap-2">
 				{#each sortedParticipants as participant (participant.id)}
 					<li
-						class="flex items-center gap-3 rounded-lg border bg-card p-3 transition-colors
-							{participant.id === localParticipantId ? 'border-primary/50 bg-primary/5' : ''}
-							{participant.id === presidentId ? 'border-amber-500/50 bg-amber-500/5' : ''}
-							{participant.isSpectator ? 'border-violet-500/30 bg-violet-500/5' : ''}"
+						class="bg-card flex items-center gap-3 rounded-lg border p-3 transition-colors
+							{participant.id === localParticipantId
+							? 'border-[color:var(--color-brand-gold)]/55 bg-[color:var(--color-brand-gold)]/8'
+							: ''}
+							{participant.id === presidentId
+							? 'border-[color:var(--color-brand-gold)]/55 bg-[color:var(--color-brand-gold)]/8'
+							: ''}
+							{participant.isSpectator
+							? 'border-[color:var(--color-brand-crimson)]/35 bg-[color:var(--color-brand-crimson)]/5'
+							: ''}"
 					>
 						<div class="relative">
 							<div
 								class="flex h-9 w-9 items-center justify-center rounded-full
 									{participant.isAdmin
-										? 'bg-amber-500/10 text-amber-500'
-										: participant.isSpectator
-											? 'bg-violet-500/10 text-violet-500'
-											: participant.id === presidentId
-												? 'bg-amber-500/10 text-amber-500'
-												: 'bg-muted text-muted-foreground'}"
+									? 'bg-[color:var(--color-brand-gold)]/12 text-[color:var(--color-brand-gold-dark)]'
+									: participant.isSpectator
+										? 'bg-[color:var(--color-brand-crimson)]/12 text-[color:var(--color-brand-crimson)]'
+										: participant.id === presidentId
+											? 'bg-[color:var(--color-brand-gold)]/12 text-[color:var(--color-brand-gold-dark)]'
+											: 'bg-muted text-muted-foreground'}"
 							>
 								{#if participant.isAdmin}
 									<Crown class="h-4 w-4" />
@@ -85,20 +92,20 @@
 								{/if}
 							</div>
 							<span
-								class="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-card bg-green-500"
+								class="border-card absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 bg-emerald-600"
 								title="Online"
 							></span>
 						</div>
 						<div class="flex flex-1 flex-col">
-							<span class="font-medium">
+							<span class="text-foreground font-medium">
 								{participant.name}
 								{#if participant.id === localParticipantId}
-									<span class="text-xs text-muted-foreground">(You)</span>
+									<span class="text-muted-foreground brand-label ml-1 text-[0.65rem]">You</span>
 								{/if}
 							</span>
-							<span class="text-xs text-muted-foreground">
+							<span class="brand-label text-muted-foreground text-[0.65rem]">
 								{#if participant.isAdmin}
-									Administrator
+									Moderator
 								{:else if participant.isSpectator}
 									Spectator
 								{:else if participant.id === presidentId}
@@ -114,7 +121,7 @@
 									type="button"
 									variant="ghost"
 									size="icon"
-									class="shrink-0 text-muted-foreground hover:text-blue-500"
+									class="text-muted-foreground shrink-0 hover:text-[color:var(--color-brand-indigo)]"
 									title="Transfer admin role"
 									onclick={() => onTransferAdmin(participant.id)}
 								>

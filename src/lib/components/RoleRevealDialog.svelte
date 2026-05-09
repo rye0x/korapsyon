@@ -23,12 +23,15 @@
 	<Dialog.Content class="max-w-md" showCloseButton={false}>
 		<div class="flex flex-col items-center gap-6 py-4">
 			<div class="flex flex-col items-center gap-2 text-center">
-				<div class="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-					<Sparkles class="h-6 w-6 text-primary" />
+				<div
+					class="flex h-12 w-12 items-center justify-center rounded-full border border-[color:var(--color-brand-gold)]/40 bg-[color:var(--color-brand-gold)]/12"
+				>
+					<Sparkles class="h-6 w-6 text-[color:var(--color-brand-gold-dark)]" />
 				</div>
-				<Dialog.Title class="text-2xl">Your Role Has Been Assigned</Dialog.Title>
-				<Dialog.Description>
-					Keep your role secret from other players. Use your abilities wisely!
+				<span class="brand-badge">Math · CXCVIII</span>
+				<Dialog.Title class="brand-display text-3xl">Your Role Has Been Assigned</Dialog.Title>
+				<Dialog.Description class="italic">
+					Keep your role secret. Use your abilities wisely.
 				</Dialog.Description>
 			</div>
 
@@ -37,11 +40,11 @@
 			{/if}
 
 			<div class="flex w-full flex-col gap-2">
-				<Button onclick={handleClose} size="lg" class="w-full">
+				<Button onclick={handleClose} size="lg" class="brand-label w-full">
 					I Understand My Role
 				</Button>
-				<p class="text-center text-xs text-muted-foreground">
-					You can view your role again from the game menu
+				<p class="text-muted-foreground text-center text-xs italic">
+					You can view your role again from the game menu.
 				</p>
 			</div>
 		</div>
