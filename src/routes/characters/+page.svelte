@@ -688,6 +688,12 @@
 		height: 100%;
 		overflow-y: auto;
 		padding: clamp(3.5rem, 8vw, 4.5rem) clamp(1.25rem, 4vw, 2rem) clamp(1.5rem, 4vw, 2rem);
+		scrollbar-width: none;
+		-ms-overflow-style: none;
+	}
+
+	.info-content::-webkit-scrollbar {
+		display: none;
 	}
 
 	.info-header {
