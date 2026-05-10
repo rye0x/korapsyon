@@ -246,7 +246,7 @@
 <Dialog.Root bind:open={() => infoOpen, handleInfoOpenChange}>
 	<Dialog.Content
 		showCloseButton={false}
-		class="role-info-dialog fixed inset-0 top-0 left-0 grid h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none md:inset-auto md:top-1/2 md:left-1/2 md:h-auto md:max-h-[85dvh] md:w-[26rem] md:max-w-[92vw] md:translate-x-[-50%] md:translate-y-[-50%] md:rounded-2xl md:border md:shadow-2xl"
+		class="role-info-dialog fixed inset-0 top-0 left-0 grid h-[100dvh] w-screen max-w-none translate-x-0 translate-y-0 gap-0 overflow-hidden rounded-none border-0 p-0 shadow-none md:inset-auto md:top-1/2 md:left-1/2 md:h-[min(44rem,90dvh)] md:w-[26rem] md:max-w-[92vw] md:translate-x-[-50%] md:translate-y-[-50%] md:rounded-2xl md:border md:shadow-2xl"
 	>
 		{#if selectedCharacter}
 			<div class="info-dialog" style="--accent: {selectedAccent};">
