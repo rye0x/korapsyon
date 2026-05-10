@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { PRESIDENT_INFO } from '$lib/stores/game.svelte';
 	import * as Card from '$lib/components/ui/card';
-	import presidentImg from '$lib/assets/President.png';
+	import presidentImg from '$lib/assets/character/President.png';
 </script>
 
 <Card.Root

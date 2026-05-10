@@ -3,12 +3,12 @@
 	import { cn } from '$lib/utils';
 	import * as Card from '$lib/components/ui/card';
 	import ShieldAlert from '@lucide/svelte/icons/shield-alert';
-	import goodPoliticianImg from '$lib/assets/GoodPolitician.png';
-	import badPoliticianImg from '$lib/assets/BadPolitician.png';
-	import lawyerImg from '$lib/assets/Lawyer.png';
-	import ombudspersonImg from '$lib/assets/Ombudsperson.png';
-	import coaImg from '$lib/assets/COA.png';
-	import citizenImg from '$lib/assets/Citizen.png';
+	import goodPoliticianImg from '$lib/assets/character/GoodPolitician.png';
+	import badPoliticianImg from '$lib/assets/character/BadPolitician.png';
+	import lawyerImg from '$lib/assets/character/Lawyer.png';
+	import ombudspersonImg from '$lib/assets/character/Ombudsperson.png';
+	import coaImg from '$lib/assets/character/COA.png';
+	import citizenImg from '$lib/assets/character/Citizen.png';
 
 	interface Props {
 		role: Role;
