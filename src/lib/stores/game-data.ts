@@ -92,11 +92,10 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'ombudsperson',
 		name: 'Ombudsperson',
 		description:
-			'Investigate alignments privately, then decide what to share. Once per game you may force a public runoff on a suspect.',
+			'Investigate alignments privately. You may freely choose to reveal what you learned during Discussion if you wish.',
 		abilities: [
 			'Hidden Phase: investigate one player — moderator privately reveals Good-aligned or Bad-aligned (for you only; result expires end of Year)',
-			"Once per game during Discussion: Witness — publicly reveal this Year's investigation and trigger a runoff jail vote on that player only",
-			'After Witness, the normal jail vote still happens; using Witness exposes you as Ombudsperson'
+			'You may freely reveal your investigation during Discussion if you choose — doing so exposes you as Ombudsperson'
 		],
 		alignment: 'good'
 	},
@@ -104,15 +103,10 @@ export const ROLES: Record<RoleType, Role> = {
 		type: 'coa',
 		name: 'COA (Commission on Audit)',
 		description:
-			'You are the COA. You receive critical financial information that no one else has access to. Use this information wisely during Discussion to expose corruption.',
+			'You are the COA. Each year you privately learn whether a kickback occurred on the last project. Use this information wisely during Discussion to expose corruption.',
 		abilities: [
-			'Each year you receive an automated audit report showing:',
-			'  1. Public Spending Threshold progress',
-			'  2. Corruption Fund total',
-			'  3. Kaban ng Bayan (treasury) amount',
-			'  4. Whether a kickback occurred last project',
-			'  5. Committee members and how they voted last project',
-			`Suhol — Corrupt Politicians may pay ${BALANCE.SILENCE_COA_COST} from the Corruption Fund to silence you. You still receive the accurate audit, but you cannot speak during Discussion that round`
+			'Each year you receive an audit report showing whether a kickback occurred on the last project',
+			`Suhol — Corrupt Politicians may pay ${BALANCE.SILENCE_COA_COST} from the Corruption Fund to silence you. You still receive the audit, but you cannot speak during Discussion that round`
 		],
 		alignment: 'good'
 	},
