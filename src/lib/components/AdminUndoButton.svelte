@@ -26,7 +26,7 @@
 	<Button
 		variant="outline"
 		size="sm"
-		class="w-full gap-1.5 text-orange-500 border-orange-500/30"
+		class="w-full gap-1.5 text-brand-crimson border-brand-crimson/30"
 		onclick={onUndo}
 	>
 		<RotateCcw class="h-4 w-4" />

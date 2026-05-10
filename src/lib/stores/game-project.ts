@@ -87,7 +87,7 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 			timestamp: Date.now()
 		});
 
-		emitSpectator({ type: 'decision', message: 'The President is deliberating on which national project to pursue…' });
+		emitSpectator({ type: 'decision', message: 'Pinag-iisipan ng Pangulo kung anong proyekto ang isusulong… abangan natin saan papunta ang pondo.' });
 		return true;
 	}
 
@@ -121,7 +121,7 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 			timestamp: Date.now()
 		});
 
-		emitSpectator({ type: 'decision', message: `Project chosen: ${chosen.name}` });
+		emitSpectator({ type: 'decision', message: `Napiling proyekto: ${chosen.name}. Tingnan natin kung talagang matatapos.` });
 	}
 
 	function receiveProjectSelected(project: ProjectCard): void {
@@ -160,7 +160,7 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 			timestamp: Date.now()
 		});
 
-		emitSpectator({ type: 'decision', message: `The committee for ${state.project.selectedProject?.name} has been assembled…` });
+		emitSpectator({ type: 'decision', message: `Naitatag na ang komite para sa ${state.project.selectedProject?.name}… sana magkaroon sila ng konsensiya.` });
 		return true;
 	}
 
@@ -196,7 +196,7 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 			timestamp: Date.now()
 		});
 
-		emitSpectator({ type: 'decision', message: `The committee is now voting on ${state.project.selectedProject?.name ?? 'the project'}…` });
+		emitSpectator({ type: 'decision', message: `Bumoboto na ang komite para sa ${state.project.selectedProject?.name ?? 'proyekto'}. Anong sasabihin nila ngayon?` });
 		return true;
 	}
 

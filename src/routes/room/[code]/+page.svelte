@@ -819,21 +819,21 @@
 {/if}
 
 {#if isInitializing || roomStore.isReconnecting || isTransferring}
-	<div class="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
-		<Loader2 class="h-8 w-8 animate-spin text-primary" />
+	<div class="bg-background flex min-h-screen flex-col items-center justify-center gap-4 p-4">
+		<Loader2 class="text-brand-gold-dark h-8 w-8 animate-spin" />
 		<div class="text-center">
-			<h2 class="text-lg font-medium">
+			<h2 class="brand-display text-xl">
 				{#if isTransferring}
-					Transferring admin role...
+					Transferring admin role…
 				{:else if roomStore.isReconnecting}
-					Reconnecting to room...
+					Reconnecting to room…
 				{:else}
-					Joining room...
+					Joining room…
 				{/if}
 			</h2>
-			<p class="text-sm text-muted-foreground">Room code: {code}</p>
+			<p class="brand-label text-muted-foreground mt-2 text-xs">Room · {code}</p>
 			{#if roomStore.isReconnecting && !roomStore.isAdmin}
-				<p class="mt-2 text-xs text-muted-foreground">Host may be restarting. Retrying automatically...</p>
+				<p class="text-muted-foreground/80 mt-2 text-xs italic">Host may be restarting. Retrying automatically…</p>
 			{/if}
 		</div>
 	</div>
@@ -851,38 +851,39 @@
 			<div class="grid gap-6 lg:grid-cols-3">
 				<div class="lg:col-span-2">
 					{#if gameStore.phase === 'lobby'}
-						<Card.Root class="h-full">
+						<Card.Root class="h-full shadow-card">
 							<Card.Header>
-								<Card.Title class="flex items-center gap-2">
-									<Gamepad2 class="h-5 w-5" />
+								<Card.Title class="brand-display flex items-center gap-2 text-2xl">
+									<Gamepad2 class="text-brand-gold-dark h-5 w-5" />
 									Game Session
 								</Card.Title>
-								<Card.Description>
+								<Card.Description class="italic">
 									{#if roomStore.isAdmin}
-										You are the administrator (moderator) of this session. You will not receive a role.
+										You are the moderator of this session. You will not receive a role.
 									{:else}
-										You have joined the session. Waiting for the administrator to start the game.
+										You have joined the session. Waiting for the moderator to start the game.
 									{/if}
 								</Card.Description>
 							</Card.Header>
 							<Card.Content>
-								<div class="flex min-h-[300px] flex-col items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/25 bg-muted/30 p-8 text-center">
-									<Gamepad2 class="mb-4 h-12 w-12 text-muted-foreground/50" />
-									<h3 class="mb-2 text-lg font-medium text-muted-foreground">
+								<div class="border-border/40 bg-muted/40 flex min-h-[300px] flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center">
+									<Gamepad2 class="text-muted-foreground/50 mb-4 h-12 w-12" />
+									<h3 class="brand-display text-muted-foreground mb-2 text-xl">
 										Waiting for Players
 									</h3>
-									<p class="max-w-sm text-sm text-muted-foreground/75">
-										The game will begin once the administrator starts it. Make sure all players have joined before starting.
+									<p class="text-muted-foreground/75 max-w-sm text-sm italic">
+										The game will begin once the moderator starts it. Make sure all players have joined before starting.
 									</p>
 									</div>
 							</Card.Content>
 						</Card.Root>
 					{:else}
-						<Card.Root class="h-full">
+						<Card.Root class="h-full shadow-card">
 							<Card.Header>
-								<Card.Title class="flex items-center gap-2">
-									<Gamepad2 class="h-5 w-5" />
-									Game in Progress — Year {gameStore.trackers.year}
+								<Card.Title class="brand-display flex items-center gap-2 text-2xl">
+									<Gamepad2 class="text-brand-gold-dark h-5 w-5" />
+									Game in Progress
+									<span class="brand-badge ml-2">Year {gameStore.trackers.year}</span>
 								</Card.Title>
 								<Card.Description>
 									{#if roomStore.isAdmin}

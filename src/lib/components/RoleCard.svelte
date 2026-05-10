@@ -1,46 +1,61 @@
 <script lang="ts">
-	import type { Role } from '$lib/types/game';
+	import type { Role, RoleType } from '$lib/types/game';
 	import { cn } from '$lib/utils';
 	import * as Card from '$lib/components/ui/card';
-	import Shield from '@lucide/svelte/icons/shield';
 	import ShieldAlert from '@lucide/svelte/icons/shield-alert';
-	import User from '@lucide/svelte/icons/user';
-	import Scale from '@lucide/svelte/icons/scale';
-	import Search from '@lucide/svelte/icons/search';
-	import FileSearch from '@lucide/svelte/icons/file-search';
-	import Users from '@lucide/svelte/icons/users';
+	import goodPoliticianImg from '$lib/assets/GoodPolitician.png';
+	import badPoliticianImg from '$lib/assets/BadPolitician.png';
+	import lawyerImg from '$lib/assets/Lawyer.png';
+	import ombudspersonImg from '$lib/assets/Ombudsperson.png';
+	import coaImg from '$lib/assets/COA.png';
+	import citizenImg from '$lib/assets/Citizen.png';
 
 	interface Props {
 		role: Role;
-		showAbilities?: boolean;
 		compact?: boolean;
 		class?: string;
 	}
 
-	let { role, showAbilities = true, compact = false, class: className }: Props = $props();
+	let { role, compact = false, class: className }: Props = $props();
 
+	const roleImageMap: Partial<Record<RoleType, string>> = {
+		'good-politician': goodPoliticianImg,
+		'corrupt-politician': badPoliticianImg,
+		lawyer: lawyerImg,
+		ombudsperson: ombudspersonImg,
+		coa: coaImg,
+		citizen: citizenImg
+	};
+
+	const roleImage = $derived(roleImageMap[role.type]);
+
+	// Brand-aligned semantics: emerald (good), crimson (corrupt), indigo (neutral)
 	const alignmentConfig = $derived(
 		{
 			good: {
-				gradient: 'from-emerald-500/20 via-emerald-500/10 to-transparent',
-				border: 'border-emerald-500/30',
-				badge: 'bg-emerald-500/20 text-emerald-400',
-				icon: 'text-emerald-400',
-				glow: 'shadow-emerald-500/20'
+				border: 'border-emerald-700/30',
+				badge: 'bg-emerald-700/12 text-emerald-700',
+				icon: 'text-emerald-700',
+				glow: 'shadow-emerald-700/15',
+				portraitBg:
+					'bg-[radial-gradient(ellipse_at_center,rgba(4,120,87,0.18),rgba(245,241,228,0.4)_70%)]'
 			},
 			corrupt: {
-				gradient: 'from-red-500/20 via-red-500/10 to-transparent',
-				border: 'border-red-500/30',
-				badge: 'bg-red-500/20 text-red-400',
-				icon: 'text-red-400',
-				glow: 'shadow-red-500/20'
+				border: 'border-[color:var(--color-brand-crimson)]/35',
+				badge:
+					'bg-[color:var(--color-brand-crimson)]/12 text-[color:var(--color-brand-crimson)]',
+				icon: 'text-[color:var(--color-brand-crimson)]',
+				glow: 'shadow-[color:var(--color-brand-crimson)]/15',
+				portraitBg:
+					'bg-[radial-gradient(ellipse_at_center,rgba(107,42,34,0.22),rgba(245,241,228,0.4)_70%)]'
 			},
 			neutral: {
-				gradient: 'from-blue-500/20 via-blue-500/10 to-transparent',
-				border: 'border-blue-500/30',
-				badge: 'bg-blue-500/20 text-blue-400',
-				icon: 'text-blue-400',
-				glow: 'shadow-blue-500/20'
+				border: 'border-[color:var(--color-brand-indigo)]/35',
+				badge: 'bg-[color:var(--color-brand-indigo)]/12 text-[color:var(--color-brand-indigo)]',
+				icon: 'text-[color:var(--color-brand-indigo)]',
+				glow: 'shadow-[color:var(--color-brand-indigo)]/15',
+				portraitBg:
+					'bg-[radial-gradient(ellipse_at_center,rgba(44,50,112,0.18),rgba(245,241,228,0.4)_70%)]'
 			}
 		}[role.alignment]
 	);
@@ -64,83 +79,68 @@
 		className
 	)}
 >
-	<div
-		class={cn(
-			'absolute inset-0 bg-gradient-to-br opacity-50',
-			alignmentConfig.gradient
-		)}
-	></div>
-
 	<div class="relative z-10">
 		{#if !compact}
-			<Card.Header class="pb-2">
-				<div class="flex items-start justify-between">
-					<div class="flex items-center gap-3">
-						<div
-							class={cn(
-								'flex h-12 w-12 items-center justify-center rounded-full bg-background/80 backdrop-blur',
-								alignmentConfig.border
-							)}
-						>
-							{#if role.type === 'good-politician'}
-								<Shield class={cn('h-6 w-6', alignmentConfig.icon)} />
-							{:else if role.type === 'corrupt-politician'}
-								<ShieldAlert class={cn('h-6 w-6', alignmentConfig.icon)} />
-							{:else if role.type === 'lawyer'}
-								<Scale class={cn('h-6 w-6', alignmentConfig.icon)} />
-							{:else if role.type === 'ombudsperson'}
-								<Search class={cn('h-6 w-6', alignmentConfig.icon)} />
-							{:else if role.type === 'coa'}
-								<FileSearch class={cn('h-6 w-6', alignmentConfig.icon)} />
-							{:else if role.type === 'citizen'}
-								<Users class={cn('h-6 w-6', alignmentConfig.icon)} />
-							{:else}
-								<User class={cn('h-6 w-6', alignmentConfig.icon)} />
-							{/if}
+			<!-- Portrait card: image + name + alignment only. No description/abilities here. -->
+			<div
+				class={cn(
+					'relative flex w-full items-center justify-center overflow-hidden border-b',
+					alignmentConfig.border,
+					alignmentConfig.portraitBg
+				)}
+			>
+				<div class="aspect-[4/3] w-full max-h-72 sm:max-h-80">
+					{#if roleImage}
+						<img
+							src={roleImage}
+							alt={role.name}
+							class="h-full w-full object-contain p-4"
+							loading="lazy"
+						/>
+					{:else}
+						<div class="flex h-full w-full items-center justify-center">
+							<ShieldAlert class={cn('h-24 w-24', alignmentConfig.icon)} />
 						</div>
-						<div>
-							<Card.Title class="text-xl">{role.name}</Card.Title>
-							<span
-								class={cn(
-									'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
-									alignmentConfig.badge
-								)}
-							>
-								{alignmentLabel}
-							</span>
-						</div>
-					</div>
+					{/if}
 				</div>
+
+				<span
+					class={cn(
+						'brand-label absolute top-3 right-3 inline-flex items-center rounded-full px-2 py-0.5 text-[0.65rem] backdrop-blur',
+						alignmentConfig.badge
+					)}
+				>
+					{alignmentLabel}
+				</span>
+			</div>
+
+			<Card.Header class="py-3">
+				<Card.Title class="brand-display text-center text-2xl">{role.name}</Card.Title>
 			</Card.Header>
 		{:else}
 			<div class="flex items-center gap-3 p-4">
 				<div
 					class={cn(
-						'flex h-10 w-10 items-center justify-center rounded-full bg-background/80',
+						'flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-background/80',
 						alignmentConfig.border
 					)}
 				>
-					{#if role.type === 'good-politician'}
-						<Shield class={cn('h-5 w-5', alignmentConfig.icon)} />
-					{:else if role.type === 'corrupt-politician'}
-						<ShieldAlert class={cn('h-5 w-5', alignmentConfig.icon)} />
-					{:else if role.type === 'lawyer'}
-						<Scale class={cn('h-5 w-5', alignmentConfig.icon)} />
-					{:else if role.type === 'ombudsperson'}
-						<Search class={cn('h-5 w-5', alignmentConfig.icon)} />
-					{:else if role.type === 'coa'}
-						<FileSearch class={cn('h-5 w-5', alignmentConfig.icon)} />
-					{:else if role.type === 'citizen'}
-						<Users class={cn('h-5 w-5', alignmentConfig.icon)} />
+					{#if roleImage}
+						<img
+							src={roleImage}
+							alt={role.name}
+							class="h-full w-full object-cover"
+							loading="lazy"
+						/>
 					{:else}
-						<User class={cn('h-5 w-5', alignmentConfig.icon)} />
+						<ShieldAlert class={cn('h-5 w-5', alignmentConfig.icon)} />
 					{/if}
 				</div>
 				<div>
-					<p class="font-semibold">{role.name}</p>
+					<p class="brand-display text-base">{role.name}</p>
 					<span
 						class={cn(
-							'inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
+							'brand-label inline-flex items-center rounded-full px-2 py-0.5 text-[0.65rem]',
 							alignmentConfig.badge
 						)}
 					>
@@ -148,28 +148,6 @@
 					</span>
 				</div>
 			</div>
-		{/if}
-
-		{#if !compact}
-			<Card.Content class="space-y-4">
-				<p class="text-sm text-muted-foreground leading-relaxed">
-					{role.description}
-				</p>
-
-				{#if showAbilities && role.abilities.length > 0}
-					<div class="space-y-2">
-						<h4 class="text-sm font-semibold text-foreground">Abilities</h4>
-						<ul class="space-y-1.5">
-							{#each role.abilities as ability}
-								<li class="flex items-start gap-2 text-sm text-muted-foreground">
-									<span class={cn('mt-1.5 h-1.5 w-1.5 rounded-full flex-shrink-0', alignmentConfig.badge.replace('text-', 'bg-').split(' ')[0])}></span>
-									<span>{ability}</span>
-								</li>
-							{/each}
-						</ul>
-					</div>
-				{/if}
-			</Card.Content>
 		{/if}
 	</div>
 </Card.Root>

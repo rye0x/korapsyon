@@ -7,7 +7,6 @@ import type {
 	RoleType,
 	PlayerRole,
 	GamePhase,
-	CinematicOverlay,
 	AdminMessage,
 	ProjectCard,
 	ProjectState,
@@ -252,23 +251,43 @@ function createGameStore() {
 	// --- Intro sequence ---
 
 	function buildIntroSlides(roleAssignments: PlayerRole[]) {
-		const good = roleAssignments.filter((pr) => pr.role.type !== 'corrupt-politician');
-		const corrupt = roleAssignments.filter((pr) => pr.role.type === 'corrupt-politician');
-		return [
-			{ slideIndex: 0 as const, teamLabel: 'Team Good', players: good.map((p) => p.participantName) },
-			{ slideIndex: 1 as const, teamLabel: 'Team Bad', players: corrupt.map((p) => p.participantName) }
+		const ROLE_ORDER: RoleType[] = [
+			'good-politician',
+			'ombudsperson',
+			'coa',
+			'lawyer',
+			'citizen',
+			'corrupt-politician'
 		];
+		const grouped = new Map<RoleType, PlayerRole[]>();
+		for (const pr of roleAssignments) {
+			const list = grouped.get(pr.role.type) ?? [];
+			list.push(pr);
+			grouped.set(pr.role.type, list);
+		}
+		return ROLE_ORDER.flatMap((roleType) => {
+			const members = grouped.get(roleType);
+			if (!members || members.length === 0) return [];
+			const role = members[0].role;
+			const teamLabel = role.alignment === 'corrupt' ? 'Mga Tiwali' : 'Mga Tapat';
+			return [{
+				roleType,
+				roleName: role.name,
+				alignment: role.alignment,
+				teamLabel,
+				players: members.map((p) => p.participantName)
+			}];
+		});
 	}
 
 	function scheduleIntroSequence(roleAssignments: PlayerRole[]): void {
-		const SLIDE_MS = 3000;
+		const SLIDE_MS = 5000;
 		const COUNT_MS = 1000;
 		const slides = buildIntroSlides(roleAssignments);
 
 		slides.forEach((slide, i) => {
 			setTimeout(() => {
 				emitSpectator({ type: 'intro-slide', ...slide });
-				state.cinematicOverlay = { type: 'intro-slide', ...slide };
 			}, i * SLIDE_MS);
 		});
 
@@ -297,7 +316,7 @@ function createGameStore() {
 				payload: { result },
 				timestamp: Date.now()
 			});
-			emitSpectator({ type: 'crisis', message: `The game has ended — ${result.reason}` });
+			emitSpectator({ type: 'crisis', message: `Tapos na ang laro — ${result.reason}` });
 		}
 		return result;
 	}
@@ -347,6 +366,24 @@ function createGameStore() {
 				});
 			}
 		}
+
+		for (const participant of roomStore.participants) {
+			if (!participant.isSpectator || !participant.peerId) continue;
+			const conn = peerService.getConnection(participant.peerId);
+			if (!conn) continue;
+			peerService.sendMessageToConn(conn, {
+				type: 'tracker-update',
+				payload: {
+					publicSpending: state.trackers.publicSpending,
+					publicSpendingTarget: state.trackers.publicSpendingTarget,
+					corruptionFund: state.trackers.corruptionFund,
+					corruptionFundTarget: state.trackers.corruptionFundTarget,
+					kabanNgBayan: state.trackers.kabanNgBayan,
+					year: state.trackers.year
+				},
+				timestamp: Date.now()
+			});
+		}
 	}
 
 	function receiveTrackerUpdate(payload: Partial<Trackers>): void {
@@ -354,6 +391,8 @@ function createGameStore() {
 		if (payload.publicSpendingTarget !== undefined) state.trackers.publicSpendingTarget = payload.publicSpendingTarget;
 		if (payload.corruptionFund !== undefined) state.trackers.corruptionFund = payload.corruptionFund;
 		if (payload.corruptionFundTarget !== undefined) state.trackers.corruptionFundTarget = payload.corruptionFundTarget;
+		if (payload.kabanNgBayan !== undefined) state.trackers.kabanNgBayan = payload.kabanNgBayan;
+		if (payload.year !== undefined) state.trackers.year = payload.year;
 		saveGameSession();
 	}
 
@@ -424,6 +463,7 @@ function createGameStore() {
 		state.winCondition = null;
 
 		peerService.broadcastGameStart(roleAssignments, roomStore.participants);
+		broadcastTrackerUpdate();
 		state.isStarting = false;
 		saveGameSession();
 		scheduleIntroSequence(roleAssignments);
@@ -477,7 +517,7 @@ function createGameStore() {
 			timestamp: Date.now()
 		});
 		const name = roomStore.participants.find((p) => p.id === participantId)?.name ?? participantId;
-		emitSpectator({ type: 'governance', message: `The President for Year ${state.trackers.year} — ${name}. Congratulations!` });
+		emitSpectator({ type: 'governance', message: `Ang Pangulo ngayong taon — ${name}. Maligayang pagbati! Sana hindi nakaw ang upo.` });
 	}
 
 	function endPresidency(): void {
@@ -489,7 +529,7 @@ function createGameStore() {
 			payload: { presidentId: null },
 			timestamp: Date.now()
 		});
-		emitSpectator({ type: 'governance', message: 'The administration has ended.' });
+		emitSpectator({ type: 'governance', message: 'Tapos na ang administrasyon. Susunod na po ang ating bagong tagapagligtas.' });
 	}
 
 	function receivePresidentUpdate(presidentId: string | null): void {

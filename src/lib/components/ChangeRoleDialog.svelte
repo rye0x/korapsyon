@@ -45,7 +45,7 @@
 		<Dialog.Overlay />
 		<Dialog.Content class="max-w-sm">
 			<Dialog.Header>
-				<Dialog.Title class="flex items-center gap-2 text-amber-500">
+				<Dialog.Title class="flex items-center gap-2 text-brand-gold-dark">
 					<FlaskConical class="h-5 w-5" />
 					Change Player Role
 					<span class="text-xs font-normal text-muted-foreground">(testing only)</span>
@@ -89,7 +89,7 @@
 			<Dialog.Footer>
 				<Button variant="outline" onclick={onClose}>Cancel</Button>
 				<Button
-					class="bg-amber-500 hover:bg-amber-600 text-white"
+					class="bg-brand-gold hover:bg-brand-gold text-white"
 					disabled={!selectedPlayer}
 					onclick={handleApply}
 				>

@@ -1,5 +1,5 @@
 import { browser } from '$app/environment';
-import type { Participant, PlayerRole, AdminMessage } from '$lib/types/game';
+import type { Participant, PlayerRole, AdminMessage, RoleType, RoleAlignment } from '$lib/types/game';
 import Peer, { type DataConnection, type PeerOptions } from 'peerjs';
 import type {
 	MessageType,
@@ -125,7 +125,7 @@ function createPeerService() {
 	let onSpectatorSync: ((payload: unknown) => void) | null = null;
 	let onSpectatorEvent: ((event: SpectatorEvent) => void) | null = null;
 	let onPhaseBanner: ((payload: { phase: 'day' | 'night'; year: number }) => void) | null = null;
-	let onIntroSlide: ((payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => void) | null = null;
+	let onIntroSlide: ((payload: { roleType: RoleType; roleName: string; alignment: RoleAlignment; teamLabel: string; players: string[] }) => void) | null = null;
 	let onIntroCountdown: ((payload: { count: number }) => void) | null = null;
 	let onSyncRequest: ((conn: DataConnection) => void) | null = null;
 
@@ -658,7 +658,7 @@ function createPeerService() {
 		onSpectatorSync?: (payload: unknown) => void;
 		onSpectatorEvent?: (event: SpectatorEvent) => void;
 		onPhaseBanner?: (payload: { phase: 'day' | 'night'; year: number }) => void;
-		onIntroSlide?: (payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => void;
+		onIntroSlide?: (payload: { roleType: RoleType; roleName: string; alignment: RoleAlignment; teamLabel: string; players: string[] }) => void;
 		onIntroCountdown?: (payload: { count: number }) => void;
 		onSyncRequest?: (conn: DataConnection) => void;
 	}) {

@@ -81,7 +81,7 @@
 			<div class="flex flex-col gap-2">
 				<Button variant="outline" size="icon" onclick={copyCode} title="Copy code">
 					{#if copied}
-						<Check class="h-4 w-4 text-green-500" />
+						<Check class="h-4 w-4 text-emerald-700" />
 					{:else}
 						<Copy class="h-4 w-4" />
 					{/if}

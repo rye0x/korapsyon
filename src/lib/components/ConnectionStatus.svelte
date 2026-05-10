@@ -15,19 +15,19 @@
 
 	const statusConfig = $derived({
 		disconnected: {
-			label: 'Disconnected',
+			label: 'Offline',
 			color: 'text-muted-foreground',
 			bgColor: 'bg-muted'
 		},
 		connecting: {
-			label: 'Connecting...',
-			color: 'text-amber-500',
-			bgColor: 'bg-amber-500/10'
+			label: 'Connecting…',
+			color: 'text-[color:var(--color-brand-gold-dark)]',
+			bgColor: 'bg-[color:var(--color-brand-gold)]/12'
 		},
 		connected: {
-			label: connectedPeers > 0 ? `Connected (${connectedPeers})` : 'Connected',
-			color: 'text-green-500',
-			bgColor: 'bg-green-500/10'
+			label: connectedPeers > 0 ? `Live · ${connectedPeers}` : 'Live',
+			color: 'text-emerald-700',
+			bgColor: 'bg-emerald-700/12'
 		},
 		error: {
 			label: 'Connection Error',
@@ -39,7 +39,7 @@
 
 <div
 	class={cn(
-		'flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium',
+		'brand-label flex items-center gap-2 rounded-full px-3 py-1 text-[0.65rem]',
 		statusConfig.bgColor,
 		statusConfig.color,
 		className

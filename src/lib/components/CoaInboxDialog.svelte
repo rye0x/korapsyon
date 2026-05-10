@@ -31,7 +31,7 @@
 		<Dialog.Content class="max-w-lg">
 			<Dialog.Header>
 				<Dialog.Title class="flex items-center gap-2">
-					<FileText class="h-5 w-5 text-blue-400" />
+					<FileText class="h-5 w-5 text-brand-indigo" />
 					COA Inbox — Audit Reports
 				</Dialog.Title>
 				<Dialog.Description>
@@ -61,7 +61,7 @@
 						<h3 class="font-semibold">Year {selectedReport.year} Audit Report</h3>
 
 						{#if selectedReport.silenced}
-							<div class="rounded-lg border border-red-500/30 bg-red-500/10 p-3 text-xs text-red-500">
+							<div class="rounded-lg border border-brand-crimson/30 bg-brand-crimson/10 p-3 text-xs text-brand-crimson">
 								<p class="font-semibold">⚠ You have been silenced (Suhol) this round.</p>
 								<p class="mt-1 text-muted-foreground">
 									The audit below is accurate, but you cannot speak or discuss during the public
@@ -75,7 +75,7 @@
 							<p class="text-xs flex items-center gap-1 mt-1">
 								Kickback:
 								{#if selectedReport.kickbackOccurred}
-									<span class="text-red-500 font-semibold">YES — Corruption detected</span>
+									<span class="text-brand-crimson font-semibold">YES — Corruption detected</span>
 								{:else}
 									<span class="text-emerald-600 font-semibold">NO</span>
 								{/if}

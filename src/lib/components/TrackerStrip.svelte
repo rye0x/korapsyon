@@ -23,20 +23,22 @@
 </script>
 
 {#if showPublic || showCorrupt}
-	<div class="rounded-lg border bg-muted/30 p-3 space-y-2">
+	<div class="border-border/60 bg-muted/40 space-y-2 rounded-lg border p-3">
 		{#if label}
-			<p class="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{label}</p>
+			<p class="brand-label text-muted-foreground text-[0.65rem]">{label}</p>
 		{/if}
 
 		{#if showPublic}
 			<div class="space-y-1">
 				<div class="flex items-center justify-between text-xs">
-					<span class="font-medium text-emerald-600">Public Spending</span>
-					<span class="text-emerald-600 font-mono">{trackers.publicSpending} / {trackers.publicSpendingTarget}</span>
+					<span class="brand-label text-emerald-700">Public Spending</span>
+					<span class="font-mono text-emerald-700"
+						>{trackers.publicSpending} / {trackers.publicSpendingTarget}</span
+					>
 				</div>
-				<div class="h-2 w-full overflow-hidden rounded-full bg-muted">
+				<div class="bg-muted h-2 w-full overflow-hidden rounded-full">
 					<div
-						class="h-full rounded-full bg-emerald-500 transition-all duration-500"
+						class="h-full rounded-full bg-emerald-600 transition-all duration-500"
 						style="width: {publicPct}%"
 					></div>
 				</div>
@@ -46,12 +48,14 @@
 		{#if showCorrupt}
 			<div class="space-y-1">
 				<div class="flex items-center justify-between text-xs">
-					<span class="font-medium text-red-500">Corruption Fund</span>
-					<span class="text-red-500 font-mono">{trackers.corruptionFund} / {trackers.corruptionFundTarget}</span>
+					<span class="brand-label text-[color:var(--color-brand-crimson)]">Corruption Fund</span>
+					<span class="font-mono text-[color:var(--color-brand-crimson)]"
+						>{trackers.corruptionFund} / {trackers.corruptionFundTarget}</span
+					>
 				</div>
-				<div class="h-2 w-full overflow-hidden rounded-full bg-muted">
+				<div class="bg-muted h-2 w-full overflow-hidden rounded-full">
 					<div
-						class="h-full rounded-full bg-red-500 transition-all duration-500"
+						class="h-full rounded-full bg-[color:var(--color-brand-crimson)] transition-all duration-500"
 						style="width: {corruptPct}%"
 					></div>
 				</div>

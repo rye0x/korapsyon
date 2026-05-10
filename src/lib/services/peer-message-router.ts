@@ -1,4 +1,4 @@
-import type { Participant, PlayerRole, AdminMessage } from '$lib/types/game';
+import type { Participant, PlayerRole, AdminMessage, RoleType, RoleAlignment } from '$lib/types/game';
 import type {
 	PeerMessage,
 	SpectatorEvent,
@@ -44,7 +44,7 @@ export interface MessageHandlers {
 	onSpectatorSync?: ((payload: unknown) => void) | null;
 	onSpectatorEvent?: ((event: SpectatorEvent) => void) | null;
 	onPhaseBanner?: ((payload: { phase: 'day' | 'night'; year: number }) => void) | null;
-	onIntroSlide?: ((payload: { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] }) => void) | null;
+	onIntroSlide?: ((payload: { roleType: RoleType; roleName: string; alignment: RoleAlignment; teamLabel: string; players: string[] }) => void) | null;
 	onIntroCountdown?: ((payload: { count: number }) => void) | null;
 }
 
@@ -161,7 +161,7 @@ export function routeMessage(message: PeerMessage, h: MessageHandlers): void {
 			h.onPhaseBanner?.(message.payload as { phase: 'day' | 'night'; year: number });
 			break;
 		case 'intro-slide':
-			h.onIntroSlide?.(message.payload as { slideIndex: 0 | 1 | 2; teamLabel: string; players: string[] });
+			h.onIntroSlide?.(message.payload as { roleType: RoleType; roleName: string; alignment: RoleAlignment; teamLabel: string; players: string[] });
 			break;
 		case 'intro-countdown':
 			h.onIntroCountdown?.(message.payload as { count: number });

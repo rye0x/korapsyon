@@ -1,9 +1,13 @@
 <script lang="ts">
-	import type { Role } from '$lib/types/game';
+	import type { Role, RoleType } from '$lib/types/game';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
-	import RoleCard from './RoleCard.svelte';
-	import Sparkles from '@lucide/svelte/icons/sparkles';
+	import goodPoliticianImg from '$lib/assets/GoodPolitician.png';
+	import badPoliticianImg from '$lib/assets/BadPolitician.png';
+	import lawyerImg from '$lib/assets/Lawyer.png';
+	import ombudspersonImg from '$lib/assets/Ombudsperson.png';
+	import coaImg from '$lib/assets/COA.png';
+	import citizenImg from '$lib/assets/Citizen.png';
 
 	interface Props {
 		open: boolean;
@@ -13,6 +17,17 @@
 
 	let { open = $bindable(), role, onClose }: Props = $props();
 
+	const roleImageMap: Partial<Record<RoleType, string>> = {
+		'good-politician': goodPoliticianImg,
+		'corrupt-politician': badPoliticianImg,
+		lawyer: lawyerImg,
+		ombudsperson: ombudspersonImg,
+		coa: coaImg,
+		citizen: citizenImg
+	};
+
+	const roleImage = $derived(role ? roleImageMap[role.type] : undefined);
+
 	function handleClose() {
 		open = false;
 		onClose();
@@ -20,30 +35,24 @@
 </script>
 
 <Dialog.Root bind:open>
-	<Dialog.Content class="max-w-md" showCloseButton={false}>
-		<div class="flex flex-col items-center gap-6 py-4">
-			<div class="flex flex-col items-center gap-2 text-center">
-				<div class="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-					<Sparkles class="h-6 w-6 text-primary" />
-				</div>
-				<Dialog.Title class="text-2xl">Your Role Has Been Assigned</Dialog.Title>
-				<Dialog.Description>
-					Keep your role secret from other players. Use your abilities wisely!
-				</Dialog.Description>
-			</div>
+	<Dialog.Content
+		class="max-w-lg border-0 bg-transparent p-0 shadow-none sm:max-w-xl"
+		showCloseButton={false}
+	>
+		<Dialog.Title class="sr-only">{role?.name ?? 'Role'}</Dialog.Title>
 
-			{#if role}
-				<RoleCard {role} class="w-full" />
+		<div class="flex flex-col items-center gap-4">
+			{#if roleImage}
+				<img
+					src={roleImage}
+					alt={role?.name ?? 'Role'}
+					class="block h-auto w-full max-h-[80vh] object-contain"
+				/>
 			{/if}
 
-			<div class="flex w-full flex-col gap-2">
-				<Button onclick={handleClose} size="lg" class="w-full">
-					I Understand My Role
-				</Button>
-				<p class="text-center text-xs text-muted-foreground">
-					You can view your role again from the game menu
-				</p>
-			</div>
+			<Button onclick={handleClose} size="lg" class="brand-label w-full max-w-sm">
+				I Understand My Role
+			</Button>
 		</div>
 	</Dialog.Content>
 </Dialog.Root>

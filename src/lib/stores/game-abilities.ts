@@ -108,7 +108,7 @@ export function createAbilityActions(state: GameState, deps: AbilityDeps) {
 		});
 
 		triggerWinIfMet();
-		emitSpectator({ type: 'crisis', message: 'A key figure has been removed from the system…' });
+		emitSpectator({ type: 'crisis', message: 'May mahalagang opisyal na bigla na lang nawala… kahit saan, may biglaang nawawala sa bayan.' });
 		return true;
 	}
 
@@ -172,7 +172,7 @@ export function createAbilityActions(state: GameState, deps: AbilityDeps) {
 		});
 
 		triggerWinIfMet();
-		emitSpectator({ type: 'crisis', message: 'Someone has been suspended from office!' });
+		emitSpectator({ type: 'crisis', message: 'May na-suspende sa puwesto! Pamasyal muna sa palengke, balikan na lang ang opisina mamaya.' });
 		return true;
 	}
 
@@ -291,7 +291,7 @@ export function createAbilityActions(state: GameState, deps: AbilityDeps) {
 		saveGameSession();
 		broadcastTrackerUpdate();
 		triggerWinIfMet();
-		emitSpectator({ type: 'political-move', message: 'A hidden influence has shifted the balance of the Kaban ng Bayan…' });
+		emitSpectator({ type: 'political-move', message: 'May lihim na kamay sa Kaban ng Bayan… parang ipis — walang nakakakita pero alam mong meron.' });
 	}
 
 	function clearStealVotes(): void {
