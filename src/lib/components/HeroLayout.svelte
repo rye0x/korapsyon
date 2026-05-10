@@ -118,7 +118,7 @@
 	.title {
 		font-family: var(--font-script);
 		font-weight: 400;
-		font-size: clamp(4rem, 11vw, 7rem);
+		font-size: clamp(4rem, 14vw, 9.5rem);
 		line-height: 1;
 		letter-spacing: 0.02em;
 		color: #fffaee;
@@ -164,9 +164,9 @@
 	.subtitle {
 		font-family: var(--font-body);
 		color: #fffaee;
-		font-size: clamp(1rem, 2.2vw, 1.2rem);
-		line-height: 1.6;
-		max-width: 32rem;
+		font-size: clamp(1.1rem, 2.6vw, 1.6rem);
+		line-height: 1.55;
+		max-width: 36rem;
 		margin: 0;
 		font-style: italic;
 		text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
