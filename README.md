@@ -1,42 +1,63 @@
-# sv
+# Korapsyon
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A web app for **Korapsyon**, a social deduction game for 13 to 16 players set in a fictional Philippine government. Some players are good politicians trying to fund public projects. Others are corrupt politicians quietly stealing while looking honest. Roles are hidden, talk is open, and the truth has to be reasoned out from receipts.
 
-## Creating a project
+The app runs the full table flow on each player's phone: lobby and room codes, role reveal, year-by-year hidden and public phases, trackers, project voting, night actions, the jail system, and the COA audit inbox.
 
-If you're seeing this, you've probably already done this step. Congrats!
+## Tech Stack
 
-```sh
-# create a new project
-npx sv create my-app
-```
-
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-pnpm dlx sv@0.12.7 create --template minimal --types ts --add prettier eslint vitest="usages:component,unit" tailwindcss="plugins:typography,forms" mdsvex sveltekit-adapter="adapter:vercel" --install pnpm corruption-197
-```
+- **[SvelteKit](https://svelte.dev/docs/kit)** with Svelte 5
+- **[Tailwind CSS v4](https://tailwindcss.com/)** with `bits-ui` and `tailwind-variants` for components
+- **[PeerJS](https://peerjs.com/)** for peer-to-peer room connections
+- **[QRCode](https://www.npmjs.com/package/qrcode)** for join links
+- **[VitePress](https://vitepress.dev/)** for the rules and moderator docs (in `docs/`)
+- **[Vercel](https://vercel.com/)** as the deploy target
 
 ## Developing
 
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
+Install dependencies with `pnpm install`, then start a dev server:
 
 ```sh
-npm run dev
+pnpm dev
 
 # or start the server and open the app in a new browser tab
-npm run dev -- --open
+pnpm dev -- --open
 ```
 
 ## Building
 
-To create a production version of your app:
+Create a production build:
 
 ```sh
-npm run build
+pnpm build
 ```
 
-You can preview the production build with `npm run preview`.
+Preview the production build with `pnpm preview`.
 
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+## Testing
+
+```sh
+pnpm test         # unit tests (Vitest)
+pnpm test:e2e     # end-to-end tests (Playwright)
+pnpm check        # type check with svelte-check
+pnpm lint         # prettier + eslint
+```
+
+## Docs Site
+
+The how-to-play and moderator reference live in `docs/` as a VitePress site. From `docs/`:
+
+```sh
+pnpm dev          # serve docs locally
+pnpm build        # build static docs site
+```
+
+The entry point for players is [`docs/index.md`](docs/index.md).
+
+## Project Structure
+
+- `src/routes/` — SvelteKit pages: lobby, room, play, characters, about
+- `src/lib/` — game logic, components, and shared utilities
+- `static/` — static assets (sounds, robots.txt)
+- `docs/` — VitePress rules and moderator reference
+- `e2e/` — Playwright end-to-end tests
