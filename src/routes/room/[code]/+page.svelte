@@ -878,14 +878,14 @@
 							</Card.Content>
 						</Card.Root>
 					{:else}
-						<Card.Root class="h-full shadow-card">
-							<Card.Header>
-								<Card.Title class="brand-display flex items-center gap-2 text-2xl">
-									<Gamepad2 class="text-brand-gold-dark h-5 w-5" />
-									Game in Progress
-									<span class="brand-badge ml-2">Year {gameStore.trackers.year}</span>
+						<Card.Root class="h-full shadow-card overflow-hidden">
+							<Card.Header class="min-w-0">
+								<Card.Title class="brand-display flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xl sm:text-2xl">
+									<Gamepad2 class="text-brand-gold-dark h-5 w-5 shrink-0" />
+									<span class="min-w-0 break-words">Game in Progress</span>
+									<span class="brand-badge shrink-0">Year {gameStore.trackers.year}</span>
 								</Card.Title>
-								<Card.Description>
+								<Card.Description class="break-words">
 									{#if roomStore.isAdmin}
 										{#if gameStore.phase === 'role-reveal'}
 											Players are viewing their assigned roles. You are the moderator.

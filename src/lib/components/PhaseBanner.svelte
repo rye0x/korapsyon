@@ -61,17 +61,20 @@
 	>
 		<div
 			in:scale={{ duration: 400, start: 0.85 }}
-			class="mx-4 w-full max-w-sm rounded-2xl border {config()!.border} bg-[color:var(--color-brand-navy)]/40 p-12 text-center shadow-seal"
+			class="mx-4 w-full max-w-md min-w-0 rounded-2xl border {config()!.border} bg-[color:var(--color-brand-navy)]/40 px-6 py-8 sm:px-10 sm:py-12 text-center shadow-seal"
 		>
 			{#if overlay.type === 'phase-banner'}
-				<p class="brand-label mb-2 text-[0.65rem] tracking-[0.3em] text-[color:var(--color-brand-parchment)]/55">
+				<p class="brand-label mb-2 text-[0.65rem] tracking-[0.3em] text-[color:var(--color-brand-parchment)]/55 break-words">
 					{config()!.year ?? ''}
 				</p>
 			{/if}
-			<h1 class="brand-display text-5xl uppercase leading-none {config()!.color}">
+			<h1
+				class="brand-display uppercase leading-tight break-words text-balance {config()!.color}"
+				style="font-size: clamp(1.75rem, 8vw, 3rem);"
+			>
 				{config()!.label}
 			</h1>
-			<p class="mt-3 text-sm italic {config()!.subColor}">{config()!.sublabel}</p>
+			<p class="mt-3 text-sm italic break-words {config()!.subColor}">{config()!.sublabel}</p>
 		</div>
 	</div>
 {/if}
