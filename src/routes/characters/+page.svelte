@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { fly } from 'svelte/transition';
+	import { fly, fade } from 'svelte/transition';
 	import { cubicOut } from 'svelte/easing';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
@@ -15,6 +15,7 @@
 	import coaImg from '$lib/assets/COA.png';
 	import citizenImg from '$lib/assets/Citizen.png';
 	import presidentImg from '$lib/assets/President.png';
+	import logoImg from '$lib/assets/logo.png';
 
 	type CharacterKey = RoleType | 'president';
 	type CharacterTone = 'good' | 'corrupt' | 'neutral' | 'leader';
@@ -86,6 +87,7 @@
 
 	let containerEl: HTMLElement;
 	let selected = $state<CharacterKey | null>(null);
+	let isLoading = $state(true);
 	const open = $derived(selected !== null);
 	const selectedCharacter = $derived(selected ? CHARACTER_BY_KEY[selected] : null);
 	const selectedAccent = $derived(selectedCharacter ? toneColor(selectedCharacter.tone) : '');
@@ -94,8 +96,30 @@
 		if (!value) selected = null;
 	}
 
+	function preloadImage(src: string): Promise<void> {
+		return new Promise((resolve) => {
+			const img = new Image();
+			img.onload = () => resolve();
+			img.onerror = () => resolve();
+			img.src = src;
+		});
+	}
+
 	onMount(() => {
-		return attachScopedUiSounds(containerEl);
+		const detach = attachScopedUiSounds(containerEl);
+
+		const sources = [
+			bgImage,
+			logoImg,
+			...CHARACTERS.map((c) => c.image)
+		];
+
+		const minDelay = new Promise<void>((resolve) => setTimeout(resolve, 600));
+		Promise.all([Promise.all(sources.map(preloadImage)), minDelay]).then(() => {
+			isLoading = false;
+		});
+
+		return detach;
 	});
 </script>
 
@@ -104,7 +128,19 @@
 	<meta name="description" content="Roles, abilities, and alignments in Korapsyon." />
 </svelte:head>
 
-<main bind:this={containerEl} style="background-image: url({bgImage});">
+{#if isLoading}
+	<div class="loading-screen" out:fade={{ duration: 450 }} aria-busy="true" aria-live="polite">
+		<div class="loading-inner">
+			<img src={logoImg} alt="Korapsyon" class="loading-logo" />
+			<div class="loading-bar" aria-hidden="true">
+				<span class="loading-bar-fill"></span>
+			</div>
+			<span class="loading-label">Loading characters…</span>
+		</div>
+	</div>
+{/if}
+
+<main bind:this={containerEl} style="background-image: url({bgImage});" aria-hidden={isLoading}>
 	<div class="vignette"></div>
 
 	<div class="page-actions">
@@ -177,6 +213,91 @@
 </Dialog.Root>
 
 <style>
+	.loading-screen {
+		position: fixed;
+		inset: 0;
+		z-index: 100;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		background: radial-gradient(ellipse at center, #11132a 0%, #06070f 70%);
+	}
+
+	.loading-inner {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 1.25rem;
+		padding: 1.5rem;
+	}
+
+	.loading-logo {
+		width: clamp(8rem, 18vw, 12rem);
+		height: auto;
+		filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.55));
+		animation: logo-pulse 1.8s ease-in-out infinite;
+	}
+
+	.loading-bar {
+		position: relative;
+		width: clamp(10rem, 24vw, 16rem);
+		height: 2px;
+		background: rgba(255, 215, 107, 0.18);
+		overflow: hidden;
+		border-radius: 999px;
+	}
+
+	.loading-bar-fill {
+		position: absolute;
+		top: 0;
+		left: -40%;
+		width: 40%;
+		height: 100%;
+		background: linear-gradient(
+			90deg,
+			transparent,
+			var(--color-brand-gold, #f5c842),
+			transparent
+		);
+		animation: loading-slide 1.4s ease-in-out infinite;
+	}
+
+	.loading-label {
+		font-family: var(--font-label);
+		text-transform: uppercase;
+		letter-spacing: 0.4em;
+		font-size: 0.7rem;
+		color: rgba(255, 250, 238, 0.7);
+	}
+
+	@keyframes logo-pulse {
+		0%,
+		100% {
+			transform: scale(1);
+			opacity: 0.92;
+		}
+		50% {
+			transform: scale(1.04);
+			opacity: 1;
+		}
+	}
+
+	@keyframes loading-slide {
+		0% {
+			left: -40%;
+		}
+		100% {
+			left: 100%;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.loading-logo,
+		.loading-bar-fill {
+			animation: none;
+		}
+	}
+
 	main {
 		position: relative;
 		min-height: 100vh;
