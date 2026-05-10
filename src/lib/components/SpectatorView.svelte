@@ -5,6 +5,12 @@
 	import type { SpectatorEvent } from '$lib/services/peer-types';
 	import type { PlayerRole, GameEvent } from '$lib/types/game';
 	import { tagalogYear, tagalogPhaseLabel, tagalogPhaseSublabel } from '$lib/i18n';
+	import { Button } from '$lib/components/ui/button';
+	import * as Dialog from '$lib/components/ui/dialog';
+	import QRCode from '$lib/components/QRCode.svelte';
+	import QrCode from '@lucide/svelte/icons/qr-code';
+	import { browser } from '$app/environment';
+	import { base } from '$app/paths';
 	import type { ComponentProps } from 'svelte';
 	import { scale, fade } from 'svelte/transition';
 	import CinematicBanner from './spectator/CinematicBanner.svelte';
@@ -27,6 +33,14 @@
 	);
 
 	const playerCount = $derived(players.length);
+
+	let showQrDialog = $state(false);
+
+	const joinUrl = $derived(
+		browser && roomStore.code
+			? `${window.location.origin}${base}/play?code=${roomStore.code}`
+			: ''
+	);
 
 	const BRAND_NAME_PALETTE = [
 		'var(--color-brand-navy)',
@@ -252,12 +266,12 @@
 				<!-- Event / announcement area -->
 				<div class="flex-1 flex items-center justify-center rounded-lg border border-border/60 bg-card overflow-hidden min-h-0 shadow-card">
 					{#if !activeEvent}
-						<div class="text-center space-y-2 p-5">
-							<div class="mx-auto h-12 w-12 rounded-full bg-primary/15 flex items-center justify-center">
-								<Eye class="h-6 w-6 text-[color:var(--color-brand-navy)]" />
+						<div class="text-center space-y-4 p-8">
+							<div class="mx-auto h-20 w-20 rounded-full bg-primary/15 flex items-center justify-center">
+								<Eye class="h-10 w-10 text-[color:var(--color-brand-navy)]" />
 							</div>
-							<h1 class="brand-display text-xl">Tagamasid</h1>
-							<p class="text-xs text-muted-foreground max-w-xs">
+							<h1 class="brand-display text-4xl sm:text-5xl">Tagamasid</h1>
+							<p class="text-base text-muted-foreground max-w-md sm:text-lg">
 								Lalabas dito ang mga pangyayari habang naglalaro.
 							</p>
 						</div>
@@ -274,19 +288,19 @@
 					{:else if activeEvent.type === 'discussion-open'}
 						<DiscussionPrompt />
 					{:else if activeEvent.type === 'phase-banner'}
-						<div class="text-center space-y-3">
-							<p class="brand-label text-[0.65rem] text-muted-foreground">{tagalogYear(activeEvent.year)}</p>
-							<h1 class="brand-display text-5xl uppercase {activeEvent.phase === 'day' ? 'text-[color:var(--color-brand-gold-dark)]' : 'text-[color:var(--color-brand-indigo)]'}">
+						<div class="text-center space-y-4">
+							<p class="brand-label text-base tracking-[0.32em] text-muted-foreground sm:text-xl">{tagalogYear(activeEvent.year)}</p>
+							<h1 class="brand-display text-6xl uppercase leading-none sm:text-7xl md:text-8xl {activeEvent.phase === 'day' ? 'text-[color:var(--color-brand-gold-dark)]' : 'text-[color:var(--color-brand-indigo)]'}">
 								{tagalogPhaseLabel(activeEvent.phase)}
 							</h1>
-							<p class="text-xs italic text-muted-foreground">
+							<p class="text-lg italic text-muted-foreground sm:text-2xl">
 								{tagalogPhaseSublabel(activeEvent.phase)}
 							</p>
 						</div>
 					{:else if activeEvent.type === 'year-banner'}
-						<div class="text-center space-y-2">
-							<p class="brand-label text-[0.65rem] text-muted-foreground">Bagong kabanata ang nagsisimula</p>
-							<h1 class="brand-display text-6xl uppercase text-[color:var(--color-brand-gold-dark)]">{tagalogYear(activeEvent.year)}</h1>
+						<div class="text-center space-y-3">
+							<p class="brand-label text-base tracking-[0.32em] text-muted-foreground sm:text-xl">Bagong kabanata ang nagsisimula</p>
+							<h1 class="brand-display text-7xl uppercase leading-none text-[color:var(--color-brand-gold-dark)] sm:text-8xl md:text-9xl">{tagalogYear(activeEvent.year)}</h1>
 						</div>
 					{:else if isCinematicEvent}
 						<CinematicBanner event={activeEvent as ComponentProps<typeof CinematicBanner>['event']} />
@@ -378,10 +392,46 @@
 						{playerCount} manlalaro sa lobby
 					</p>
 				{/if}
+
+				{#if roomStore.code}
+					<Button
+						variant="outline"
+						class="mt-2 gap-2 border-[color:var(--color-brand-gold-dark)]/40 text-[color:var(--color-brand-gold-dark)]"
+						onclick={() => (showQrDialog = true)}
+					>
+						<QrCode class="h-4 w-4" />
+						Ipakita ang QR Code
+					</Button>
+				{/if}
 			</div>
 		</div>
 	{/if}
 </div>
+
+<Dialog.Root bind:open={showQrDialog}>
+	<Dialog.Content
+		class="flex flex-col items-center gap-6 p-10 sm:max-w-xl"
+		interactOutsideBehavior="close"
+	>
+		<Dialog.Header class="items-center text-center">
+			<Dialog.Title class="brand-display text-3xl">I-scan upang Sumali</Dialog.Title>
+			<Dialog.Description class="text-base">
+				Itutok ang camera sa QR code upang sumali sa room
+				<span class="font-mono font-bold tracking-widest text-foreground">{roomStore.code ?? ''}</span>
+			</Dialog.Description>
+		</Dialog.Header>
+
+		{#if joinUrl}
+			<div class="rounded-3xl border-8 border-primary/20 bg-white p-6 shadow-xl">
+				<QRCode value={joinUrl} size={320} />
+			</div>
+		{/if}
+
+		<p class="text-center text-sm text-muted-foreground">
+			Ipapasok mo ang iyong pangalan pagkatapos i-scan.
+		</p>
+	</Dialog.Content>
+</Dialog.Root>
 
 {#if activeEvent?.type === 'intro-slide'}
 	<div

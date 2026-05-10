@@ -13,7 +13,7 @@
 	class="flex flex-col items-center justify-center gap-4"
 >
 	<p class="brand-label text-sm tracking-[0.25em] text-muted-foreground">Magsisimula sa</p>
-	<div class="text-9xl font-black tabular-nums text-[()--color-brand-gold-dark] drop-shadow-2xl">
+	<div class="brand-display text-9xl font-black tabular-nums leading-none text-[color:var(--color-brand-gold-dark)] drop-shadow-2xl">
 		{count}
 	</div>
 	<p class="text-xs italic text-muted-foreground">Ipaghanda ang inyong mga sarili…</p>

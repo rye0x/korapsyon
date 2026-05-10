@@ -3,6 +3,7 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
 	import goodPoliticianImg from '$lib/assets/GoodPolitician.png';
+	import badPoliticianImg from '$lib/assets/BadPolitician.png';
 	import lawyerImg from '$lib/assets/Lawyer.png';
 	import ombudspersonImg from '$lib/assets/Ombudsperson.png';
 	import coaImg from '$lib/assets/COA.png';
@@ -18,6 +19,7 @@
 
 	const roleImageMap: Partial<Record<RoleType, string>> = {
 		'good-politician': goodPoliticianImg,
+		'corrupt-politician': badPoliticianImg,
 		lawyer: lawyerImg,
 		ombudsperson: ombudspersonImg,
 		coa: coaImg,

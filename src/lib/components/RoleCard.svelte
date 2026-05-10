@@ -4,6 +4,7 @@
 	import * as Card from '$lib/components/ui/card';
 	import ShieldAlert from '@lucide/svelte/icons/shield-alert';
 	import goodPoliticianImg from '$lib/assets/GoodPolitician.png';
+	import badPoliticianImg from '$lib/assets/BadPolitician.png';
 	import lawyerImg from '$lib/assets/Lawyer.png';
 	import ombudspersonImg from '$lib/assets/Ombudsperson.png';
 	import coaImg from '$lib/assets/COA.png';
@@ -17,9 +18,9 @@
 
 	let { role, compact = false, class: className }: Props = $props();
 
-	// No artwork yet for corrupt-politician — fall back to the lucide icon.
 	const roleImageMap: Partial<Record<RoleType, string>> = {
 		'good-politician': goodPoliticianImg,
+		'corrupt-politician': badPoliticianImg,
 		lawyer: lawyerImg,
 		ombudsperson: ombudspersonImg,
 		coa: coaImg,

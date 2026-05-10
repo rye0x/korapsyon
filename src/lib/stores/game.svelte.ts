@@ -288,7 +288,6 @@ function createGameStore() {
 		slides.forEach((slide, i) => {
 			setTimeout(() => {
 				emitSpectator({ type: 'intro-slide', ...slide });
-				state.cinematicOverlay = { type: 'intro-slide', ...slide };
 			}, i * SLIDE_MS);
 		});
 
@@ -317,7 +316,7 @@ function createGameStore() {
 				payload: { result },
 				timestamp: Date.now()
 			});
-			emitSpectator({ type: 'crisis', message: `The game has ended — ${result.reason}` });
+			emitSpectator({ type: 'crisis', message: `Tapos na ang laro — ${result.reason}` });
 		}
 		return result;
 	}
@@ -518,7 +517,7 @@ function createGameStore() {
 			timestamp: Date.now()
 		});
 		const name = roomStore.participants.find((p) => p.id === participantId)?.name ?? participantId;
-		emitSpectator({ type: 'governance', message: `The President for Year ${state.trackers.year} — ${name}. Congratulations!` });
+		emitSpectator({ type: 'governance', message: `Ang Pangulo ngayong taon — ${name}. Maligayang pagbati! Sana hindi nakaw ang upo.` });
 	}
 
 	function endPresidency(): void {
@@ -530,7 +529,7 @@ function createGameStore() {
 			payload: { presidentId: null },
 			timestamp: Date.now()
 		});
-		emitSpectator({ type: 'governance', message: 'The administration has ended.' });
+		emitSpectator({ type: 'governance', message: 'Tapos na ang administrasyon. Susunod na po ang ating bagong tagapagligtas.' });
 	}
 
 	function receivePresidentUpdate(presidentId: string | null): void {

@@ -39,17 +39,6 @@
 				year: null
 			};
 		}
-		if (overlay.type === 'intro-slide') {
-			return {
-				label: overlay.roleName,
-				sublabel: `${overlay.teamLabel} — ${overlay.players.join(' · ')}`,
-				color: 'text-[color:var(--color-brand-gold)]',
-				subColor: 'text-[color:var(--color-brand-parchment)]/80',
-				bg: 'bg-[color:var(--color-brand-navy)]/85',
-				border: 'border-[color:var(--color-brand-gold)]/40',
-				year: null
-			};
-		}
 		if (overlay.type === 'intro-countdown') {
 			return {
 				label: String(overlay.count),
