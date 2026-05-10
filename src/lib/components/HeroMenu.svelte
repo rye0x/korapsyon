@@ -114,7 +114,7 @@
 
 	.nav-links :global(.nav-btn) {
 		font-family: var(--font-label);
-		font-size: clamp(2rem, 6vw, 5rem);
+		font-size: clamp(1.6rem, 6vw, 4.25rem);
 		font-weight: 600;
 		line-height: 1.05;
 		letter-spacing: var(--tracking-brand-wide);

@@ -173,7 +173,7 @@
 					<img src={character.image} alt={character.name} loading="lazy" />
 				</div>
 				<div class="card-foot">
-					<span class="card-name">{character.name}</span>
+					<span class="card-name">{character.key === 'coa' ? 'COA' : character.name}</span>
 				</div>
 			</button>
 		{/each}
@@ -425,9 +425,12 @@
 	.card-foot {
 		display: flex;
 		flex-direction: column;
+		justify-content: center;
+		align-items: center;
 		text-align: center;
 		padding: 0.5rem 0.25rem 0.5rem;
 		flex: 0 0 auto;
+		min-height: 3rem;
 	}
 
 	.card-name {
@@ -438,6 +441,7 @@
 		color: rgba(255, 250, 238, 0.55);
 		transition: color 320ms ease;
 		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+		line-height: 1.2;
 	}
 
 	.card:hover .card-image img,
