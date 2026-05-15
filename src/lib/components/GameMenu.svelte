@@ -7,6 +7,7 @@
 	const items: HeroMenuItem[] = [
 		{ key: 'play', label: 'Play', onSelect: () => goto(resolve('/play')) },
 		{ key: 'characters', label: 'Characters', onSelect: () => goto(resolve('/characters')) },
+		{ key: 'projects', label: 'Projects', onSelect: () => goto(resolve('/projects')) },
 		{
 			key: 'how-to-play',
 			label: 'How to Play',
