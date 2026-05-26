@@ -15,7 +15,7 @@
 				window.location.href = 'https://docs.playkorapsyon.com';
 			}
 		},
-		{ key: 'about', label: 'About', onSelect: () => goto(resolve('/about')) }
+		{ key: 'about', label: 'Credits', onSelect: () => goto(resolve('/about')) }
 	];
 </script>
 
