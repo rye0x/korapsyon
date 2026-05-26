@@ -157,14 +157,9 @@
 	onMount(() => {
 		const detach = attachScopedUiSounds(containerEl);
 
-		const sources = [
-			bgImage,
-			logoImg,
-			...CHARACTERS.map((c) => c.image)
-		];
+		const sources = [bgImage, logoImg, ...CHARACTERS.map((c) => c.image)];
 
-		const minDelay = new Promise<void>((resolve) => setTimeout(resolve, 600));
-		Promise.all([Promise.all(sources.map(preloadImage)), minDelay]).then(() => {
+		Promise.all(sources.map(preloadImage)).then(() => {
 			isLoading = false;
 		});
 
@@ -210,6 +205,7 @@
 	</section>
 
 	<section class="grid-wrap">
+		<p class="card-hint" in:fade={{ duration: 400, delay: 200 }}>Click a card to view details</p>
 		<section class="grid">
 			<button type="button" class="slide-arrow slide-prev" aria-label="Previous character" onclick={prevChar}>
 				<ChevronLeftIcon class="size-5" />
@@ -520,6 +516,17 @@
 		gap: 0.35rem;
 		flex: 1 1 auto;
 		min-height: 0;
+	}
+
+	.card-hint {
+		margin: 0;
+		text-align: center;
+		font-family: var(--font-label);
+		text-transform: uppercase;
+		letter-spacing: 0.3em;
+		font-size: 0.6rem;
+		color: rgba(255, 250, 238, 0.55);
+		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
 	}
 
 	.grid {
