@@ -48,7 +48,7 @@ Governance: B picks the Large Project (cost 5, kickback 4, committee 5). Selects
 Votes: A Support, C Support, G Support, I Support, J Oppose. 4 of 5, so it **succeeds**.
 - A is a Good Politician on the committee, so Public Spending = **5**.
 - C is a Corrupt Politician on the committee, so Corruption Fund += 4 = **7**.
-- COA report saved: `Spending: 5 · Kickback: Yes · Votes: A=Support, C=Support, G=Support, I=Support, J=Oppose`.
+- COA report saved: `Project: [Year 1 large] · Kickback: Yes`.
 
 Discussion: G drops a vague hint that someone on the committee is Bad aligned but does not name a player yet.
 
@@ -67,7 +67,7 @@ Win check: Spending 5 of 24. Corruption Fund 7 of 20. No win.
 1. Lawyer (F): Protects D.
 2. Ombudsperson (G): Investigates D, gets **Bad aligned**.
 3. Corrupt (C, D, E): All agree to steal. Corruption Fund += 3 = **10**.
-4. COA (H): Receives the Year 1 audit. `Spending: 5 · Kickback: Yes · Votes: A=Support, C=Support, G=Support, I=Support, J=Oppose`.
+4. COA (H): Receives the Year 1 audit. `Project: [Year 1 large] · Kickback: Yes`.
 
 **Public Phase**
 
@@ -82,9 +82,9 @@ Governance: B picks the Small Project (cost 2, kickback 1, committee 3). Selects
 Votes: A Support, D Support, K Support. 3 of 3, so it **succeeds**.
 - A is a Good Politician on the committee, so Public Spending += 2 = **7**.
 - D is a Corrupt Politician on the committee, so Corruption Fund += 1 = **11**.
-- COA report saved: `Spending: 2 · Kickback: Yes · Votes: A=Support, D=Support, K=Support`.
+- COA report saved: `Project: [Year 2 small] · Kickback: Yes`.
 
-The COA shares the Year 1 audit: *"Spending 5, kickback occurred. Votes: A=Support, C=Support, G=Support, I=Support, J=Oppose."* The table notes that C voted Support and a kickback occurred.
+The COA shares the Year 1 audit: *"A kickback was paid on last Year's project."* The committee composition is public, so the table revisits who sat on it (A, C, G, I, J) — at least one of them is Corrupt.
 
 Discussion: G now has two Bad aligned reads (C from Year 1, D from Year 2). G speaks up:
 
@@ -107,7 +107,7 @@ Win check: Spending 7 of 24. Corruption Fund 11 of 20. No win. G's identity is n
 1. Lawyer (F): Protects A.
 2. Ombudsperson (G): Investigates B, gets **Good aligned**.
 3. Corrupt (D and E free, C suspended): Both agree to steal. Corruption Fund += 2 = **13**.
-4. COA (H): Receives the Year 2 audit. `Spending: 2 · Kickback: Yes · Votes: A=Support, D=Support, K=Support`. D voted Support and a kickback occurred. Strong confirmation.
+4. COA (H): Receives the Year 2 audit. `Project: [Year 2 small] · Kickback: Yes`. The Year 2 committee was small (A, D, K) and produced a kickback — strong signal that one of D or K is Corrupt (A is Good).
 
 **Public Phase**
 
@@ -118,9 +118,9 @@ Revenue: 11 active players × 1 = +11. (C and I are suspended. Neither pays.)
 B's term ends. A is elected President (serves Years 3 and 4).
 
 Governance: A picks the Large Project (cost 6, kickback 5, committee 7). A leaves D and E off the committee. Committee: A, B, F, G, H, K, L. All Good or neutral. Project succeeds. No Corrupt on the committee, so no kickback. A (Good Politician) is on the committee, so Public Spending += 6 = **13**.
-- COA report saved: `Spending: 6 · Kickback: No · Votes: [all Support]`.
+- COA report saved: `Project: [Year 3 large] · Kickback: No`.
 
-The COA shares the Year 2 audit: *"Spending 2, kickback occurred. Votes: A=Support, D=Support, K=Support."* Combined with the Year 1 read on C, both C and D are now strongly identified.
+The COA shares the Year 2 audit: *"A kickback was paid on last Year's project."* The Year 2 committee was small (A, D, K); combined with G's earlier Bad-aligned read on D, the table strongly suspects D.
 
 Jail vote: Majority votes D. Not protected. **D jailed, first strike.** (Returns Year 6.)
 
@@ -137,7 +137,7 @@ Win check: Spending 13 of 24. Corruption Fund 13 of 20. C and D both on a first 
 1. Lawyer (F): Protects B.
 2. Ombudsperson (G): Investigates K, gets **Good aligned**.
 3. Corrupt (E only free; C and D suspended): E alone votes to steal. Corruption Fund += 1 = **14**.
-4. COA (H): Receives the Year 3 audit. `Spending: 6 · Kickback: No · Votes: [all Support]`. Clean. Confirms A's committee was trustworthy.
+4. COA (H): Receives the Year 3 audit. `Project: [Year 3 large] · Kickback: No`. Clean. Confirms A's committee held no Corrupt.
 
 **Public Phase**
 
@@ -151,7 +151,7 @@ A is still President (Year 2 of the term).
 
 Governance: A picks the Large Project (cost 5, kickback 3, committee 5). Clean committee. Project succeeds. Public Spending += 5 = **18**.
 
-The COA shares the Year 3 audit: *"Spending 6, no kickback. All Support."* The table is satisfied. A clean Year.
+The COA shares the Year 3 audit: *"No kickback on last Year's project."* The table is satisfied. A clean Year.
 
 Jail vote: The table jails E (correct guess this time). Not protected. **E jailed, first strike.**
 
@@ -174,7 +174,7 @@ D and E still suspended.
 1. Lawyer (F): Protects C. *(A bad call, but the table does not yet know C's role for sure.)*
 2. Ombudsperson (G): Investigates C, gets **Bad aligned** (confirmed again, but G is already exposed from Year 2).
 3. Corrupt (C only free): C alone votes to steal. Corruption Fund += 1 = **15**.
-4. COA (H): Receives the Year 4 audit. `Spending: 5 · Kickback: No · Votes: [breakdown]`.
+4. COA (H): Receives the Year 4 audit. `Project: [Year 4 large] · Kickback: No`.
 
 **Public Phase**
 

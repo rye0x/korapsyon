@@ -10,7 +10,6 @@ A simple guide for the admin running the table.
 | Corruption Fund | Bad only (private) | Theft + kickbacks. Suhol and Tokhang spend from this |
 | Kaban ng Bayan | Public | Drops from theft and project cost. Refilled by yearly revenue |
 | Strike counter | Public | 0, 1, or 2 per player |
-| Lawyer Save used | Private | Once per game |
 | President term | Public | 2 Years. Auto ends after the second Year |
 
 ## Setup
@@ -71,8 +70,7 @@ Everyone, close your eyes.
 
 Lawyer, open your eyes.
 Point at one player to Protect this Year.
-You may also point at one player to Save from Tokhang.
-Save can be used only once in the whole game.
+Protect blocks both jailing and Tokhang on that player.
 Lawyer, close your eyes.
 
 Ombudsperson, open your eyes.
@@ -83,7 +81,7 @@ Ombudsperson, close your eyes.
 Good Politicians, open your eyes.
 Do you want to use Auto Jail?
 Cost is half the Public Spending target.
-This forces a jail vote on a target during the day.
+This directly jails the target — no table vote is held.
 Signal yes or no silently.
 Good Politicians, close your eyes.
 
@@ -103,9 +101,9 @@ Everyone, open your eyes. We begin the Day Phase.
 
 After eyes open, log in private:
 - If Corrupt agreed to steal, add the steal amount (= free Corrupt count) to the Corruption Fund and pull from the Kaban ng Bayan.
-- If Suhol was used, pull 3 from the Corruption Fund and mark the COA as silenced this Year.
-- If Tokhang was used, pull the cost from the Corruption Fund and remove the target unless the Lawyer Saved them.
-- If Auto Jail was triggered, pull the cost from Public Spending and queue the forced jail vote for later.
+- If Suhol was used, pull 3 from the Corruption Fund and mark the COA as silenced this Year. Suhol also refunds the Year's steal (up to 3) back to the Kaban ng Bayan.
+- If Tokhang was used, pull the cost from the Corruption Fund and remove the target unless the Lawyer Protected them this Year.
+- If Auto Jail was used, pull the cost from Public Spending and apply a strike to the target immediately (Lawyer Protect blocks).
 
 ### Year 1 Day Phase
 
@@ -167,7 +165,7 @@ Everyone, close your eyes.
 
 Lawyer, open your eyes.
 Point at one player to Protect this Year.
-Save is still open if it has not been used.
+Protect blocks both jailing and Tokhang on that player.
 Lawyer, close your eyes.
 
 Ombudsperson, open your eyes.
@@ -290,10 +288,10 @@ When the committee vote ends:
 
 | Ability | Cost | Source |
 |---|---|---|
-| Suhol | 3 | Corruption Fund |
+| Suhol | 3 (also refunds the Year's steal up to 3 back to the Kaban ng Bayan) | Corruption Fund |
 | Tokhang | half the Corruption Fund target | Corruption Fund |
 | Auto Jail | half the Public Spending target | Public Spending |
-| Lawyer Save | free, once per game | none |
+| Lawyer Protect | free, every Year | none |
 
 ---
 

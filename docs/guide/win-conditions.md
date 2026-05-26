@@ -49,7 +49,7 @@ Both races run in parallel. Each side has paid abilities that trade race progres
 |---|---|---|---|
 | Good | Auto Jail | half the Public Spending target | Force a jail vote on a target |
 | Corrupt | Suhol | 3 from the Corruption Fund | Silence the COA for one Discussion |
-| Corrupt | Tokhang | half the Corruption Fund target | Remove a player (Lawyer Save can block) |
+| Corrupt | Tokhang | half the Corruption Fund target | Remove a player (Lawyer Protect on the target blocks it) |
 
 ## Corruption Fund Tracker
 

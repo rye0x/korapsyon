@@ -57,10 +57,9 @@ Each Year, after Discussion, every active player who is not removed and not susp
 
 ## Lawyer Interaction
 
-The Lawyer has two abilities and both can shut down a jail or removal.
+The Lawyer has one ability that covers both jails and Tokhang.
 
-- **Protect** runs every Year, free. It blocks a jail vote on the protected player. No strike is added, even if the player is on a first strike. Protect also blocks Tokhang on that target for the same Year.
-- **Save** runs once per game, free. It blocks a Tokhang elimination on the chosen player.
+- **Protect** runs every Year, free. It blocks a jail (including Auto Jail) on the protected player. No strike is added, even if the player is on a first strike. The same Protect also blocks Tokhang on that target for the same Year.
 
 > *"The attempted jailing of [Name] has failed due to legal protection."*
 
@@ -68,14 +67,14 @@ See the full ability list in [Lawyer](/guide/roles).
 
 ## Direct Removal Abilities
 
-Two paid abilities skip the normal jail vote:
+Two paid abilities skip the normal jail vote and act immediately:
 
-| Ability | Used by | Cost | Effect | Blocked by Lawyer? |
+| Ability | Used by | Cost | Effect | Blocked by Lawyer Protect? |
 |---|---|---|---|---|
-| Auto Jail | Good Politician | half the Public Spending target | Forces a jail vote on a target | Yes (if Protect covers the target) |
-| Tokhang | Corrupt Politicians | half the Corruption Fund target | Removes a target from the game | Yes (Save can block once per game) |
+| Auto Jail | Good Politician | half the Public Spending target | Directly jails a target (adds a strike) | Yes |
+| Tokhang | Corrupt Politicians | half the Corruption Fund target | Removes a target from the game | Yes |
 
-Auto Jail still routes through a normal jail vote. It just forces the question. Tokhang skips voting and pulls the player out, unless the Lawyer's once per game Save covers them.
+Both abilities resolve the moment the moderator confirms them — no table vote is held. Either is cancelled if the target is the Lawyer's Protected player for that Year.
 
 ## Strategic Impact of the Strike System
 

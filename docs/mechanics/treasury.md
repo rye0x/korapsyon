@@ -42,7 +42,11 @@ The drop figure rolls theft and project cost together. Players cannot tell how m
 ::: tip The COA gap
 The COA's audit shows official project spending and whether a kickback occurred. By subtracting that from the public drop, the COA can tell whether theft happened and roughly how much.
 
-Example: public drop = 7, COA audit shows spending = 4, so estimated theft = 3. If Corrupt chose not to steal that year, the drop equals the project cost only. (Suhol and Tokhang costs are pulled from the Corruption Fund, not the Kaban ng Bayan, so they do not show up in the public drop.)
+Example: a public drop of 7 with a successful project costing 4 implies roughly 3 was stolen. If Corrupt chose not to steal that year, the drop equals the project cost only.
+
+::: warning Suhol rolls back the Year's steal
+Suhol is paid from the Corruption Fund, but it also **refunds the Year's steal back into the Kaban ng Bayan** (up to the Suhol cost). A Year that stole 3 and then paid Suhol shows **no public drop from theft** — the 3 is returned. The cost shows in the silenced COA audit, not in the treasury number.
+:::
 :::
 
 ## Steal Amounts (when Corrupt choose to steal)

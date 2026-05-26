@@ -34,27 +34,35 @@ These are every project card in the pool right now. Each Year the President is o
 
 | # | Name | Cost or Value | Kickback | Committee Size |
 |---|---|---|---|---|
-| S1 | Barangay Road Repair | 2 | 1 | 1 |
-| S2 | Public School Supplies | 2 | 1 | 3 |
-| S3 | Community Health Center | 3 | 1 | 3 |
-| S4 | Street Lighting Project | 2 | 2 | 1 |
-| S5 | Water System Upgrade | 3 | 2 | 3 |
-| S6 | Daycare Center Construction | 3 | 1 | 1 |
-| S7 | Flood Control Drainage | 2 | 2 | 3 |
-| S8 | Public Market Renovation | 3 | 2 | 3 |
+| S1 | Barangay Health Kits | 2 | 2 | 3 |
+| S2 | Crop Insurance | 3 | 2 | 1 |
+| S3 | Digital Gadget Procurement | 3 | 2 | 3 |
+| S4 | Drainage System | 2 | 1 | 3 |
+| S5 | E-Library | 3 | 2 | 1 |
+| S6 | Farm Tools Distribution | 2 | 1 | 1 |
+| S7 | Fertilizer Subsidy | 3 | 2 | 3 |
+| S8 | Hospital Equipment Upgrade | 3 | 1 | 1 |
+| S9 | School Supplies Distribution | 2 | 1 | 3 |
+| S10 | Sidewalk Improvement | 2 | 1 | 1 |
+| S11 | Streetlight Installation | 2 | 2 | 1 |
+| S12 | Vaccination Drive | 3 | 1 | 3 |
 
 ### Large Projects
 
 | # | Name | Cost or Value | Kickback | Committee Size |
 |---|---|---|---|---|
-| L1 | National Highway Extension | 5 | 4 | 7 |
-| L2 | Provincial Hospital Expansion | 4 | 3 | 5 |
-| L3 | Mass Transit System | 6 | 5 | 7 |
-| L4 | Public University Campus | 5 | 3 | 5 |
-| L5 | Irrigation Dam Project | 4 | 3 | 5 |
-| L6 | Airport Terminal Upgrade | 6 | 5 | 7 |
-| L7 | Seaport Modernization | 5 | 4 | 7 |
-| L8 | Disaster Relief Housing | 4 | 3 | 5 |
+| L1 | Agricultural Modernization Program | 5 | 4 | 7 |
+| L2 | Bridge Development | 4 | 4 | 7 |
+| L3 | Emergency Response System | 4 | 3 | 5 |
+| L4 | Farm-To-Market Roads | 5 | 4 | 7 |
+| L5 | Flood Control System | 6 | 5 | 7 |
+| L6 | National Irrigation System | 4 | 5 | 7 |
+| L7 | Public Hospital Expansion | 6 | 5 | 5 |
+| L8 | Railway Feasibility Study | 4 | 3 | 5 |
+| L9 | Regional Medical Center | 6 | 4 | 7 |
+| L10 | School Renovation | 5 | 3 | 5 |
+| L11 | State University Dormitory | 6 | 3 | 5 |
+| L12 | Teacher Training Program | 5 | 5 | 5 |
 
 ::: info Reading the card
 Cost or Value is the same number. It is pulled from the Kaban ng Bayan on success and is added to Public Spending if a Good Politician sat on the committee (regardless of vote). The Kickback column is the bonus added to the Corruption Fund if a Corrupt Politician sat on the committee (regardless of vote) when the project succeeds.
@@ -86,22 +94,21 @@ Each chosen committee member casts a secret vote of **Support** or **Oppose**.
 1. The moderator pulls the project cost from the Kaban ng Bayan privately.
 2. If a Good Politician was on the committee (regardless of vote), Public Spending goes up by the project cost.
 3. If a Corrupt Politician was on the committee (regardless of vote), the kickback printed on the card is added to the Corruption Fund. The COA report is flagged `Kickback: Yes`.
-4. Each committee member's vote (Support or Oppose) is saved into next Year's COA audit.
-5. Announce: *"The project succeeds."*
+4. Announce: *"The project succeeds."*
 
 **Failure:**
 1. Nothing changes.
-2. The COA report is saved as `Spending: 0 · Kickback: No · Votes: [breakdown]`.
+2. The COA report is saved as `Kickback: No`.
 3. Announce: *"The project has failed."*
 
 ## Information Signals
 
-Committee vote breakdowns are saved every Year (success or failure) and delivered to the COA the next Year. This means:
+The COA receives a per-Year report for the previous project with just the project name and the kickback flag (`Yes` / `No`). Individual committee votes are **not** in the audit.
 
-- A Corrupt who voted Support to earn a kickback is traceable by name in the next audit.
-- A Corrupt who voted Oppose to sabotage a project is also on record. A pattern of Oppose votes from the same player across many Years looks suspicious.
-- The audit is always accurate. Suhol can silence the COA for one Discussion, but the data the COA holds is real.
+What that means in play:
 
-This makes the Support or Oppose call a real coin flip for Corrupt Politicians every time they sit on a committee.
+- A `Kickback: Yes` flag tells the table at least one Corrupt was on the committee the President picked last Year. The committee composition is public, so suspicion lands on those names.
+- The COA cannot prove who voted Support or Oppose. Reasoning about that is open table inference, not data.
+- Suhol can silence the COA for one Discussion, but the flag itself stays accurate.
 
 The full flow of "President chooses, committee votes, project resolves" is spelled out in [Moderator Reference](/guide/moderator-reference).

@@ -8,7 +8,7 @@ Every player holds a hidden role card dealt at the start. Roles stay private unl
 |---|---|---|---|
 | Good Politician | Good | 2 | Auto Jail (optional, costs half the Public Spending target) |
 | Corrupt Politician | Bad | 3 | Nakaw, Suhol, Tokhang (all optional) |
-| Lawyer | Good | 1 | Protect a player; Save a player from Tokhang once per game |
+| Lawyer | Good | 1 | Protect a player from jailing and from Tokhang for the Year |
 | Ombudsperson | Good | 1 | Investigate a player; share findings during Discussion |
 | COA | Good | 1 | Receive the audit report |
 | Citizen | Good (passive) | 5 | None |
@@ -22,7 +22,7 @@ Every player holds a hidden role card dealt at the start. Roles stay private unl
 May be elected President. May serve on project committees. Votes in jail votes (2 votes if President). The Good Politician goal is to join projects and reach the Public Spending threshold.
 
 ### Auto Jail *(Hidden Phase, costs half the Public Spending target)*
-A Good Politician may spend half of the Public Spending target (12 at 13 players) from the Public Spending tracker to force a jail vote on any active player. This is the Good answer to Tokhang. It costs the team's own race, so it is usually saved for a strong lead.
+A Good Politician may spend half of the Public Spending target (12 at 13 players) from the Public Spending tracker to **directly jail** any active player. No table vote is held — the strike is applied immediately. Lawyer Protect on the target blocks it. This is the Good answer to Tokhang and costs the team's own race, so it is usually saved for a strong lead.
 
 ::: info Strategic note
 Good Politicians are the main framing target for the Corrupt. A Good Politician on a first strike is one vote away from removal, so the Lawyer should keep an eye on them.
@@ -61,16 +61,20 @@ When a Corrupt Politician sits on a successful project committee (regardless of 
 | Large project | 3 to 5 |
 
 ### Suhol, Silence COA *(Hidden Phase, costs 3 from the Corruption Fund)*
-During the Hidden Phase, Corrupt Politicians may pay **3 from the Corruption Fund** to silence the COA for the next Public Phase. The COA still receives the real audit. Numbers, kickback flag, and the committee vote list stay accurate. The COA simply **cannot speak during Discussion** that Year.
+During the Hidden Phase, Corrupt Politicians may pay **3 from the Corruption Fund** to silence the COA for the next Public Phase. The COA still receives the real audit (kickback Yes/No for last Year's project) but **cannot speak during Discussion** that Year.
 
 **Cost:** 3 from the Corruption Fund. The fund must already hold at least 3 to use this.
 
-- Use case: after a Year where stealing added to the fund, the team may spend that gain on Suhol. The Year's net push toward the win bar drops to zero, but the COA stays quiet.
+::: warning Suhol also rolls back the Year's steal
+If Nakaw happened this Year, Suhol reduces the steal by up to 3 and **refunds that amount back to the Kaban ng Bayan**. A Year that stole 3 and then paid Suhol nets zero added to the Corruption Fund *and* leaves no public drop from the theft. The team paid 3 from the fund to undo their own steal and silence the COA.
+:::
+
+- Use case: silence the COA on the Year their audit would hurt the most.
 - The COA app shows a mute banner so the COA player knows they have been silenced.
 - Suhol does **not** fake the audit. The COA still has the data. They just cannot share it that Year.
 
 ### Tokhang, the Hitman *(Hidden Phase, costs half the Corruption Fund target)*
-Corrupt Politicians may pay half of the Corruption Fund target (10 at 13 players) to remove any active player from the game. The Lawyer Save can block this if the target is the saved player.
+Corrupt Politicians may pay half of the Corruption Fund target (10 at 13 players) to remove any active player from the game. Lawyer Protect on the target for that Year blocks Tokhang.
 
 This step shows up in the full flow in [Moderator Reference](/guide/moderator-reference).
 
@@ -84,7 +88,7 @@ A Corrupt Politician jailed for the first time serves a 3 year suspension. Jaile
 
 **Team:** Good
 
-The Lawyer has two abilities: Protect (every Year) and Save (one time in the whole game).
+The Lawyer has one ability: Protect, used every Year.
 
 ### Protect *(Hidden Phase, every Year, free)*
 Each Year, choose one active player to protect. If that player gets a majority jail vote this Year, the jailing is **blocked** and no strike is added. Protect also blocks Tokhang against the same target this Year.
@@ -98,11 +102,8 @@ See the strike and removal rules in [Jail System](/mechanics/jail).
 **Announcement when Protect blocks a jail:**
 > *"The attempted jailing of [Name] has failed due to legal protection."*
 
-### Save *(once per game, free)*
-Save lets the Lawyer pick one player to shield from a Tokhang elimination. Save can only be used once in the entire game. The Lawyer may Save themselves.
-
 ::: tip Priority targets
-Use Protect on Good Politicians who are on a first strike. A second jail removes them. Saving an exposed Ombudsperson can also flip the game.
+Use Protect on Good Politicians who are on a first strike. A second jail removes them. Covering an exposed Ombudsperson can also save the game.
 :::
 
 ---
@@ -139,21 +140,18 @@ The Ombudsperson can drop hints ("I would not vote for that player on a committe
 At the start of each Hidden Phase, the COA receives last Year's audit from the moderator:
 
 ```
-Official project spending: [X]
+Project: [Name]
 Kickback occurred: Yes / No
-Committee votes: [Player]=Support/Oppose, [Player]=Support/Oppose, ...
 ```
 
-The audit shows **how each committee member voted** in last Year's project, not just whether a kickback happened. This is data no one else has. A Corrupt Politician who voted Support for a kickback can be tracked by name.
-
-The COA does not learn the Nakaw amount directly, but can guess it by comparing the public treasury drop to the official spending number.
+The audit confirms whether a Corrupt Politician was on last Year's successful committee. It does not name who or break down committee votes. The COA combines this signal with the public treasury drop to reason about who is corrupt.
 
 **Year 1:** the COA receives *"No project last year."*
 
-The COA may share any or all findings during Discussion. Sharing is optional.
+The COA may share the kickback flag during Discussion. Sharing is optional.
 
 ::: tip Strategic use
-The COA knows who voted Support last Year. A player who was on the committee, voted Support, and was on a kickback project is a strong lead. Sharing in pieces is often stronger than dumping everything at once.
+A `Kickback: Yes` flag combined with the public treasury drop is a strong signal. The COA can name the project, point at the committee the President picked, and call out the suspicious members.
 :::
 
 ::: warning Suhol is silence, not faking
