@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import { roomStore } from '$lib/stores/room.svelte';
 	import { gameStore } from '$lib/stores/game.svelte';
-	import { peerService } from '$lib/services/peer.svelte';
+	import { wsClient as peerService } from '$lib/services/ws-client.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
 	import ParticipantsList from '$lib/components/ParticipantsList.svelte';

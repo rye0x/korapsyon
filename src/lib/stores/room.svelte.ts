@@ -1,10 +1,13 @@
 import { browser } from '$app/environment';
-import {
-	peerService,
-	type ConnectionStatus,
-	type YouWereKickedPayload
-} from '$lib/services/peer.svelte';
-import type { Participant, PlayerRole, AdminMessage, ExportedGameState, AdminTransferPayload } from '$lib/types/game';
+import { wsClient } from '$lib/services/ws-client.svelte';
+import type { ConnectionStatus, YouWereKickedPayload, ConnHandle } from '$lib/services/ws-client.svelte';
+import type {
+	Participant,
+	PlayerRole,
+	AdminMessage,
+	ExportedGameState,
+	AdminTransferPayload
+} from '$lib/types/game';
 
 let adminTransferInProgress = false;
 
@@ -31,22 +34,10 @@ interface StoredSession {
 }
 
 const SESSION_STORAGE_KEY = 'active_room_session';
-
-function generateRoomCode(): string {
-	const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-	let code = '';
-	for (let i = 0; i < 6; i++) {
-		code += chars.charAt(Math.floor(Math.random() * chars.length));
-	}
-	return code;
-}
-
-function generateParticipantId(): string {
-	return crypto.randomUUID();
-}
+const STORED_NAME_KEY = 'participant_name';
 
 function createRoomStore() {
-	let state = $state<RoomState>({
+	const state = $state<RoomState>({
 		code: null,
 		isAdmin: false,
 		participants: [],
@@ -57,10 +48,12 @@ function createRoomStore() {
 		isReconnecting: false
 	});
 
+	function assignState(next: RoomState): void {
+		Object.assign(state, next);
+	}
+
 	function saveSession(session: StoredSession): void {
-		if (browser) {
-			sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-		}
+		if (browser) sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
 	}
 
 	function getStoredSession(): StoredSession | null {
@@ -75,9 +68,7 @@ function createRoomStore() {
 	}
 
 	function clearStoredSession(): void {
-		if (browser) {
-			sessionStorage.removeItem(SESSION_STORAGE_KEY);
-		}
+		if (browser) sessionStorage.removeItem(SESSION_STORAGE_KEY);
 	}
 
 	let getGameStateForSync: (() => ExportedGameState | null) | null = null;
@@ -121,67 +112,10 @@ function createRoomStore() {
 		if (callbacks.onProjectPhaseUpdate) projectPhaseUpdateCallback = callbacks.onProjectPhaseUpdate;
 	}
 
-	let hostReconnectInFlight = false;
-
-	/** Soft reconnect: keep the player's UI/game state intact and just rebuild the
-	 *  data channel. Reloading the page (the previous behavior) was destructive on
-	 *  every brief blip — players lost the participant list, banners, and any
-	 *  open dialogs until the host re-broadcast everything. */
-	async function handleHostReconnect() {
-		if (!state.code || !state.localParticipant || state.isAdmin) return;
-		if (adminTransferInProgress) return;
-		if (hostReconnectInFlight) return;
-		hostReconnectInFlight = true;
-
-		const roomCode = state.code;
-		state.isReconnecting = true;
-		state.connectionStatus = 'connecting';
-		state.isConnected = false;
-
-		try {
-			let conn;
-			try {
-				conn = await peerService.reconnectToHostWithBackoff(roomCode, 10);
-			} catch {
-				/** Our local peer instance might have been torn down too (signaling
-				 *  closed by the server, browser bfcache, etc). Re-init and retry. */
-				peerService.destroy();
-				const newPeerId = await peerService.initializePeer(roomCode, false);
-				if (state.localParticipant) {
-					state.localParticipant = { ...state.localParticipant, peerId: newPeerId };
-				}
-				conn = await peerService.reconnectToHostWithBackoff(roomCode, 10);
-			}
-
-			if (state.localParticipant) {
-				peerService.announceJoin(state.localParticipant, conn);
-				/** Ask the host to push fresh state for this peer (participant list +
-				 *  in-progress game state). The host already does this in
-				 *  handleAdminParticipantJoin, but explicitly requesting closes the
-				 *  edge case where our announce-join races a stale view. */
-				peerService.sendMessageToConn(conn, {
-					type: 'sync-request',
-					payload: null,
-					timestamp: Date.now()
-				});
-			}
-			state.isConnected = true;
-			state.connectionStatus = 'connected';
-			state.isReconnecting = false;
-		} catch (err) {
-			const msg = err instanceof Error ? err.message : 'Could not reconnect to host';
-			state.error = msg === 'Room not found' ? 'This room no longer exists' : 'Lost connection to the host';
-			state.connectionStatus = 'error';
-			state.isReconnecting = false;
-		} finally {
-			hostReconnectInFlight = false;
-		}
-	}
-
 	function handleKicked(payload: YouWereKickedPayload) {
-		peerService.destroy();
+		wsClient.destroy();
 		clearStoredSession();
-		state = {
+		assignState({
 			code: null,
 			isAdmin: false,
 			participants: [],
@@ -190,51 +124,30 @@ function createRoomStore() {
 			connectionStatus: 'disconnected',
 			error: payload.reason || 'You were removed from the room by the host',
 			isReconnecting: false
-		};
-	}
-
-	async function connectToHostWithRetry(roomCode: string, maxAttempts: number) {
-		let lastErr: Error | null = null;
-		for (let i = 0; i < maxAttempts; i++) {
-			if (i > 0) {
-				await new Promise((r) => setTimeout(r, 2000 * i));
-			}
-			try {
-				return await peerService.connectToHost(roomCode);
-			} catch (e) {
-				lastErr = e instanceof Error ? e : new Error(String(e));
-				if (lastErr.message === 'Room not found') throw lastErr;
-			}
-		}
-		throw lastErr ?? new Error('Could not connect to the room host');
+		});
 	}
 
 	function rejectParticipantWithReason(participant: Participant, reason: string): void {
-		const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
-		if (!conn) return;
-		peerService.sendMessageToConn(conn, {
+		if (!participant.id) return;
+		wsClient.sendToParticipant(participant.id, {
 			type: 'you-were-kicked',
 			payload: { reason },
 			timestamp: Date.now()
 		});
-		setTimeout(() => { try { conn.close(); } catch { /* ignore */ } }, 400);
+		// Server will drop them on close-room/kick paths; here we just notify.
 	}
 
-	/** Push the host's authoritative view to a single peer connection. Used both
-	 *  on participant-join (right after a player connects) and on sync-request
-	 *  (when a player explicitly asks for a refresh after a reconnect). Keeping
-	 *  this in one place ensures rejoining players always see the same screen
-	 *  the rest of the room sees. */
+	/** Push the host's authoritative view to a single participant. */
 	function pushFreshStateToConn(participant: Participant): void {
-		const conn = participant.peerId ? peerService.getConnection(participant.peerId) : undefined;
+		const conn: ConnHandle | undefined = participant.id ? wsClient.getConnection(participant.id) : undefined;
 		if (!conn) return;
 
 		if (participant.isSpectator) {
 			const gameState = getGameStateForSync?.();
 			const lastEvent = getLastSpectatorEventForSync?.() ?? null;
-			peerService.sendParticipantList(state.participants, conn);
+			wsClient.sendParticipantList(state.participants, conn);
 			if (gameState) {
-				peerService.sendMessageToConn(conn, {
+				wsClient.sendMessageToConn(conn, {
 					type: 'spectator-sync',
 					payload: { gameState, participants: state.participants, lastEvent },
 					timestamp: Date.now()
@@ -247,7 +160,7 @@ function createRoomStore() {
 		if (gameState && gameState.phase !== 'lobby') {
 			const playerRole = gameState.playerRoles.find((pr) => pr.participantId === participant.id);
 			if (playerRole) {
-				peerService.sendMessageToConn(conn, {
+				wsClient.sendMessageToConn(conn, {
 					type: 'state-sync',
 					payload: { gameState, localRole: playerRole, participants: state.participants },
 					timestamp: Date.now()
@@ -255,7 +168,7 @@ function createRoomStore() {
 				return;
 			}
 		}
-		peerService.sendParticipantList(state.participants, conn);
+		wsClient.sendParticipantList(state.participants, conn);
 	}
 
 	function handleAdminParticipantJoin(participant: Participant): void {
@@ -272,8 +185,7 @@ function createRoomStore() {
 			}
 			addParticipant(participant);
 			pushFreshStateToConn(participant);
-			/** Other players need to see the spectator count update too. */
-			peerService.sendParticipantList(state.participants);
+			wsClient.sendParticipantList(state.participants);
 			return;
 		}
 
@@ -289,28 +201,23 @@ function createRoomStore() {
 			}
 			addParticipant(participant);
 			pushFreshStateToConn(participant);
-			/** Tell everyone else this player is back so the lobby/roster updates. */
-			peerService.sendParticipantList(state.participants);
+			wsClient.sendParticipantList(state.participants);
 			return;
 		}
 
 		addParticipant(participant);
-		/** Single broadcast covers both the joiner and everyone else — the joiner
-		 *  is already in `connectedPeers` once the conn opened, so it receives the
-		 *  same broadcast. (Previously we sent direct + broadcast → joiner got
-		 *  the list twice and could briefly render a flickering count.) */
-		peerService.sendParticipantList(state.participants);
+		wsClient.sendParticipantList(state.participants);
 	}
 
-	function handleSyncRequest(remotePeerId: string): void {
+	function handleSyncRequest(remoteConn: ConnHandle): void {
 		if (!state.isAdmin) return;
-		const participant = state.participants.find((p) => p.peerId === remotePeerId);
+		const participant = state.participants.find((p) => p.id === remoteConn.peer);
 		if (!participant) return;
 		pushFreshStateToConn(participant);
 	}
 
-	function setupPeerCallbacks() {
-		peerService.setCallbacks({
+	function setupClientCallbacks() {
+		wsClient.setCallbacks({
 			onParticipantJoin: (participant) => {
 				if (state.isAdmin) {
 					handleAdminParticipantJoin(participant);
@@ -319,17 +226,12 @@ function createRoomStore() {
 				}
 			},
 			onParticipantLeave: (participantId) => {
-				/** participantId may be a peerId (from a conn close) or a stable id
-				 *  (from a participant-leave broadcast). Stale closes for replaced
-				 *  connections are already filtered upstream in peer.svelte.ts. */
 				const participant = state.participants.find(
-					(p) => p.peerId === participantId || p.id === participantId
+					(p) => p.id === participantId || p.peerId === participantId
 				);
 				if (participant) {
 					removeParticipant(participant.id);
-					if (state.isAdmin) {
-						peerService.sendParticipantLeave(participant.id);
-					}
+					if (state.isAdmin) wsClient.sendParticipantLeave(participant.id);
 				}
 			},
 			onParticipantListReceived: (participants) => {
@@ -344,77 +246,46 @@ function createRoomStore() {
 				if (status === 'connected') {
 					state.isConnected = true;
 				} else if (status === 'error' || status === 'disconnected') {
-					if (!state.isAdmin) {
-						state.isConnected = false;
-					}
+					if (!state.isAdmin) state.isConnected = false;
 				}
 			},
-			onGameStart: (roleAssignments) => {
-				gameStartCallback?.(roleAssignments);
-			},
-			onGameRoleAssignment: (role) => {
-				gameRoleAssignmentCallback?.(role);
-			},
+			onGameStart: (roleAssignments) => gameStartCallback?.(roleAssignments),
+			onGameRoleAssignment: (role) => gameRoleAssignmentCallback?.(role),
 			onHostConnectionLost: () => {
-				void handleHostReconnect();
+				if (adminTransferInProgress) return;
+				state.connectionStatus = 'disconnected';
+				state.isConnected = false;
 			},
-			onKicked: (payload) => {
-				handleKicked(payload);
-			},
-			onPresidentUpdate: (presidentId) => {
-				presidentUpdateCallback?.(presidentId);
-			},
-			onAdminMessage: (message) => {
-				adminMessageCallback?.(message);
-			},
-			onProjectSelectionRequest: (payload) => {
-				projectSelectionRequestCallback?.(payload);
-			},
-			onProjectSelected: (payload) => {
-				projectSelectedCallback?.(payload);
-			},
-			onCommitteeAlert: (payload) => {
-				committeeAlertCallback?.(payload);
-			},
-			onVoteRequest: (payload) => {
-				voteRequestCallback?.(payload);
-			},
-			onVoteSubmitted: (payload) => {
-				voteSubmittedCallback?.(payload);
-			},
-			onProjectResolved: (payload) => {
-				projectResolvedCallback?.(payload);
-			},
-			onProjectPhaseUpdate: (payload) => {
-				projectPhaseUpdateCallback?.(payload);
-			},
-			onSyncRequest: (conn) => {
-				handleSyncRequest(conn.peer);
-			}
+			onKicked: (payload) => handleKicked(payload),
+			onPresidentUpdate: (presidentId) => presidentUpdateCallback?.(presidentId),
+			onAdminMessage: (message) => adminMessageCallback?.(message),
+			onProjectSelectionRequest: (payload) => projectSelectionRequestCallback?.(payload),
+			onProjectSelected: (payload) => projectSelectedCallback?.(payload),
+			onCommitteeAlert: (payload) => committeeAlertCallback?.(payload),
+			onVoteRequest: (payload) => voteRequestCallback?.(payload),
+			onVoteSubmitted: (payload) => voteSubmittedCallback?.(payload),
+			onProjectResolved: (payload) => projectResolvedCallback?.(payload),
+			onProjectPhaseUpdate: (payload) => projectPhaseUpdateCallback?.(payload),
+			onSyncRequest: (conn) => handleSyncRequest(conn),
+			onRoomClosed: (reason) => handleKicked({ reason: reason ?? 'Room closed' })
 		});
 	}
 
 	function getStoredName(): string | null {
 		if (!browser) return null;
-		return localStorage.getItem('participant_name');
+		return localStorage.getItem(STORED_NAME_KEY);
 	}
 
 	function setStoredName(name: string): void {
-		if (browser) {
-			localStorage.setItem('participant_name', name);
-		}
+		if (browser) localStorage.setItem(STORED_NAME_KEY, name);
 	}
 
 	async function createRoom(participantName: string): Promise<string> {
-		const code = generateRoomCode();
-		const participantId = generateParticipantId();
-		const joinedAt = Date.now();
-
 		setStoredName(participantName);
-		setupPeerCallbacks();
+		setupClientCallbacks();
 
-		state = {
-			code,
+		assignState({
+			code: null,
 			isAdmin: true,
 			participants: [],
 			localParticipant: null,
@@ -422,33 +293,34 @@ function createRoomStore() {
 			connectionStatus: 'connecting',
 			error: null,
 			isReconnecting: false
-		};
+		});
 
 		try {
-			const peerId = await peerService.initializePeer(code, true, { adminIdRetries: 8 });
+			const joined = await wsClient.createRoom(participantName);
 
 			const localParticipant: Participant = {
-				id: participantId,
+				id: joined.participantId,
 				name: participantName,
 				isAdmin: true,
-				joinedAt,
-				peerId
+				joinedAt: Date.now(),
+				peerId: joined.participantId
 			};
 
+			state.code = joined.roomCode;
 			state.localParticipant = localParticipant;
-			state.participants = [localParticipant];
+			state.participants = joined.participants.length ? joined.participants : [localParticipant];
 			state.isConnected = true;
 			state.connectionStatus = 'connected';
 
 			saveSession({
-				code,
-				participantId,
+				code: joined.roomCode,
+				participantId: joined.participantId,
 				participantName,
 				isAdmin: true,
-				joinedAt
+				joinedAt: localParticipant.joinedAt
 			});
 
-			return code;
+			return joined.roomCode;
 		} catch (err) {
 			state.error = err instanceof Error ? err.message : 'Failed to create room';
 			state.connectionStatus = 'error';
@@ -456,79 +328,16 @@ function createRoomStore() {
 		}
 	}
 
-	async function joinRoom(code: string, participantName: string, existingParticipantId?: string): Promise<boolean> {
+	async function joinRoom(
+		code: string,
+		participantName: string,
+		_existingParticipantId?: string
+	): Promise<boolean> {
 		const normalizedCode = code.toUpperCase().trim();
-		const participantId = existingParticipantId || generateParticipantId();
-		const joinedAt = Date.now();
-
 		setStoredName(participantName);
-		setupPeerCallbacks();
+		setupClientCallbacks();
 
-		state = {
-			code: normalizedCode,
-			isAdmin: false,
-			participants: [],
-			localParticipant: null,
-			isConnected: false,
-			connectionStatus: 'connecting',
-			error: null,
-			isReconnecting: !!existingParticipantId
-		};
-
-		try {
-			const peerId = await peerService.initializePeer(normalizedCode, false);
-
-			const localParticipant: Participant = {
-				id: participantId,
-				name: participantName,
-				isAdmin: false,
-				joinedAt,
-				peerId
-			};
-
-			state.localParticipant = localParticipant;
-			state.participants = [localParticipant];
-
-			const conn = await connectToHostWithRetry(normalizedCode, 3);
-
-			peerService.announceJoin(localParticipant, conn);
-
-			state.isConnected = true;
-			state.connectionStatus = 'connected';
-			state.isReconnecting = false;
-
-			saveSession({
-				code: normalizedCode,
-				participantId,
-				participantName,
-				isAdmin: false,
-				joinedAt
-			});
-
-			return true;
-		} catch (err) {
-			const msg = err instanceof Error ? err.message : 'Failed to join room';
-			state.error = msg === 'Room not found'
-				? 'This room no longer exists'
-				: msg;
-			state.connectionStatus = 'error';
-			state.isConnected = false;
-			state.isReconnecting = false;
-			peerService.destroy();
-			clearStoredSession();
-			throw err;
-		}
-	}
-
-	async function joinAsSpectator(code: string, participantName: string): Promise<boolean> {
-		const normalizedCode = code.toUpperCase().trim();
-		const participantId = generateParticipantId();
-		const joinedAt = Date.now();
-
-		setStoredName(participantName);
-		setupPeerCallbacks();
-
-		state = {
+		assignState({
 			code: normalizedCode,
 			isAdmin: false,
 			participants: [],
@@ -537,37 +346,101 @@ function createRoomStore() {
 			connectionStatus: 'connecting',
 			error: null,
 			isReconnecting: false
-		};
+		});
 
 		try {
-			const peerId = await peerService.initializePeer(normalizedCode, false);
+			const joined = await wsClient.joinRoom(normalizedCode, participantName);
 
 			const localParticipant: Participant = {
-				id: participantId,
+				id: joined.participantId,
 				name: participantName,
-				isAdmin: false,
-				isSpectator: true,
-				joinedAt,
-				peerId
+				isAdmin: joined.isAdmin,
+				joinedAt: Date.now(),
+				peerId: joined.participantId
 			};
 
 			state.localParticipant = localParticipant;
-			state.participants = [localParticipant];
-
-			const conn = await connectToHostWithRetry(normalizedCode, 3);
-			peerService.announceJoin(localParticipant, conn);
-
+			state.participants = joined.participants.length
+				? joined.participants
+				: [localParticipant];
 			state.isConnected = true;
 			state.connectionStatus = 'connected';
 
-			saveSession({ code: normalizedCode, participantId, participantName, isAdmin: false, isSpectator: true, joinedAt });
+			// Announce ourselves to the admin so they can broadcast an updated list.
+			wsClient.announceJoin(localParticipant, wsClient.getConnection(joined.participantId));
+
+			saveSession({
+				code: normalizedCode,
+				participantId: joined.participantId,
+				participantName,
+				isAdmin: false,
+				joinedAt: localParticipant.joinedAt
+			});
+
+			return true;
+		} catch (err) {
+			const msg = err instanceof Error ? err.message : 'Failed to join room';
+			state.error = msg === 'Room not found' ? 'This room no longer exists' : msg;
+			state.connectionStatus = 'error';
+			state.isConnected = false;
+			wsClient.destroy();
+			clearStoredSession();
+			throw err;
+		}
+	}
+
+	async function joinAsSpectator(code: string, participantName: string): Promise<boolean> {
+		const normalizedCode = code.toUpperCase().trim();
+		setStoredName(participantName);
+		setupClientCallbacks();
+
+		assignState({
+			code: normalizedCode,
+			isAdmin: false,
+			participants: [],
+			localParticipant: null,
+			isConnected: false,
+			connectionStatus: 'connecting',
+			error: null,
+			isReconnecting: false
+		});
+
+		try {
+			const joined = await wsClient.joinRoom(normalizedCode, participantName, { isSpectator: true });
+
+			const localParticipant: Participant = {
+				id: joined.participantId,
+				name: participantName,
+				isAdmin: false,
+				isSpectator: true,
+				joinedAt: Date.now(),
+				peerId: joined.participantId
+			};
+
+			state.localParticipant = localParticipant;
+			state.participants = joined.participants.length
+				? joined.participants
+				: [localParticipant];
+			state.isConnected = true;
+			state.connectionStatus = 'connected';
+
+			wsClient.announceJoin(localParticipant, wsClient.getConnection(joined.participantId));
+
+			saveSession({
+				code: normalizedCode,
+				participantId: joined.participantId,
+				participantName,
+				isAdmin: false,
+				isSpectator: true,
+				joinedAt: localParticipant.joinedAt
+			});
 			return true;
 		} catch (err) {
 			const msg = err instanceof Error ? err.message : 'Failed to join as spectator';
 			state.error = msg === 'Room not found' ? 'This room no longer exists' : msg;
 			state.connectionStatus = 'error';
 			state.isConnected = false;
-			peerService.destroy();
+			wsClient.destroy();
 			clearStoredSession();
 			throw err;
 		}
@@ -575,14 +448,11 @@ function createRoomStore() {
 
 	async function reconnectToRoom(roomCode: string): Promise<boolean> {
 		const session = getStoredSession();
-		
-		if (!session || session.code !== roomCode) {
-			return false;
-		}
+		if (!session || session.code !== roomCode) return false;
 
-		setupPeerCallbacks();
+		setupClientCallbacks();
 
-		state = {
+		assignState({
 			code: session.code,
 			isAdmin: session.isAdmin,
 			participants: [],
@@ -591,46 +461,41 @@ function createRoomStore() {
 			connectionStatus: 'connecting',
 			error: null,
 			isReconnecting: true
-		};
+		});
 
 		try {
-			const peerId = await peerService.initializePeer(
-				session.code,
-				session.isAdmin,
-				session.isAdmin ? { adminIdRetries: 12 } : undefined
-			);
+			const joined = await wsClient.joinRoom(session.code, session.participantName, {
+				isSpectator: session.isSpectator ?? false
+			});
 
 			const localParticipant: Participant = {
-				id: session.participantId,
+				id: joined.participantId,
 				name: session.participantName,
-				isAdmin: session.isAdmin,
+				isAdmin: joined.isAdmin,
 				isSpectator: session.isSpectator ?? false,
 				joinedAt: session.joinedAt,
-				peerId
+				peerId: joined.participantId
 			};
 
 			state.localParticipant = localParticipant;
-			state.participants = [localParticipant];
-
-			if (!session.isAdmin) {
-				const conn = await connectToHostWithRetry(session.code, 10);
-				peerService.announceJoin(localParticipant, conn);
-			}
-
+			state.participants = joined.participants.length
+				? joined.participants
+				: [localParticipant];
 			state.isConnected = true;
 			state.connectionStatus = 'connected';
 			state.isReconnecting = false;
+			state.isAdmin = joined.isAdmin;
+
+			wsClient.announceJoin(localParticipant, wsClient.getConnection(joined.participantId));
 
 			return true;
 		} catch (err) {
 			const msg = err instanceof Error ? err.message : 'Failed to reconnect';
-			state.error = msg === 'Room not found'
-				? 'This room no longer exists'
-				: msg;
+			state.error = msg === 'Room not found' ? 'This room no longer exists' : msg;
 			state.connectionStatus = 'error';
 			state.isConnected = false;
 			state.isReconnecting = false;
-			peerService.destroy();
+			wsClient.destroy();
 			clearStoredSession();
 			return false;
 		}
@@ -647,19 +512,16 @@ function createRoomStore() {
 		const local = state.localParticipant;
 
 		if (local?.isAdmin && state.participants.length > 1) {
-			/** Admin leaves → dissolve the room. Tell every connected peer the room is
-			 *  closed so they clear their own session and navigate home. */
-			peerService.closeRoomForAll('Room closed by host');
-			/** Small tick so the messages flush over the DataChannels before destroy(). */
+			wsClient.closeRoomForAll('Room closed by host');
 			await new Promise((r) => setTimeout(r, 300));
 		} else if (local) {
-			peerService.sendParticipantLeave(local.id);
+			wsClient.sendParticipantLeave(local.id);
 		}
 
-		peerService.destroy();
+		wsClient.destroy();
 		clearStoredSession();
 
-		state = {
+		assignState({
 			code: null,
 			isAdmin: false,
 			participants: [],
@@ -668,7 +530,7 @@ function createRoomStore() {
 			connectionStatus: 'disconnected',
 			error: null,
 			isReconnecting: false
-		};
+		});
 	}
 
 	function kickParticipant(targetParticipantId: string): boolean {
@@ -676,14 +538,13 @@ function createRoomStore() {
 			return false;
 		}
 		const target = state.participants.find((p) => p.id === targetParticipantId);
-		if (!target?.peerId) return false;
-		return peerService.kickRemotePeer(target.peerId);
+		if (!target) return false;
+		return wsClient.kickRemotePeer(target.id);
 	}
 
 	function addParticipant(participant: Participant): void {
 		const existing = state.participants.find((p) => p.id === participant.id);
 		if (existing) {
-			// Update peerId if the player reconnected with a new peer connection
 			if (participant.peerId && existing.peerId !== participant.peerId) {
 				state.participants = state.participants.map((p) =>
 					p.id === participant.id ? { ...p, peerId: participant.peerId } : p
@@ -738,7 +599,7 @@ function createRoomStore() {
 		}
 	}
 
-	// --- Admin transfer ---
+	// --- Admin transfer (simplified — server enforces the role flip) ---
 
 	async function transferAdmin(
 		newAdminParticipantId: string,
@@ -750,17 +611,12 @@ function createRoomStore() {
 		if (!state.isAdmin || !state.code) return false;
 
 		const target = state.participants.find((p) => p.id === newAdminParticipantId);
-		if (!target?.peerId || target.isAdmin || target.isSpectator) return false;
-
-		const conn = peerService.getConnection(target.peerId);
-		if (!conn) return false;
+		if (!target || target.isAdmin || target.isSpectator) return false;
 
 		adminTransferInProgress = true;
-		const roomCode = state.code;
 		const oldAdmin = { ...state.localParticipant! };
 
 		const gameState = options.getGameState();
-
 		let newAdminOldRole: unknown = null;
 		if (gameState.phase !== 'lobby') {
 			const newAdminPR = gameState.playerRoles.find(
@@ -799,36 +655,37 @@ function createRoomStore() {
 		});
 
 		const transferPayload: AdminTransferPayload = {
-			roomCode,
+			roomCode: state.code,
 			participants: updatedParticipants,
 			gameState,
 			oldAdminParticipant: { ...oldAdmin, isAdmin: false }
 		};
 
-		peerService.sendMessageToConn(conn, {
+		// 1) Send the full state to the new admin so they can mount it locally.
+		wsClient.sendToParticipant(newAdminParticipantId, {
 			type: 'admin-transfer',
 			payload: transferPayload,
 			timestamp: Date.now()
 		});
 
-		peerService.broadcast({
+		// 2) Broadcast a notice so everyone else updates their UI.
+		wsClient.broadcast({
 			type: 'admin-transfer-notice',
 			payload: { newAdminId: newAdminParticipantId, newAdminName: target.name },
 			timestamp: Date.now()
 		});
 
-		await new Promise((r) => setTimeout(r, 800));
+		// 3) Tell the server to flip the isAdmin flag.
+		wsClient.transferAdminTo(newAdminParticipantId);
 
-		peerService.destroy();
+		await new Promise((r) => setTimeout(r, 400));
 
 		state.isAdmin = false;
-		state.isConnected = false;
-		state.connectionStatus = 'connecting';
-		state.localParticipant = { ...oldAdmin, isAdmin: false, peerId: undefined };
+		state.localParticipant = { ...oldAdmin, isAdmin: false };
 		state.participants = updatedParticipants;
 
 		saveSession({
-			code: roomCode,
+			code: state.code!,
 			participantId: oldAdmin.id,
 			participantName: oldAdmin.name,
 			isAdmin: false,
@@ -837,28 +694,8 @@ function createRoomStore() {
 
 		options.onBecomePlayer(gameState, newAdminOldRole);
 
-		await new Promise((r) => setTimeout(r, 4000));
-
-		setupPeerCallbacks();
-		try {
-			const peerId = await peerService.initializePeer(roomCode, false);
-			state.localParticipant = { ...oldAdmin, isAdmin: false, peerId };
-
-			const hostConn = await connectToHostWithRetry(roomCode, 10);
-			peerService.announceJoin(state.localParticipant, hostConn);
-
-			state.isConnected = true;
-			state.connectionStatus = 'connected';
-			state.error = null;
-			return true;
-		} catch {
-			state.error = 'Failed to reconnect after admin transfer';
-			state.connectionStatus = 'error';
-			state.isConnected = false;
-			return false;
-		} finally {
-			adminTransferInProgress = false;
-		}
+		adminTransferInProgress = false;
+		return true;
 	}
 
 	async function acceptAdminTransfer(payload: AdminTransferPayload): Promise<boolean> {
@@ -867,9 +704,6 @@ function createRoomStore() {
 		const localP = state.localParticipant!;
 
 		state.isAdmin = true;
-		peerService.destroy();
-		state.connectionStatus = 'connecting';
-		state.isConnected = false;
 		state.code = roomCode;
 		state.participants = participants;
 		state.localParticipant = { ...localP, isAdmin: true };
@@ -882,24 +716,8 @@ function createRoomStore() {
 			joinedAt: localP.joinedAt
 		});
 
-		await new Promise((r) => setTimeout(r, 1500));
-
-		setupPeerCallbacks();
-		try {
-			const peerId = await peerService.initializePeer(roomCode, true, { adminIdRetries: 20 });
-			state.localParticipant = { ...localP, isAdmin: true, peerId };
-			state.isConnected = true;
-			state.connectionStatus = 'connected';
-			state.error = null;
-			return true;
-		} catch {
-			state.error = 'Failed to become admin — could not claim room';
-			state.connectionStatus = 'error';
-			state.isConnected = false;
-			return false;
-		} finally {
-			adminTransferInProgress = false;
-		}
+		adminTransferInProgress = false;
+		return true;
 	}
 
 	return {
