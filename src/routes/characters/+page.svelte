@@ -6,6 +6,7 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import * as Tabs from '$lib/components/ui/tabs';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import ChevronLeftIcon from '@lucide/svelte/icons/chevron-left';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { ROLES, PRESIDENT_INFO } from '$lib/stores/game-data';
 	import type { RoleType } from '$lib/types/game';
@@ -93,7 +94,27 @@
 	let infoOpen = $state(false);
 	let activeTab = $state<'overview' | 'abilities'>('overview');
 	let isLoading = $state(true);
+	let charIndex = $state(0);
 	const open = $derived(selected !== null);
+
+	function prevChar() {
+		charIndex = (charIndex - 1 + CHARACTERS.length) % CHARACTERS.length;
+	}
+
+	function nextChar() {
+		charIndex = (charIndex + 1) % CHARACTERS.length;
+	}
+
+	function handleMainKey(e: KeyboardEvent) {
+		if (open || infoOpen) return;
+		if (e.key === 'ArrowLeft') {
+			e.preventDefault();
+			prevChar();
+		} else if (e.key === 'ArrowRight') {
+			e.preventDefault();
+			nextChar();
+		}
+	}
 	const selectedCharacter = $derived(selected ? CHARACTER_BY_KEY[selected] : null);
 	const selectedAccent = $derived(selectedCharacter ? toneColor(selectedCharacter.tone) : '');
 
@@ -156,6 +177,8 @@
 	<meta name="description" content="Roles, abilities, and alignments in Korapsyon." />
 </svelte:head>
 
+<svelte:window onkeydown={handleMainKey} />
+
 {#if isLoading}
 	<div class="loading-screen" out:fade={{ duration: 450 }} aria-busy="true" aria-live="polite">
 		<div class="loading-inner">
@@ -186,25 +209,52 @@
 		</div>
 	</section>
 
-	<section class="grid">
-		{#each CHARACTERS as character, i (character.key)}
-			{@const accent = toneColor(character.tone)}
-			<button
-				type="button"
-				class="card"
-				style="--accent: {accent};"
-				onclick={() => (selected = character.key)}
-				aria-label="Open {character.name}"
-				in:fly={{ y: 24, duration: 500, delay: 120 + i * 60, easing: cubicOut }}
-			>
-				<div class="card-image">
-					<img src={character.image} alt={character.name} loading="lazy" />
-				</div>
-				<div class="card-foot">
-					<span class="card-name">{character.key === 'coa' ? 'COA' : character.name}</span>
-				</div>
+	<section class="grid-wrap">
+		<section class="grid">
+			<button type="button" class="slide-arrow slide-prev" aria-label="Previous character" onclick={prevChar}>
+				<ChevronLeftIcon class="size-5" />
 			</button>
-		{/each}
+			<button type="button" class="slide-arrow slide-next" aria-label="Next character" onclick={nextChar}>
+				<ChevronRightIcon class="size-5" />
+			</button>
+
+			<div class="slide-track" style="--idx: {charIndex};">
+				{#each CHARACTERS as character, i (character.key)}
+					{@const accent = toneColor(character.tone)}
+					<button
+						type="button"
+						class="card"
+						style="--accent: {accent};"
+						onclick={() => (selected = character.key)}
+						aria-label="Open {character.name}"
+						aria-hidden={i !== charIndex ? 'true' : undefined}
+						tabindex={i !== charIndex ? -1 : 0}
+						in:fly={{ y: 24, duration: 500, delay: 120 + i * 60, easing: cubicOut }}
+					>
+						<div class="card-image">
+							<img src={character.image} alt={character.name} loading="lazy" />
+						</div>
+						<div class="card-foot">
+							<span class="card-name">{character.key === 'coa' ? 'COA' : character.name}</span>
+						</div>
+					</button>
+				{/each}
+			</div>
+		</section>
+
+		<div class="slide-dots" role="tablist" aria-label="Characters">
+			{#each CHARACTERS as character, i (character.key)}
+				<button
+					type="button"
+					class="slide-dot"
+					class:active={i === charIndex}
+					aria-label={character.name}
+					aria-selected={i === charIndex}
+					role="tab"
+					onclick={() => (charIndex = i)}
+				></button>
+			{/each}
+		</div>
 	</section>
 </main>
 
@@ -382,18 +432,19 @@
 
 	main {
 		position: relative;
-		min-height: 100vh;
+		height: 100dvh;
+		min-height: 100dvh;
 		background-color: #0a0b16;
 		background-size: cover;
 		background-position: center;
 		background-repeat: no-repeat;
 		background-attachment: fixed;
-		overflow-x: hidden;
+		overflow: hidden;
 		isolation: isolate;
 		display: flex;
 		flex-direction: column;
 		gap: 0;
-		padding: 0 clamp(1rem, 3vw, 2.5rem) clamp(1rem, 2.5vw, 1.75rem);
+		padding: 0 clamp(0.75rem, 3vw, 2.5rem) clamp(0.5rem, 1.5vw, 1.75rem);
 	}
 
 	.vignette {
@@ -460,48 +511,153 @@
 		opacity: 0.85;
 	}
 
+	.grid-wrap {
+		position: relative;
+		z-index: 1;
+		width: 100%;
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+		flex: 1 1 auto;
+		min-height: 0;
+	}
+
 	.grid {
 		position: relative;
 		z-index: 1;
-		display: grid;
-		grid-template-columns: 1fr;
-		gap: 0.75rem;
 		width: 100%;
 		max-width: 100%;
 		margin: 0;
-		align-items: stretch;
+		overflow: hidden;
+		flex: 1 1 auto;
+		min-height: 0;
+	}
+
+	.slide-track {
+		display: flex;
+		flex-direction: row;
+		flex-wrap: nowrap;
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+		height: 100%;
+		transition: transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+		transform: translateX(calc(-100% * var(--idx, 0)));
+	}
+
+	.slide-arrow {
+		all: unset;
+		position: absolute;
+		top: 50%;
+		transform: translateY(-50%);
+		z-index: 4;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.6rem;
+		height: 2.6rem;
+		border-radius: 999px;
+		background: rgba(10, 11, 22, 0.6);
+		color: var(--color-brand-parchment);
+		box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+		cursor: pointer;
+		backdrop-filter: blur(4px);
+		transition: transform 200ms ease, background 200ms ease;
+	}
+
+	.slide-arrow:hover,
+	.slide-arrow:focus-visible {
+		background: rgba(10, 11, 22, 0.85);
+	}
+
+	.slide-arrow:active {
+		transform: translateY(-50%) scale(0.95);
+	}
+
+	.slide-prev {
+		left: 0;
+	}
+
+	.slide-next {
+		right: 0;
+	}
+
+	.slide-dots {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 0.3rem;
+		padding: 0;
+		flex-wrap: wrap;
+	}
+
+	.slide-dot {
+		all: unset;
+		cursor: pointer;
+		width: 0.35rem;
+		height: 0.35rem;
+		border-radius: 999px;
+		background: rgba(255, 250, 238, 0.35);
+		transition: background 200ms ease, width 200ms ease;
+	}
+
+	.slide-dot:hover,
+	.slide-dot:focus-visible {
+		background: rgba(255, 250, 238, 0.7);
+	}
+
+	.slide-dot.active {
+		background: var(--color-brand-gold);
+		width: 0.85rem;
 	}
 
 	.card {
 		all: unset;
 		cursor: pointer;
+		box-sizing: border-box;
 		display: flex;
 		flex-direction: column;
+		flex: 0 0 100%;
+		min-width: 0;
 		width: 100%;
+		max-width: 100%;
 		height: 100%;
 		min-height: 0;
+		overflow: hidden;
 		transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 	}
 
 	.card-image {
 		position: relative;
-		flex: 1 1 auto;
-		display: block;
+		flex: 1 1 0;
 		overflow: hidden;
 		min-height: 0;
-		height: 18rem;
+		min-width: 0;
+		width: 100%;
+		max-width: 100%;
 	}
 
 	.card-image img {
+		position: absolute;
+		inset: 0;
+		display: block;
 		width: 100%;
 		height: 100%;
-		object-fit: cover;
-		object-position: top center;
-		filter: grayscale(1) brightness(0.5) contrast(0.95);
+		object-fit: contain;
+		object-position: center;
+		filter: none;
 		transition:
 			filter 360ms ease,
 			transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
 		will-change: filter, transform;
+	}
+
+	@media (min-width: 768px) {
+		.card-image img {
+			object-fit: cover;
+			object-position: top center;
+			filter: grayscale(1) brightness(0.5) contrast(0.95);
+		}
 	}
 
 	.card-foot {
@@ -513,17 +669,29 @@
 		padding: 0.5rem 0.25rem 0.5rem;
 		flex: 0 0 auto;
 		min-height: 3rem;
+		width: 100%;
+		max-width: 100%;
+		min-width: 0;
+		box-sizing: border-box;
 	}
 
 	.card-name {
 		font-family: var(--font-label);
 		text-transform: uppercase;
 		letter-spacing: 0.3em;
-		font-size: 0.7rem;
-		color: rgba(255, 250, 238, 0.55);
+		font-size: 0.8rem;
+		color: var(--color-brand-gold);
 		transition: color 320ms ease;
 		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
 		line-height: 1.2;
+		overflow-wrap: anywhere;
+		max-width: 100%;
+	}
+
+	@media (min-width: 768px) {
+		.card-name {
+			color: rgba(255, 250, 238, 0.55);
+		}
 	}
 
 	.card:hover .card-image img,
@@ -811,13 +979,30 @@
 			overflow: hidden;
 		}
 
+		.grid-wrap {
+			flex: 0 1 auto;
+			height: 78vh;
+			max-height: 78vh;
+			min-height: 0;
+		}
+
 		.grid {
+			display: grid;
 			grid-template-columns: repeat(7, minmax(0, 1fr));
 			gap: 0;
-			flex: 0 1 auto;
-			max-height: 78vh;
-			height: 78vh;
-			min-height: 0;
+			overflow: visible;
+			height: 100%;
+		}
+
+		.slide-track {
+			display: contents;
+			transform: none;
+		}
+
+		.card {
+			flex: initial;
+			min-width: 0;
+			width: auto;
 		}
 
 		.card-image {
@@ -830,6 +1015,11 @@
 
 		.info-content {
 			padding: clamp(3.5rem, 5vw, 4rem) clamp(1.5rem, 3vw, 2rem) clamp(1.5rem, 3vw, 2rem);
+		}
+
+		.slide-arrow,
+		.slide-dots {
+			display: none;
 		}
 	}
 </style>

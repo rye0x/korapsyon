@@ -107,6 +107,9 @@
 				</AlertDialog.Description>
 			</AlertDialog.Header>
 			<AlertDialog.Footer>
+				<Button variant="ghost" onclick={() => { showNakawConfirm = false; }}>
+					Cancel
+				</Button>
 				<AlertDialog.Cancel onclick={() => { showNakawConfirm = false; onNakaw(false); }}>
 					Skip (No Steal)
 				</AlertDialog.Cancel>

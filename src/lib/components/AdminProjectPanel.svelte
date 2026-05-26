@@ -3,19 +3,25 @@
 	import { Button } from '$lib/components/ui/button';
 	import Briefcase from '@lucide/svelte/icons/briefcase';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
+	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+	import Undo2 from '@lucide/svelte/icons/undo-2';
 
 	interface Props {
 		onInitiateProject: () => void;
 		onSelectForPresident: (projectId: string) => void;
 		onOpenCommitteeSelection: () => void;
 		onInitiateVoting: () => void;
+		onResendProjectSelection: () => void;
+		onUndoProjectSelection: () => void;
 	}
 
 	let {
 		onInitiateProject,
 		onSelectForPresident,
 		onOpenCommitteeSelection,
-		onInitiateVoting
+		onInitiateVoting,
+		onResendProjectSelection,
+		onUndoProjectSelection
 	}: Props = $props();
 </script>
 
@@ -34,6 +40,15 @@
 		{/if}
 	{:else if gameStore.project.phase === 'president-selecting'}
 		<div class="space-y-2">
+			<Button
+				variant="outline"
+				size="sm"
+				class="w-full gap-2"
+				onclick={onResendProjectSelection}
+			>
+				<RotateCcw class="h-4 w-4" />
+				Re-show Selection to President
+			</Button>
 			<p class="text-xs text-muted-foreground">President is choosing. Override by selecting a project below:</p>
 			{#each [gameStore.project.smallProject, gameStore.project.largeProject].filter(Boolean) as card (card!.id)}
 				<div class="rounded-lg border p-3 space-y-1 text-sm">
@@ -66,6 +81,10 @@
 				<Briefcase class="h-4 w-4" />
 				Select Committee Members
 			</Button>
+			<Button variant="outline" size="sm" class="w-full gap-2" onclick={onUndoProjectSelection}>
+				<Undo2 class="h-4 w-4" />
+				Undo · Let President Re-select
+			</Button>
 		</div>
 	{:else if gameStore.project.phase === 'committee-alerted'}
 		<div class="space-y-2">
@@ -76,6 +95,10 @@
 			<Button class="w-full gap-2" onclick={onInitiateVoting}>
 				<Briefcase class="h-4 w-4" />
 				Start Voting
+			</Button>
+			<Button variant="outline" size="sm" class="w-full gap-2" onclick={onUndoProjectSelection}>
+				<Undo2 class="h-4 w-4" />
+				Undo · Let President Re-select
 			</Button>
 		</div>
 	{:else if gameStore.project.phase === 'voting'}

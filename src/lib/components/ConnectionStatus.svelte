@@ -9,9 +9,10 @@
 		status: ConnectionStatus;
 		connectedPeers?: number;
 		class?: string;
+		compact?: boolean;
 	}
 
-	let { status, connectedPeers = 0, class: className }: Props = $props();
+	let { status, connectedPeers = 0, class: className, compact = false }: Props = $props();
 
 	const statusConfig = $derived({
 		disconnected: {
@@ -39,7 +40,10 @@
 
 <div
 	class={cn(
-		'brand-label flex items-center gap-2 rounded-full px-3 py-1 text-[0.65rem]',
+		'brand-label flex items-center rounded-full text-[0.6rem]',
+		compact
+			? 'gap-1 px-1.5 py-0.5 sm:gap-2 sm:px-3 sm:py-1 sm:text-[0.65rem]'
+			: 'gap-2 px-3 py-1 text-[0.65rem]',
 		statusConfig.bgColor,
 		statusConfig.color,
 		className
@@ -52,5 +56,8 @@
 	{:else}
 		<WifiOff class="h-3 w-3" />
 	{/if}
-	<span>{statusConfig.label}</span>
+	<span class={compact ? 'hidden sm:inline' : ''}>{statusConfig.label}</span>
+	{#if compact && status === 'connected' && connectedPeers > 0}
+		<span class="sm:hidden">{connectedPeers}</span>
+	{/if}
 </div>

@@ -87,29 +87,47 @@
 		z-index: 1;
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
+		align-items: center;
 		justify-content: flex-start;
-		gap: clamp(1rem, 2vw, 1.5rem);
-		padding: clamp(1.25rem, 4vw, 3rem) clamp(1.25rem, 4vw, 3rem) clamp(1rem, 3vw, 2rem);
+		gap: clamp(0.75rem, 1.5vw, 1.5rem);
+		padding: clamp(2rem, 8vw, 3rem) clamp(1.25rem, 4vw, 3rem) clamp(1rem, 3vw, 2rem);
 		width: 100%;
 		max-width: none;
 		min-height: 100vh;
 	}
 
+	@media (min-width: 768px) {
+		.content {
+			align-items: flex-start;
+			justify-content: flex-start;
+			padding-top: clamp(1.25rem, 4vw, 3rem);
+		}
+	}
+
 	.info-col {
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
+		align-items: center;
 		gap: 0.9rem;
-		text-align: left;
-		width: fit-content;
+		text-align: center;
+		width: 100%;
+		max-width: 32rem;
+	}
+
+	@media (min-width: 768px) {
+		.info-col {
+			align-items: flex-start;
+			text-align: left;
+			width: fit-content;
+			max-width: none;
+		}
 	}
 
 	.prefix-label {
 		font-family: var(--font-label);
 		text-transform: uppercase;
 		letter-spacing: var(--tracking-brand-xl);
-		font-size: clamp(0.85rem, 1.6vw, 1.1rem);
+		font-size: clamp(0.75rem, 1.6vw, 1.1rem);
 		color: var(--color-brand-gold);
 		margin: 0;
 		text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
@@ -118,7 +136,7 @@
 	.title {
 		font-family: var(--font-script);
 		font-weight: 400;
-		font-size: clamp(4rem, 14vw, 9.5rem);
+		font-size: clamp(4rem, 17vw, 8rem);
 		line-height: 1;
 		letter-spacing: 0.02em;
 		color: #fffaee;
@@ -164,7 +182,7 @@
 	.subtitle {
 		font-family: var(--font-body);
 		color: #fffaee;
-		font-size: clamp(1.1rem, 2.6vw, 1.6rem);
+		font-size: clamp(1.15rem, 3.6vw, 1.35rem);
 		line-height: 1.55;
 		max-width: 36rem;
 		margin: 0;

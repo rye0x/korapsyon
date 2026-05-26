@@ -508,6 +508,9 @@ function createGameStore() {
 	// --- President ---
 
 	function setPresident(participantId: string): void {
+		if (state.project.phase !== 'idle') {
+			project.resetProject();
+		}
 		state.presidentId = participantId;
 		state.presidentTermStartYear = state.trackers.year;
 		saveGameSession();
@@ -521,6 +524,9 @@ function createGameStore() {
 	}
 
 	function endPresidency(): void {
+		if (state.project.phase !== 'idle') {
+			project.resetProject();
+		}
 		state.presidentId = null;
 		state.presidentTermStartYear = null;
 		saveGameSession();
