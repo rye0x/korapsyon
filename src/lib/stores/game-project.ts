@@ -11,7 +11,7 @@ import type { SpectatorEvent } from '$lib/services/peer-types';
 import { DEFAULT_PROJECT_STATE } from './game-data';
 import { SMALL_PROJECTS, LARGE_PROJECTS } from './project-data';
 import { randomPickOne } from './game-helpers';
-import { peerService } from '$lib/services/peer.svelte';
+import { wsClient as peerService } from '$lib/services/ws-client.svelte';
 import { roomStore } from '$lib/stores/room.svelte';
 
 export interface ProjectDeps {

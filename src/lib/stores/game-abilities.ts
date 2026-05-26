@@ -8,7 +8,7 @@ import type {
 } from '$lib/types/game';
 import { computeAbilityCosts, BALANCE } from '$lib/types/game';
 import type { SpectatorEvent } from '$lib/services/peer-types';
-import { peerService } from '$lib/services/peer.svelte';
+import { wsClient as peerService } from '$lib/services/ws-client.svelte';
 import { roomStore } from '$lib/stores/room.svelte';
 
 export interface AbilityDeps {

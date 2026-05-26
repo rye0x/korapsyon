@@ -1,5 +1,5 @@
 import { browser } from '$app/environment';
-import { peerService } from '$lib/services/peer.svelte';
+import { wsClient as peerService } from '$lib/services/ws-client.svelte';
 import { roomStore } from '$lib/stores/room.svelte';
 import type {
 	Participant,
