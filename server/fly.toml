@@ -2,9 +2,9 @@ app = "korapsyon"
 primary_region = "sin"
 
 [build]
-  # Path is relative to this fly.toml. Fly's build context is the repo root
-  # (run `flyctl deploy --config server/fly.toml` from the repo root).
-  dockerfile = "Dockerfile"
+  # Path is relative to the directory you run flyctl from, which must be the
+  # repo root (run `flyctl deploy --config server/fly.toml` from the repo root).
+  dockerfile = "server/Dockerfile"
 
 [http_service]
   internal_port = 8080
