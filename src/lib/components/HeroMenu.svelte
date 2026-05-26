@@ -101,20 +101,44 @@
 	.nav-links {
 		display: flex;
 		flex-direction: column;
-		align-items: flex-start;
-		gap: 0.6rem;
+		align-items: center;
+		gap: 0.4rem;
 		flex-shrink: 0;
-		align-self: flex-start;
+		align-self: center;
+		width: 100%;
+		margin-top: clamp(1rem, 4vw, 2rem);
+		margin-bottom: 0;
+		margin-inline: auto;
+	}
+
+	@media (min-width: 768px) {
+		.nav-links {
+			align-items: flex-start;
+			align-self: flex-start;
+			gap: 0.6rem;
+			width: auto;
+			margin-top: 0;
+			margin-bottom: 0;
+			margin-inline: 0;
+		}
 	}
 
 	.nav-btn-wrap {
 		display: flex;
-		justify-content: flex-start;
+		justify-content: center;
+		width: 100%;
+	}
+
+	@media (min-width: 768px) {
+		.nav-btn-wrap {
+			justify-content: flex-start;
+			width: auto;
+		}
 	}
 
 	.nav-links :global(.nav-btn) {
 		font-family: var(--font-label);
-		font-size: clamp(1.6rem, 6vw, 4.25rem);
+		font-size: clamp(1.2rem, 5.5vw, 2.25rem);
 		font-weight: 600;
 		line-height: 1.05;
 		letter-spacing: var(--tracking-brand-wide);
@@ -125,9 +149,10 @@
 		padding: 0.25rem 0;
 		height: auto;
 		min-height: 0;
+		width: auto;
 		max-width: 100%;
 		white-space: normal;
-		text-align: left;
+		text-align: center;
 		text-wrap: balance;
 		word-break: break-word;
 		box-shadow: none;
@@ -136,29 +161,53 @@
 		transition:
 			color 0.2s ease,
 			text-shadow 0.2s ease,
+			background 0.2s ease,
+			border-color 0.2s ease,
 			transform 0.2s ease;
 	}
 
 	.nav-links :global(.nav-btn:not(.bg-primary)) {
-		background: transparent;
-		border: none;
 		color: #fffaee;
 	}
 
 	.nav-links :global(.nav-btn:hover),
 	.nav-links :global(.nav-btn.is-focused) {
-		background: transparent;
-		border: none;
 		color: #ffd76b;
 		text-shadow:
 			0 0 12px rgba(255, 215, 107, 0.55),
 			0 1px 6px rgba(0, 0, 0, 0.85);
-		box-shadow: none;
 		cursor: pointer;
 	}
 
 	.nav-links :global(.nav-btn:focus-visible) {
 		outline: none;
+	}
+
+	@media (max-width: 767px) {
+		.nav-links :global(.nav-btn) {
+			background: rgba(10, 11, 22, 0.35);
+			border: 1px solid rgba(255, 215, 107, 0.4);
+			border-radius: 0.75rem;
+			padding: 0.75rem 1.25rem;
+			width: 100%;
+			max-width: 22rem;
+			box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+			backdrop-filter: blur(2px);
+		}
+
+		.nav-links :global(.nav-btn:hover),
+		.nav-links :global(.nav-btn.is-focused) {
+			background: rgba(255, 215, 107, 0.12);
+			border-color: rgba(255, 215, 107, 0.85);
+			box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+		}
+	}
+
+	@media (min-width: 768px) {
+		.nav-links :global(.nav-btn) {
+			text-align: left;
+			font-size: clamp(1.5rem, 4.5vw, 3.25rem);
+		}
 	}
 
 </style>

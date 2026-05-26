@@ -8,7 +8,8 @@ import type {
 	PlayerRole
 } from '$lib/types/game';
 import type { SpectatorEvent } from '$lib/services/peer-types';
-import { DEFAULT_PROJECT_STATE, SMALL_PROJECTS, LARGE_PROJECTS } from './game-data';
+import { DEFAULT_PROJECT_STATE } from './game-data';
+import { SMALL_PROJECTS, LARGE_PROJECTS } from './project-data';
 import { randomPickOne } from './game-helpers';
 import { peerService } from '$lib/services/peer.svelte';
 import { roomStore } from '$lib/stores/room.svelte';
@@ -91,6 +92,64 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 		return true;
 	}
 
+	function undoProjectSelection(): boolean {
+		if (!roomStore.isAdmin || !state.presidentId) return false;
+		if (state.project.phase !== 'committee-selection' && state.project.phase !== 'committee-alerted')
+			return false;
+		if (!state.project.smallProject || !state.project.largeProject) return false;
+
+		state.project.selectedProject = null;
+		state.project.committeeIds = [];
+		state.project.votes = [];
+		state.project.result = null;
+		state.project.phase = 'president-selecting';
+		saveGameSession();
+
+		const president = roomStore.participants.find((p) => p.id === state.presidentId);
+		const conn = president?.peerId ? peerService.getConnection(president.peerId) : null;
+		if (conn) {
+			peerService.sendMessageToConn(conn, {
+				type: 'project-selection-request',
+				payload: {
+					smallProject: state.project.smallProject,
+					largeProject: state.project.largeProject
+				},
+				timestamp: Date.now()
+			});
+		}
+
+		peerService.broadcast({
+			type: 'project-phase-update',
+			payload: { phase: 'president-selecting' as ProjectPhase },
+			timestamp: Date.now()
+		});
+
+		emitSpectator({ type: 'decision', message: 'Binawi ng moderator ang pinili — magpapasya ulit ang Pangulo.' });
+		return true;
+	}
+
+	function resendProjectSelection(): boolean {
+		if (!roomStore.isAdmin || !state.presidentId) return false;
+		if (state.project.phase !== 'president-selecting') return false;
+		if (!state.project.smallProject || !state.project.largeProject) return false;
+
+		const president = roomStore.participants.find((p) => p.id === state.presidentId);
+		if (!president?.peerId) return false;
+
+		const conn = peerService.getConnection(president.peerId);
+		if (!conn) return false;
+
+		peerService.sendMessageToConn(conn, {
+			type: 'project-selection-request',
+			payload: {
+				smallProject: state.project.smallProject,
+				largeProject: state.project.largeProject
+			},
+			timestamp: Date.now()
+		});
+		return true;
+	}
+
 	function receiveProjectSelectionRequest(smallProject: ProjectCard, largeProject: ProjectCard): void {
 		state.project = {
 			...DEFAULT_PROJECT_STATE,
@@ -102,14 +161,17 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 	}
 
 	function selectProject(projectId: string): void {
-		const chosen =
-			state.project.smallProject?.id === projectId
-				? state.project.smallProject
-				: state.project.largeProject?.id === projectId
-					? state.project.largeProject
-					: null;
+		const fromPool =
+			SMALL_PROJECTS.find((p) => p.id === projectId) ??
+			LARGE_PROJECTS.find((p) => p.id === projectId) ??
+			null;
 
-		if (!chosen) return;
+		if (!fromPool) return;
+
+		const chosen: ProjectCard = {
+			...fromPool,
+			committeeSize: effectiveCommitteeSize(state, fromPool) as 1 | 3 | 5 | 7
+		};
 
 		state.project.selectedProject = chosen;
 		state.project.phase = 'committee-selection';
@@ -296,7 +358,17 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 	}
 
 	function receiveProjectPhaseUpdate(phase: ProjectPhase): void {
-		state.project.phase = phase;
+		if (phase === 'idle') {
+			state.project = { ...DEFAULT_PROJECT_STATE };
+		} else if (phase === 'president-selecting') {
+			state.project.selectedProject = null;
+			state.project.committeeIds = [];
+			state.project.votes = [];
+			state.project.result = null;
+			state.project.phase = phase;
+		} else {
+			state.project.phase = phase;
+		}
 	}
 
 	function resetProject(): void {
@@ -310,6 +382,8 @@ export function createProjectActions(state: GameState, deps: ProjectDeps) {
 
 	return {
 		initiateProjectSelection,
+		resendProjectSelection,
+		undoProjectSelection,
 		receiveProjectSelectionRequest,
 		selectProject,
 		receiveProjectSelected,

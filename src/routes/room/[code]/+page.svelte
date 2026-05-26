@@ -392,8 +392,10 @@
 	// Re-show project dialogs after session restore
 	$effect(() => {
 		const phase = gameStore.project.phase;
-		if (phase === 'president-selecting' && isLocalPresident && gameStore.project.smallProject) {
+		if (phase === 'president-selecting' && isLocalPresident) {
 			showProjectSelection = true;
+		} else if (phase !== 'president-selecting') {
+			showProjectSelection = false;
 		}
 		if (phase === 'voting' && !roomStore.isAdmin && gameStore.project.selectedProject) {
 			if (gameStore.project.committeeIds.includes(localId)) {
@@ -528,6 +530,24 @@
 		showProjectSelection = false;
 		gameStore.selectProject(projectId);
 		toast.success('Project selected! Waiting for moderator to assign committee.');
+	}
+
+	function handleResendProjectSelection() {
+		const success = gameStore.resendProjectSelection();
+		if (success) {
+			toast.success('Selection re-sent to the President.');
+		} else {
+			toast.error('Could not re-send the project selection.');
+		}
+	}
+
+	function handleUndoProjectSelection() {
+		const success = gameStore.undoProjectSelection();
+		if (success) {
+			toast.success('Selection undone. President can re-select.');
+		} else {
+			toast.error('Could not undo the project selection.');
+		}
 	}
 
 	function handleCommitteeConfirm(memberIds: string[]) {
@@ -740,8 +760,6 @@
 
 <ProjectSelectionDialog
 	bind:open={showProjectSelection}
-	smallProject={gameStore.project.smallProject}
-	largeProject={gameStore.project.largeProject}
 	onSelect={handleProjectSelect}
 />
 
@@ -922,6 +940,8 @@
 											onSelectForPresident={(id) => gameStore.selectProject(id)}
 											onOpenCommitteeSelection={() => { showCommitteeSelection = true; }}
 											onInitiateVoting={handleInitiateVoting}
+											onResendProjectSelection={handleResendProjectSelection}
+											onUndoProjectSelection={handleUndoProjectSelection}
 										/>
 
 										<AdminNightActionsPanel
@@ -947,7 +967,11 @@
 										/>
 									</div>
 								{:else}
-									<PlayerGameView />
+									<PlayerGameView
+										onResumeProjectSelection={() => {
+											showProjectSelection = true;
+										}}
+									/>
 								{/if}
 							</Card.Content>
 						</Card.Root>

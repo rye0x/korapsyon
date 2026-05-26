@@ -1,4 +1,4 @@
-import type { ProjectState, Trackers, Role, RoleType, ProjectCard } from '$lib/types/game';
+import type { ProjectState, Trackers, Role, RoleType } from '$lib/types/game';
 import { BALANCE } from '$lib/types/game';
 
 export const MIN_PLAYERS = 13;
@@ -23,28 +23,6 @@ export const DEFAULT_TRACKERS: Trackers = {
 	kabanNgBayan: 0,
 	year: 1
 };
-
-export const SMALL_PROJECTS: ProjectCard[] = [
-	{ id: 's1', name: 'Barangay Road Repair', size: 'small', cost: 2, kickback: 1, committeeSize: 1 },
-	{ id: 's2', name: 'Public School Supplies', size: 'small', cost: 2, kickback: 1, committeeSize: 3 },
-	{ id: 's3', name: 'Community Health Center', size: 'small', cost: 3, kickback: 1, committeeSize: 3 },
-	{ id: 's4', name: 'Street Lighting Project', size: 'small', cost: 2, kickback: 2, committeeSize: 1 },
-	{ id: 's5', name: 'Water System Upgrade', size: 'small', cost: 3, kickback: 2, committeeSize: 3 },
-	{ id: 's6', name: 'Daycare Center Construction', size: 'small', cost: 3, kickback: 1, committeeSize: 1 },
-	{ id: 's7', name: 'Flood Control Drainage', size: 'small', cost: 2, kickback: 2, committeeSize: 3 },
-	{ id: 's8', name: 'Public Market Renovation', size: 'small', cost: 3, kickback: 2, committeeSize: 3 }
-];
-
-export const LARGE_PROJECTS: ProjectCard[] = [
-	{ id: 'l1', name: 'National Highway Extension', size: 'large', cost: 5, kickback: 4, committeeSize: 7 },
-	{ id: 'l2', name: 'Provincial Hospital Expansion', size: 'large', cost: 4, kickback: 3, committeeSize: 5 },
-	{ id: 'l3', name: 'Mass Transit System', size: 'large', cost: 6, kickback: 5, committeeSize: 7 },
-	{ id: 'l4', name: 'Public University Campus', size: 'large', cost: 5, kickback: 3, committeeSize: 5 },
-	{ id: 'l5', name: 'Irrigation Dam Project', size: 'large', cost: 4, kickback: 3, committeeSize: 5 },
-	{ id: 'l6', name: 'Airport Terminal Upgrade', size: 'large', cost: 6, kickback: 5, committeeSize: 7 },
-	{ id: 'l7', name: 'Seaport Modernization', size: 'large', cost: 5, kickback: 4, committeeSize: 7 },
-	{ id: 'l8', name: 'Disaster Relief Housing', size: 'large', cost: 4, kickback: 3, committeeSize: 5 }
-];
 
 export const ROLES: Record<RoleType, Role> = {
 	'good-politician': {

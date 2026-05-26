@@ -23,39 +23,42 @@
 </script>
 
 <header class="bg-background/95 supports-backdrop-filter:bg-background/60 sticky top-0 z-10 border-b backdrop-blur">
-	<div class="container mx-auto flex h-auto min-h-14 flex-wrap items-center justify-between gap-2 px-4 py-2">
-		<div class="flex min-w-0 items-center gap-2">
-			<Button variant="ghost" size="icon" class="shrink-0" href="/" onclick={onLeaveRoom}>
-				<ArrowLeft class="h-5 w-5" />
+	<div class="container mx-auto flex min-h-12 items-center justify-between gap-1.5 px-2 py-1.5 sm:min-h-14 sm:gap-2 sm:px-4 sm:py-2">
+		<div class="flex min-w-0 items-center gap-1 sm:gap-2">
+			<Button variant="ghost" size="icon" class="h-8 w-8 shrink-0 sm:h-10 sm:w-10" href="/" onclick={onLeaveRoom}>
+				<ArrowLeft class="h-4 w-4 sm:h-5 sm:w-5" />
 			</Button>
-			<div class="flex min-w-0 flex-wrap items-center gap-1.5">
-				<span class="brand-label font-mono text-sm tracking-[0.18em] text-foreground">{code}</span>
+			<div class="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5 sm:gap-x-1.5 sm:gap-y-1">
+				<span class="brand-label font-mono text-[0.7rem] tracking-[0.12em] text-foreground sm:text-sm sm:tracking-[0.18em]">{code}</span>
 				{#if roomStore.isAdmin}
-					<span class="brand-label inline-flex items-center gap-1 rounded-full border border-[color:var(--color-brand-gold)]/40 bg-[color:var(--color-brand-gold)]/12 px-2 py-0.5 text-[0.65rem] text-[color:var(--color-brand-gold-dark)]">
-						<Crown class="h-3 w-3" />
-						Moderator
+					<span class="brand-label inline-flex items-center gap-0.5 rounded-full border border-[color:var(--color-brand-gold)]/40 bg-[color:var(--color-brand-gold)]/12 px-1.5 py-0.5 text-[0.55rem] text-[color:var(--color-brand-gold-dark)] sm:gap-1 sm:px-2 sm:text-[0.65rem]">
+						<Crown class="h-2.5 w-2.5 sm:h-3 sm:w-3" />
+						<span class="hidden sm:inline">Moderator</span>
+						<span class="sm:hidden">Mod</span>
 					</span>
 				{/if}
 				{#if gameStore.presidentName}
-					<span class="brand-label inline-flex max-w-40 items-center gap-1 truncate rounded-full border border-[color:var(--color-brand-gold)]/40 bg-[color:var(--color-brand-gold)]/12 px-2 py-0.5 text-[0.65rem] text-[color:var(--color-brand-gold-dark)]">
-						<Star class="h-3 w-3 shrink-0" />
-						<span class="truncate">Pres · {gameStore.presidentName}</span>
+					<span class="brand-label inline-flex max-w-[5rem] items-center gap-0.5 truncate rounded-full border border-[color:var(--color-brand-gold)]/40 bg-[color:var(--color-brand-gold)]/12 px-1.5 py-0.5 text-[0.55rem] text-[color:var(--color-brand-gold-dark)] sm:max-w-40 sm:gap-1 sm:px-2 sm:text-[0.65rem]">
+						<Star class="h-2.5 w-2.5 shrink-0 sm:h-3 sm:w-3" />
+						<span class="truncate">{gameStore.presidentName}</span>
 					</span>
 				{/if}
 				{#if gameStore.trackers.year > 0 && gameStore.phase !== 'lobby'}
-					<span class="brand-label rounded-full border border-[color:var(--color-brand-indigo)]/40 bg-[color:var(--color-brand-indigo)]/10 px-2 py-0.5 text-[0.65rem] text-[color:var(--color-brand-indigo)]">
-						Year {gameStore.trackers.year}
+					<span class="brand-label rounded-full border border-[color:var(--color-brand-indigo)]/40 bg-[color:var(--color-brand-indigo)]/10 px-1.5 py-0.5 text-[0.55rem] text-[color:var(--color-brand-indigo)] sm:px-2 sm:text-[0.65rem]">
+						<span class="sm:hidden">Y{gameStore.trackers.year}</span>
+						<span class="hidden sm:inline">Year {gameStore.trackers.year}</span>
 					</span>
 				{/if}
 				<ConnectionStatus
+					compact
 					status={roomStore.connectionStatus}
 					connectedPeers={peerService.connectedPeersCount}
 				/>
 			</div>
 		</div>
-		<div class="flex shrink-0 items-center gap-2">
+		<div class="flex shrink-0 items-center gap-1 sm:gap-2">
 			{#if gameStore.phase !== 'lobby' && gameStore.localRole && !roomStore.isAdmin}
-				<Button variant="outline" size="sm" class="brand-label gap-1.5" onclick={onViewRole}>
+				<Button variant="outline" size="icon" class="brand-label h-8 w-8 sm:h-8 sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5" onclick={onViewRole}>
 					<Eye class="h-4 w-4" />
 					<span class="hidden sm:inline">View Role</span>
 				</Button>
@@ -63,15 +66,15 @@
 			{#if isCoa && gameStore.coaInbox.length > 0}
 				<Button
 					variant="outline"
-					size="sm"
-					class="brand-label gap-1.5 border-[color:var(--color-brand-indigo)]/40 text-[color:var(--color-brand-indigo)]"
+					size="icon"
+					class="brand-label h-8 w-8 border-[color:var(--color-brand-indigo)]/40 text-[color:var(--color-brand-indigo)] sm:h-8 sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5"
 					onclick={onOpenCoaInbox}
 				>
 					<FileText class="h-4 w-4" />
 					<span class="hidden sm:inline">Inbox ({gameStore.coaInbox.length})</span>
 				</Button>
 			{/if}
-			<Button variant="outline" size="sm" class="brand-label gap-1.5" onclick={onLeaveRoom}>
+			<Button variant="outline" size="icon" class="brand-label h-8 w-8 sm:h-8 sm:w-auto sm:gap-1.5 sm:px-3 sm:py-1.5" onclick={onLeaveRoom}>
 				<LogOut class="h-4 w-4" />
 				<span class="hidden sm:inline">Leave</span>
 			</Button>
