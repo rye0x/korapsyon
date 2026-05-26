@@ -19,7 +19,7 @@ Migrate the realtime layer from PeerJS/WebRTC (P2P DataChannels + PeerJS cloud s
 - **Host fragility:** admin peer is the source of truth — if their tab dies, the room dies.
 - **NAT/TURN cost & flakiness:** `buildIceServers()` (`peer.svelte.ts:46`) wires Metered TURN; signaling-server WebSocket drops force `peer.reconnect()` (`peer.svelte.ts:271`).
 - **No anti-cheat:** clients can spoof any message — there's no server to validate moves, votes, or night actions.
-- **Mid-game spectator joins, reconnection, persistence** all get easier with a server.
+- **Mid-game reconnection** is brittle today; with a server holding state it's a single state-sync push.
 
 ---
 
@@ -106,7 +106,7 @@ type ServerEnvelope =
 
 - **Server-assigned room codes.** First admin sends `create-room`; server picks a unique 6-char code and returns it. Eliminates the PeerJS `unavailable-id` collision retry loop currently in `peer.svelte.ts:207`.
 - **Reclaim tokens.** Server issues a UUID on first `join`. Client persists it in `localStorage` (so refreshes and tab-close survive). On reconnect, send the same `reclaimToken` + `participantId` to claim the same seat.
-- **Persistent participant identity.** Participant IDs move from `sessionStorage` → `localStorage` so the same person shows up consistently across game sessions — required for the leaderboard.
+- **Persistent participant identity.** Participant IDs move from `sessionStorage` → `localStorage` so the same person shows up consistently across sessions (cleaner reconnects on refresh / tab close).
 - **Spectators may only join while `room.phase === 'lobby'`** (Phase 2 — once the server holds phase). Any `join` with `isSpectator: true` after the game has started is rejected with `{ kind: 'error', code: 'GAME_IN_PROGRESS' }` and the socket is closed.
 
 ### Authority split — what moves to the server
@@ -183,7 +183,7 @@ No structural change. Each `case` keeps doing exactly what it does today — it'
 
 ## What Gets Built in `server/`
 
-Node 20 + bare `node:http` + `ws` (no Fastify, no socket.io — we have our own typed envelope and only a handful of HTTP read endpoints for the leaderboard). TypeScript with `tsx` for dev, `tsc` for build.
+Node 20 + bare `node:http` + `ws` (no Fastify, no socket.io — we have our own typed envelope). TypeScript with `tsx` for dev, `tsc` for build.
 
 ### `server/src/index.ts`
 
@@ -227,40 +227,9 @@ Clients keep these files as **view models** that consume `state-sync` / `spectat
 
 ### Persistence
 
-**Active rooms: in-memory only.** A Fly machine restart kills active games — acceptable given the current PeerJS setup also can't survive a host refresh.
+**None.** The server is fully stateless — all rooms live in RAM, all game state is in memory. A Fly machine restart resets everything, identical to the current PeerJS behavior where a host refresh kills the game.
 
-**Completed games + leaderboard: persisted.** When a game ends (`win-condition-triggered`), the server writes a snapshot:
-
-```ts
-interface GameSnapshot {
-  id: string;                    // ulid
-  roomCode: string;
-  endedAt: number;
-  durationMs: number;
-  year: number;                  // final year reached
-  winningAlignment: RoleAlignment;
-  participants: Array<{
-    displayName: string;
-    role: RoleType;
-    alignment: RoleAlignment;
-    survived: boolean;
-    won: boolean;
-  }>;
-  events: SpectatorEvent[];      // full event log for replay
-}
-```
-
-Stack:
-- **SQLite + Fly Volume** mounted at `/data`, accessed via `better-sqlite3`. Single-node, zero ops, fits the single-machine deployment.
-- Schema:
-  - `games` — one row per completed game (snapshot JSON in a `payload` column + indexed columns for queries)
-  - `leaderboard_entries` — one row per (player displayName, role, outcome); aggregated via SQL views for the leaderboard UI
-- Read endpoints (HTTP, not WS — keeps the WS protocol clean):
-  - `GET /api/games/:id` → full snapshot for replay
-  - `GET /api/leaderboard?window=all|month|week` → ranked list
-- The frontend talks to these via `fetch(import.meta.env.VITE_WS_URL.replace('ws','http') + '/api/...')`.
-
-`fly.toml` needs a `[mounts]` block — see config below.
+No database, no Fly Volume, no `better-sqlite3`, no HTTP read endpoints. If we ever want leaderboards or replay history later, that's a clean additive feature — until then the server stays a pure realtime relay with authoritative game logic.
 
 ### Concurrency / scale targets
 
@@ -295,7 +264,7 @@ CMD ["node", "dist/index.js"]
 ### `server/fly.toml`
 
 ```toml
-app = "corruption-197-ws"
+app = "korapsyon"
 primary_region = "sin"      # Singapore
 
 [http_service]
@@ -308,17 +277,9 @@ primary_region = "sin"      # Singapore
 [[vm]]
   size = "shared-cpu-1x"
   memory = "256mb"
-
-[[mounts]]
-  source = "corruption_data"
-  destination = "/data"      # SQLite db lives here
 ```
 
-Create the volume once before the first deploy (must be in the same region as the app):
-
-```bash
-flyctl volumes create corruption_data --region sin --size 1
-```
+No volumes — the server is stateless.
 
 ### Domain — Vercel DNS + Fly custom domain
 
@@ -352,8 +313,7 @@ flyctl volumes create corruption_data --region sin --size 1
    brew install flyctl
    flyctl auth login
    cd server
-   flyctl launch --no-deploy   # generates fly.toml — edit it to add [mounts] + region=sin
-   flyctl volumes create corruption_data --region sin --size 1
+   flyctl launch --no-deploy   # generates fly.toml — edit it to set region=sin
    flyctl deploy
    ```
 9. **Add `VITE_WS_URL=wss://corruption-197-ws.fly.dev`** to Vercel env (Preview + Production). Redeploy.
@@ -392,5 +352,5 @@ flyctl volumes create corruption_data --region sin --size 1
 ## Decisions Locked In
 
 - **Spectators:** lobby-only join, no mid-game public link. Late-arrivers get `GAME_IN_PROGRESS`.
-- **Persistence:** completed-game snapshots + leaderboard in SQLite on a Fly Volume mounted at `/data`. No persistence for active rooms.
+- **Persistence:** none. The server is fully stateless — all state lives in RAM. A machine restart resets everything (same as today's PeerJS host-refresh behavior).
 - **Region:** `sin` (Singapore).

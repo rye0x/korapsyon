@@ -19,7 +19,9 @@ import type {
 	GameRoleAssignmentPayload
 } from './peer-types';
 import { routeMessage } from './peer-message-router';
-import type { ClientEnvelope, ServerEnvelope } from '$shared/protocol';
+import type { ClientEnvelope, GameCommand, ServerEnvelope } from '$shared/protocol';
+
+export type { GameCommand };
 
 export type { MessageType, ConnectionStatus, YouWereKickedPayload, PeerMessage };
 
@@ -469,6 +471,10 @@ function createWsClient() {
 		sendEnvelope({ kind: 'admin-transfer', newAdminParticipantId });
 	}
 
+	function sendGameCommand(command: GameCommand): void {
+		sendEnvelope({ kind: 'game-command', command });
+	}
+
 	function disconnectSignaling(): void {
 		// No separate signaling channel in WS — keep this as a no-op for API parity.
 	}
@@ -605,6 +611,7 @@ function createWsClient() {
 		announceJoin,
 		broadcastGameStart,
 		transferAdminTo,
+		sendGameCommand,
 		disconnectSignaling,
 		destroy,
 		setCallbacks

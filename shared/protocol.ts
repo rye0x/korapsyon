@@ -37,16 +37,57 @@ export interface CreateRoomPayload {
 	persistedParticipantId?: string;
 }
 
+/**
+ * Game commands. Sent by clients (admin or players) to the server, which
+ * validates, mutates authoritative state, and broadcasts results.
+ *
+ * Naming: admin-* commands require the sender to be the room admin.
+ */
+export type GameCommand =
+	// --- Admin-only commands ---
+	| { kind: 'admin-start-game' }
+	| { kind: 'admin-set-president'; participantId: string }
+	| { kind: 'admin-end-presidency' }
+	| { kind: 'admin-send-message'; toParticipantId: string; toName: string; message: string }
+	| { kind: 'admin-initiate-project' }
+	| { kind: 'admin-resend-project-selection' }
+	| { kind: 'admin-undo-project-selection' }
+	| { kind: 'admin-set-committee'; memberIds: string[] }
+	| { kind: 'admin-initiate-voting' }
+	| { kind: 'admin-reset-project' }
+	| { kind: 'admin-jail-player'; targetId: string }
+	| { kind: 'admin-auto-jail'; targetId: string }
+	| { kind: 'admin-hitman'; targetId: string }
+	| { kind: 'admin-silence-coa' }
+	| { kind: 'admin-execute-nakaw' }
+	| { kind: 'admin-announce-kaban' }
+	| { kind: 'admin-send-coa-audit' }
+	| { kind: 'admin-advance-year' }
+	| { kind: 'admin-enter-phase'; phase: 'day' | 'night' }
+	| { kind: 'admin-change-role'; participantId: string; newRoleType: string }
+	| { kind: 'admin-end-game' }
+	// --- Player commands ---
+	| { kind: 'player-select-project'; projectId: string }
+	| { kind: 'player-submit-vote'; vote: 'support' | 'oppose' }
+	| { kind: 'player-close-role-reveal' }
+	| { kind: 'player-close-president-reveal' }
+	| { kind: 'player-dismiss-message' }
+	| { kind: 'player-close-coa-inbox' };
+
 export type ClientEnvelope =
 	| { kind: 'create-room'; payload: CreateRoomPayload }
 	| { kind: 'join'; payload: JoinPayload }
 	| { kind: 'leave' }
+	/** Generic broadcast / direct-send. Used for flows the server doesn't (yet) own
+	 *  — admin-message, participant-list pushes, admin-transfer hand-offs.
+	 *  Game state mutations go through `game-command` instead. */
 	| { kind: 'broadcast'; message: PeerMessage; excludeSelf?: boolean }
 	| { kind: 'send'; to: string; message: PeerMessage }
 	| { kind: 'kick'; targetParticipantId: string; reason?: string }
 	| { kind: 'close-room'; reason?: string }
 	| { kind: 'admin-transfer'; newAdminParticipantId: string }
-	| { kind: 'ping' };
+	| { kind: 'ping' }
+	| { kind: 'game-command'; command: GameCommand };
 
 export type ServerErrorCode =
 	| 'ROOM_NOT_FOUND'
@@ -55,6 +96,7 @@ export type ServerErrorCode =
 	| 'NOT_ADMIN'
 	| 'NOT_IN_ROOM'
 	| 'TARGET_NOT_FOUND'
+	| 'GAME_IN_PROGRESS'
 	| 'PROTOCOL_ERROR'
 	| 'INTERNAL_ERROR';
 

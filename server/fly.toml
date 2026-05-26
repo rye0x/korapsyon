@@ -21,7 +21,3 @@ primary_region = "sin"
 [[vm]]
   size = "shared-cpu-1x"
   memory = "256mb"
-
-[[mounts]]
-  source = "corruption_data"
-  destination = "/data"

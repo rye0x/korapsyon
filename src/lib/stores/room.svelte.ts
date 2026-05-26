@@ -37,7 +37,7 @@ const SESSION_STORAGE_KEY = 'active_room_session';
 const STORED_NAME_KEY = 'participant_name';
 
 function createRoomStore() {
-	let state = $state<RoomState>({
+	const state = $state<RoomState>({
 		code: null,
 		isAdmin: false,
 		participants: [],
@@ -47,6 +47,10 @@ function createRoomStore() {
 		error: null,
 		isReconnecting: false
 	});
+
+	function assignState(next: RoomState): void {
+		Object.assign(state, next);
+	}
 
 	function saveSession(session: StoredSession): void {
 		if (browser) sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
@@ -111,7 +115,7 @@ function createRoomStore() {
 	function handleKicked(payload: YouWereKickedPayload) {
 		wsClient.destroy();
 		clearStoredSession();
-		state = {
+		assignState({
 			code: null,
 			isAdmin: false,
 			participants: [],
@@ -120,7 +124,7 @@ function createRoomStore() {
 			connectionStatus: 'disconnected',
 			error: payload.reason || 'You were removed from the room by the host',
 			isReconnecting: false
-		};
+		});
 	}
 
 	function rejectParticipantWithReason(participant: Participant, reason: string): void {
@@ -280,7 +284,7 @@ function createRoomStore() {
 		setStoredName(participantName);
 		setupClientCallbacks();
 
-		state = {
+		assignState({
 			code: null,
 			isAdmin: true,
 			participants: [],
@@ -289,7 +293,7 @@ function createRoomStore() {
 			connectionStatus: 'connecting',
 			error: null,
 			isReconnecting: false
-		};
+		});
 
 		try {
 			const joined = await wsClient.createRoom(participantName);
@@ -333,7 +337,7 @@ function createRoomStore() {
 		setStoredName(participantName);
 		setupClientCallbacks();
 
-		state = {
+		assignState({
 			code: normalizedCode,
 			isAdmin: false,
 			participants: [],
@@ -342,7 +346,7 @@ function createRoomStore() {
 			connectionStatus: 'connecting',
 			error: null,
 			isReconnecting: false
-		};
+		});
 
 		try {
 			const joined = await wsClient.joinRoom(normalizedCode, participantName);
@@ -390,7 +394,7 @@ function createRoomStore() {
 		setStoredName(participantName);
 		setupClientCallbacks();
 
-		state = {
+		assignState({
 			code: normalizedCode,
 			isAdmin: false,
 			participants: [],
@@ -399,7 +403,7 @@ function createRoomStore() {
 			connectionStatus: 'connecting',
 			error: null,
 			isReconnecting: false
-		};
+		});
 
 		try {
 			const joined = await wsClient.joinRoom(normalizedCode, participantName, { isSpectator: true });
@@ -448,7 +452,7 @@ function createRoomStore() {
 
 		setupClientCallbacks();
 
-		state = {
+		assignState({
 			code: session.code,
 			isAdmin: session.isAdmin,
 			participants: [],
@@ -457,7 +461,7 @@ function createRoomStore() {
 			connectionStatus: 'connecting',
 			error: null,
 			isReconnecting: true
-		};
+		});
 
 		try {
 			const joined = await wsClient.joinRoom(session.code, session.participantName, {
@@ -517,7 +521,7 @@ function createRoomStore() {
 		wsClient.destroy();
 		clearStoredSession();
 
-		state = {
+		assignState({
 			code: null,
 			isAdmin: false,
 			participants: [],
@@ -526,7 +530,7 @@ function createRoomStore() {
 			connectionStatus: 'disconnected',
 			error: null,
 			isReconnecting: false
-		};
+		});
 	}
 
 	function kickParticipant(targetParticipantId: string): boolean {

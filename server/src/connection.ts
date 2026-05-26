@@ -6,14 +6,17 @@ import type {
 	ParticipantInfo
 } from '../../shared/protocol.js';
 import type { Room, RoomRegistry } from './room.js';
+import { handleGameCommand } from './game-commands.js';
 
 interface SocketState {
 	room: Room | null;
 	participantId: string | null;
 }
 
-export function handleConnection(ws: WebSocket, _req: IncomingMessage, registry: RoomRegistry): void {
+export function handleConnection(ws: WebSocket, req: IncomingMessage, registry: RoomRegistry): void {
 	const state: SocketState = { room: null, participantId: null };
+	const remote = `${req.socket.remoteAddress ?? '?'}:${req.socket.remotePort ?? '?'}`;
+	log('ws', `connected from ${remote}`);
 
 	const heartbeat = setInterval(() => {
 		if (ws.readyState !== ws.OPEN) return;
@@ -30,6 +33,7 @@ export function handleConnection(ws: WebSocket, _req: IncomingMessage, registry:
 		try {
 			env = JSON.parse(raw.toString());
 		} catch {
+			log('ws', `bad json from ${remote}`);
 			send(ws, { kind: 'error', code: 'PROTOCOL_ERROR', message: 'Invalid JSON' });
 			return;
 		}
@@ -41,18 +45,28 @@ export function handleConnection(ws: WebSocket, _req: IncomingMessage, registry:
 		}
 	});
 
-	ws.on('close', () => {
+	ws.on('close', (code, reasonBuf) => {
 		clearInterval(heartbeat);
+		const reason = reasonBuf?.toString() || '';
 		if (state.room && state.participantId) {
 			const room = state.room;
+			const who = room.getParticipant(state.participantId)?.name ?? state.participantId.slice(0, 6);
+			log('ws', `closed ${remote} (${who}) code=${code}${reason ? ` reason="${reason}"` : ''}`);
 			room.markDisconnected(state.participantId, ws);
 			room.broadcast({ kind: 'peer-left', participantId: state.participantId }, state.participantId);
+		} else {
+			log('ws', `closed ${remote} code=${code}`);
 		}
 	});
 
 	ws.on('error', (err) => {
 		console.error('[ws] socket error', err);
 	});
+}
+
+function log(scope: string, msg: string): void {
+	const t = new Date().toISOString().slice(11, 19);
+	console.log(`${t} [${scope}] ${msg}`);
 }
 
 function handleEnvelope(
@@ -82,6 +96,7 @@ function handleEnvelope(
 			});
 			state.room = room;
 			state.participantId = participantId;
+			log('room', `created ${room.code} by admin "${name}" (rooms=${registry.size})`);
 			send(ws, {
 				kind: 'joined',
 				participantId,
@@ -127,6 +142,31 @@ function handleEnvelope(
 			}
 
 			if (!info) {
+				// Lobby-only gate: new joiners (no valid reclaim) only allowed during lobby.
+				if (!room.canAcceptNewJoin(env.payload.isSpectator ?? false)) {
+					send(ws, {
+						kind: 'error',
+						code: 'GAME_IN_PROGRESS',
+						message: 'Game has already started — only existing players can rejoin.'
+					});
+					return;
+				}
+				// Single-spectator cap.
+				if (env.payload.isSpectator) {
+					const existing = room
+						.listParticipants()
+						.find(
+							(p) => p.isSpectator && p.id !== env.payload.persistedParticipantId
+						);
+					if (existing) {
+						send(ws, {
+							kind: 'error',
+							code: 'GAME_IN_PROGRESS',
+							message: 'A spectator is already watching this room.'
+						});
+						return;
+					}
+				}
 				const result = room.addParticipant({
 					displayName: name,
 					isAdmin: false,
@@ -141,6 +181,12 @@ function handleEnvelope(
 			state.room = room;
 			state.participantId = info.id;
 
+			const role = info.isAdmin ? 'admin' : info.isSpectator ? 'spectator' : 'player';
+			log(
+				'room',
+				`${room.code} ${role} "${info.name}" ${env.payload.reclaimToken ? 'reclaimed' : 'joined'} (size=${room.size})`
+			);
+
 			send(ws, {
 				kind: 'joined',
 				participantId: info.id,
@@ -150,12 +196,8 @@ function handleEnvelope(
 				participants: room.listParticipants()
 			});
 
-			// Only notify the admin — the admin is responsible for accepting the
-			// join and broadcasting an updated participant-list in Phase 1.
-			const adminId = room.adminParticipantId;
-			if (adminId && adminId !== info.id) {
-				room.sendTo(adminId, { kind: 'peer-joined', participant: info });
-			}
+			// Broadcast peer-joined to everyone EXCEPT the new joiner.
+			room.broadcast({ kind: 'peer-joined', participant: info }, info.id);
 			return;
 		}
 
@@ -261,6 +303,17 @@ function handleEnvelope(
 				kind: 'admin-changed',
 				newAdminParticipantId: env.newAdminParticipantId
 			});
+			return;
+		}
+
+		case 'game-command': {
+			if (!state.room || !state.participantId) {
+				send(ws, { kind: 'error', code: 'NOT_IN_ROOM', message: 'Not in a room' });
+				return;
+			}
+			const who = state.room.getParticipant(state.participantId)?.name ?? state.participantId.slice(0, 6);
+			log('cmd', `${state.room.code} ${who}: ${env.command.kind}`);
+			handleGameCommand(state.room, state.participantId, env.command);
 			return;
 		}
 	}

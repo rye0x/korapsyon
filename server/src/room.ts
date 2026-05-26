@@ -4,8 +4,11 @@ import {
 	ROOM_CODE_ALPHABET,
 	ROOM_CODE_LENGTH,
 	type ParticipantInfo,
+	type PeerMessage,
 	type ServerEnvelope
 } from '../../shared/protocol.js';
+import { createInitialGameState } from './game-engine.js';
+import type { GameState } from '../../shared/game.js';
 
 /** How long after a participant disconnects we keep their reclaim slot before
  *  garbage collecting it. Generous so a phone-locked player can come back. */
@@ -26,6 +29,8 @@ export class Room {
 	private participants = new Map<string, ParticipantRecord>();
 	private adminId: string | null = null;
 	private idleTimer: NodeJS.Timeout | null = null;
+	/** Authoritative game state. Mutated by GameEngine functions in connection.ts. */
+	readonly game: GameState = createInitialGameState();
 
 	constructor(code: string) {
 		this.code = code;
@@ -45,8 +50,21 @@ export class Room {
 		return this.adminId;
 	}
 
+	/** Players (non-admin, non-spectator) used for role assignment + counts. */
+	listPlayers(): ParticipantInfo[] {
+		return [...this.participants.values()]
+			.map((p) => p.info)
+			.filter((p) => !p.isAdmin && !p.isSpectator);
+	}
+
 	listParticipants(): ParticipantInfo[] {
 		return [...this.participants.values()].map((p) => p.info);
+	}
+
+	listSpectators(): ParticipantInfo[] {
+		return [...this.participants.values()]
+			.map((p) => p.info)
+			.filter((p) => p.isSpectator);
 	}
 
 	getParticipant(id: string): ParticipantInfo | undefined {
@@ -55,6 +73,14 @@ export class Room {
 
 	getSocket(id: string): WebSocket | null {
 		return this.participants.get(id)?.ws ?? null;
+	}
+
+	/** Phase 2 gate: returns true if a brand-new joiner (no reclaim) is allowed
+	 *  in. Spectators and players are both lobby-only — late joiners with a
+	 *  valid reclaim token bypass this check in `reclaim()`. */
+	canAcceptNewJoin(isSpectator: boolean): boolean {
+		void isSpectator;
+		return this.game.phase === 'lobby';
 	}
 
 	/** Add a brand-new participant. Returns their reclaim token. */
@@ -98,7 +124,6 @@ export class Room {
 		if (Date.now() - (rec.disconnectedAt ?? 0) > RECLAIM_TTL_MS && rec.disconnectedAt !== null) {
 			return null;
 		}
-		// Close the prior socket if it's somehow still around.
 		if (rec.ws && rec.ws !== ws) {
 			try {
 				rec.ws.close(4000, 'Reclaimed by another socket');
@@ -113,17 +138,15 @@ export class Room {
 		return rec.info;
 	}
 
-	/** Mark a participant's socket as disconnected. We keep the slot for reclaim. */
 	markDisconnected(participantId: string, ws: WebSocket): void {
 		const rec = this.participants.get(participantId);
 		if (!rec) return;
-		if (rec.ws !== ws) return; // stale close, ignore
+		if (rec.ws !== ws) return;
 		rec.ws = null;
 		rec.disconnectedAt = Date.now();
 		if (this.liveSocketCount === 0) this.scheduleIdleEviction();
 	}
 
-	/** Forcibly drop a participant (admin kick). */
 	dropParticipant(participantId: string): ParticipantRecord | undefined {
 		const rec = this.participants.get(participantId);
 		if (!rec) return undefined;
@@ -152,6 +175,11 @@ export class Room {
 		return true;
 	}
 
+	/** Send an arbitrary PeerMessage to one participant, wrapped as a relay. */
+	relayTo(participantId: string, from: string, message: PeerMessage): boolean {
+		return this.sendTo(participantId, { kind: 'relay', from, message });
+	}
+
 	broadcast(envelope: ServerEnvelope, exclude?: string): void {
 		for (const [id, rec] of this.participants) {
 			if (id === exclude) continue;
@@ -160,9 +188,15 @@ export class Room {
 		}
 	}
 
-	/** Called periodically by registry. Returns true if the room should be evicted. */
+	/** Broadcast a PeerMessage (wrapped in a 'relay' envelope) from a synthetic
+	 *  "server" sender. Used for server-authored state updates that should look
+	 *  to clients like normal in-band traffic. */
+	broadcastFromServer(message: PeerMessage, exclude?: string): void {
+		this.broadcast({ kind: 'relay', from: '__server__', message }, exclude);
+	}
+
+	/** Periodic garbage-collection pass. Returns true if the room should be evicted. */
 	gc(now: number): boolean {
-		// Garbage-collect long-disconnected participants.
 		for (const [id, rec] of this.participants) {
 			if (rec.ws === null && rec.disconnectedAt !== null && now - rec.disconnectedAt > RECLAIM_TTL_MS) {
 				this.participants.delete(id);
@@ -207,7 +241,6 @@ export class RoomRegistry {
 	}
 
 	createRoom(): Room {
-		// Generate a unique code; try a few times before giving up.
 		for (let attempt = 0; attempt < 10; attempt++) {
 			const code = generateRoomCode();
 			if (!this.rooms.has(code)) {

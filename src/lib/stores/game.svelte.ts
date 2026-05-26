@@ -1,8 +1,16 @@
+/**
+ * Game store — Phase 2: server-authoritative.
+ *
+ * State mutations come from server broadcasts (wired in routes/room/[code]/+page.svelte).
+ * Admin actions are thin shims that send `game-command` envelopes to the server.
+ *
+ * The store no longer schedules its own banners or computes win conditions —
+ * the server emits the matching peer messages and the client just reflects them.
+ */
 import { browser } from '$app/environment';
-import { wsClient as peerService } from '$lib/services/ws-client.svelte';
+import { wsClient } from '$lib/services/ws-client.svelte';
 import { roomStore } from '$lib/stores/room.svelte';
 import type {
-	Participant,
 	Role,
 	RoleType,
 	PlayerRole,
@@ -22,8 +30,8 @@ import type {
 	ExportedGameState,
 	GameEvent
 } from '$lib/types/game';
-import { computeTargets, computeAbilityCosts } from '$lib/types/game';
-import type { SpectatorEvent } from '$lib/services/peer-types';
+import { computeAbilityCosts } from '$lib/types/game';
+import type { Participant } from '$lib/types/game';
 import {
 	MIN_PLAYERS as _MIN_PLAYERS,
 	MAX_PLAYERS as _MAX_PLAYERS,
@@ -33,11 +41,6 @@ import {
 	ROLES as _ROLES,
 	PRESIDENT_INFO as _PRESIDENT_INFO
 } from './game-data';
-import {
-	generateRoleAssignments,
-	initPlayerStates,
-	checkWinConditions
-} from './game-helpers';
 import { createProjectActions } from './game-project';
 import { createAbilityActions } from './game-abilities';
 
@@ -60,7 +63,6 @@ export type {
 	GameState
 };
 
-// Re-export data that other files import from this module
 export const ROLES = _ROLES;
 export const PRESIDENT_INFO = _PRESIDENT_INFO;
 export const MIN_PLAYERS = _MIN_PLAYERS;
@@ -116,13 +118,13 @@ function createInitialState(): GameState {
 }
 
 function createGameStore() {
-	let state = $state<GameState>(createInitialState());
+	const state = $state<GameState>(createInitialState());
 
 	function resetGameState(): void {
-		state = createInitialState();
+		Object.assign(state, createInitialState());
 	}
 
-	// --- Session persistence ---
+	// --- Local session persistence (UI only; the server is the real source) ---
 
 	function saveGameSession(): void {
 		if (browser && state.phase !== 'lobby' && roomStore.code) {
@@ -159,9 +161,7 @@ function createGameStore() {
 	}
 
 	function clearGameSession(): void {
-		if (browser) {
-			sessionStorage.removeItem(GAME_SESSION_KEY);
-		}
+		if (browser) sessionStorage.removeItem(GAME_SESSION_KEY);
 	}
 
 	function restoreGameSession(): boolean {
@@ -191,7 +191,7 @@ function createGameStore() {
 		return false;
 	}
 
-	// --- Player helpers ---
+	// --- Helpers ---
 
 	function getPlayersExcludingAdmin(): Participant[] {
 		return roomStore.participants.filter((p) => !p.isAdmin && !p.isSpectator);
@@ -226,255 +226,95 @@ function createGameStore() {
 		}).length;
 	}
 
-	// --- Phase transitions with cinematic banners ---
-
-	function enterDayPhase(): void {
-		if (!roomStore.isAdmin) return;
-		const year = state.trackers.year;
-		state.cinematicOverlay = { type: 'phase-banner', phase: 'day', year };
-		setTimeout(() => { state.cinematicOverlay = null; }, 5000);
-		peerService.broadcast({ type: 'phase-banner', payload: { phase: 'day', year }, timestamp: Date.now() });
-		emitSpectator({ type: 'phase-banner', phase: 'day', year });
-		setTimeout(() => { state.phase = 'day'; saveGameSession(); }, 5000);
-	}
-
-	function enterNightPhase(): void {
-		if (!roomStore.isAdmin) return;
-		const year = state.trackers.year;
-		state.cinematicOverlay = { type: 'phase-banner', phase: 'night', year };
-		setTimeout(() => { state.cinematicOverlay = null; }, 5000);
-		peerService.broadcast({ type: 'phase-banner', payload: { phase: 'night', year }, timestamp: Date.now() });
-		emitSpectator({ type: 'phase-banner', phase: 'night', year });
-		setTimeout(() => { state.phase = 'night'; saveGameSession(); }, 5000);
-	}
-
-	// --- Intro sequence ---
-
-	function buildIntroSlides(roleAssignments: PlayerRole[]) {
-		const ROLE_ORDER: RoleType[] = [
-			'good-politician',
-			'ombudsperson',
-			'coa',
-			'lawyer',
-			'citizen',
-			'corrupt-politician'
-		];
-		const grouped = new Map<RoleType, PlayerRole[]>();
-		for (const pr of roleAssignments) {
-			const list = grouped.get(pr.role.type) ?? [];
-			list.push(pr);
-			grouped.set(pr.role.type, list);
-		}
-		return ROLE_ORDER.flatMap((roleType) => {
-			const members = grouped.get(roleType);
-			if (!members || members.length === 0) return [];
-			const role = members[0].role;
-			const teamLabel = role.alignment === 'corrupt' ? 'Mga Tiwali' : 'Mga Tapat';
-			return [{
-				roleType,
-				roleName: role.name,
-				alignment: role.alignment,
-				teamLabel,
-				players: members.map((p) => p.participantName)
-			}];
-		});
-	}
-
-	function scheduleIntroSequence(roleAssignments: PlayerRole[]): void {
-		const SLIDE_MS = 5000;
-		const COUNT_MS = 1000;
-		const slides = buildIntroSlides(roleAssignments);
-
-		slides.forEach((slide, i) => {
-			setTimeout(() => {
-				emitSpectator({ type: 'intro-slide', ...slide });
-			}, i * SLIDE_MS);
-		});
-
-		const countdownStart = slides.length * SLIDE_MS;
-		([3, 2, 1] as const).forEach((count, i) => {
-			setTimeout(() => {
-				emitSpectator({ type: 'countdown', count });
-				state.cinematicOverlay = { type: 'intro-countdown', count };
-			}, countdownStart + i * COUNT_MS);
-		});
-
-		setTimeout(() => {
-			state.cinematicOverlay = null;
-			enterNightPhase();
-		}, countdownStart + 3 * COUNT_MS);
-	}
-
-	// --- Win conditions ---
-
-	function triggerWinIfMet(): WinResult | null {
-		const result = checkWinConditions(state);
-		if (result) {
-			state.winCondition = result;
-			peerService.broadcast({
-				type: 'win-condition-triggered',
-				payload: { result },
-				timestamp: Date.now()
-			});
-			emitSpectator({ type: 'crisis', message: `Tapos na ang laro — ${result.reason}` });
-		}
-		return result;
-	}
-
-	// --- Tracker helpers ---
-
-	function spendPublicSpending(amount: number): boolean {
-		if (state.trackers.publicSpending < amount) return false;
-		state.trackers.publicSpending -= amount;
-		broadcastTrackerUpdate();
-		saveGameSession();
-		return true;
-	}
-
-	function spendCorruptionFund(amount: number): boolean {
-		if (state.trackers.corruptionFund < amount) return false;
-		state.trackers.corruptionFund -= amount;
-		broadcastTrackerUpdate();
-		saveGameSession();
-		return true;
-	}
+	// --- No-ops kept for compat — server handles real broadcast ---
 
 	function broadcastTrackerUpdate(): void {
-		for (const pr of state.playerRoles) {
-			const participant = roomStore.participants.find((p) => p.id === pr.participantId);
-			if (!participant?.peerId) continue;
-			const conn = peerService.getConnection(participant.peerId);
-			if (!conn) continue;
-
-			if (pr.role.type === 'good-politician') {
-				peerService.sendMessageToConn(conn, {
-					type: 'tracker-update',
-					payload: {
-						publicSpending: state.trackers.publicSpending,
-						publicSpendingTarget: state.trackers.publicSpendingTarget
-					},
-					timestamp: Date.now()
-				});
-			} else if (pr.role.type === 'corrupt-politician') {
-				peerService.sendMessageToConn(conn, {
-					type: 'tracker-update',
-					payload: {
-						corruptionFund: state.trackers.corruptionFund,
-						corruptionFundTarget: state.trackers.corruptionFundTarget
-					},
-					timestamp: Date.now()
-				});
-			}
-		}
-
-		for (const participant of roomStore.participants) {
-			if (!participant.isSpectator || !participant.peerId) continue;
-			const conn = peerService.getConnection(participant.peerId);
-			if (!conn) continue;
-			peerService.sendMessageToConn(conn, {
-				type: 'tracker-update',
-				payload: {
-					publicSpending: state.trackers.publicSpending,
-					publicSpendingTarget: state.trackers.publicSpendingTarget,
-					corruptionFund: state.trackers.corruptionFund,
-					corruptionFundTarget: state.trackers.corruptionFundTarget,
-					kabanNgBayan: state.trackers.kabanNgBayan,
-					year: state.trackers.year
-				},
-				timestamp: Date.now()
-			});
-		}
+		/* server-authoritative now */
 	}
 
-	function receiveTrackerUpdate(payload: Partial<Trackers>): void {
-		if (payload.publicSpending !== undefined) state.trackers.publicSpending = payload.publicSpending;
-		if (payload.publicSpendingTarget !== undefined) state.trackers.publicSpendingTarget = payload.publicSpendingTarget;
-		if (payload.corruptionFund !== undefined) state.trackers.corruptionFund = payload.corruptionFund;
-		if (payload.corruptionFundTarget !== undefined) state.trackers.corruptionFundTarget = payload.corruptionFundTarget;
-		if (payload.kabanNgBayan !== undefined) state.trackers.kabanNgBayan = payload.kabanNgBayan;
-		if (payload.year !== undefined) state.trackers.year = payload.year;
-		saveGameSession();
+	function emitSpectatorNoop(): void {
+		/* server-authoritative now */
 	}
 
-	// --- Spectator event emitter ---
-
-	let lastSpectatorEvent: SpectatorEvent | null = null;
-
-	function emitSpectator(event: SpectatorEvent): void {
-		if (!roomStore.isAdmin) return;
-		lastSpectatorEvent = event;
-		const spectator = roomStore.participants.find((p) => p.isSpectator);
-		if (!spectator?.peerId) return;
-		const conn = peerService.getConnection(spectator.peerId);
-		if (!conn) return;
-		peerService.sendMessageToConn(conn, {
-			type: 'spectator-event',
-			payload: event,
-			timestamp: Date.now()
-		});
+	function triggerWinIfMet(): WinResult | null {
+		return null;
 	}
 
-	function getLastSpectatorEvent(): SpectatorEvent | null {
-		return lastSpectatorEvent;
-	}
+	// --- Sub-modules ---
 
-	// --- Sub-modules (initialized after helpers are defined) ---
-
-	const project = createProjectActions(state, { saveGameSession, broadcastTrackerUpdate, triggerWinIfMet, emitSpectator });
+	const project = createProjectActions(state, {
+		saveGameSession,
+		broadcastTrackerUpdate,
+		triggerWinIfMet,
+		emitSpectator: emitSpectatorNoop
+	});
 	const abilities = createAbilityActions(state, {
 		saveGameSession,
 		broadcastTrackerUpdate,
 		triggerWinIfMet,
-		spendCorruptionFund,
-		spendPublicSpending,
-		emitSpectator
+		spendCorruptionFund: () => false,
+		spendPublicSpending: () => false,
+		emitSpectator: emitSpectatorNoop
 	});
 
-	// --- Game start ---
+	// --- Admin actions (forwarded to server) ---
 
 	function startGame(): boolean {
-		if (!roomStore.isAdmin) return false;
-		if (!canStartGame()) return false;
-
+		if (!roomStore.isAdmin || !canStartGame()) return false;
 		state.isStarting = true;
-
-		const players = getPlayersExcludingAdmin();
-		const roleAssignments = generateRoleAssignments(players);
-		const targets = computeTargets(players.length);
-
-		state.playerRoles = roleAssignments;
-		state.phase = 'role-reveal';
-		state.round = 1;
-		state.presidentId = null;
-		state.presidentTermStartYear = null;
-		state.playerStates = initPlayerStates(roleAssignments);
-		state.trackers = {
-			publicSpending: 0,
-			publicSpendingTarget: targets.publicSpendingTarget,
-			corruptionFund: 0,
-			corruptionFundTarget: targets.corruptionFundTarget,
-			kabanNgBayan: players.length,
-			year: 1
-		};
-		state.audits = [];
-		state.coaInbox = [];
-		state.stealThisYear = 0;
-		state.coaSilencedThisYear = false;
-		state.winCondition = null;
-
-		peerService.broadcastGameStart(roleAssignments, roomStore.participants);
-		broadcastTrackerUpdate();
-		state.isStarting = false;
-		saveGameSession();
-		scheduleIntroSequence(roleAssignments);
+		wsClient.sendGameCommand({ kind: 'admin-start-game' });
+		// Server validates and broadcasts game-start; isStarting clears on receive.
 		return true;
 	}
+
+	function setPresident(participantId: string): void {
+		if (!roomStore.isAdmin) return;
+		wsClient.sendGameCommand({ kind: 'admin-set-president', participantId });
+	}
+
+	function endPresidency(): void {
+		if (!roomStore.isAdmin) return;
+		wsClient.sendGameCommand({ kind: 'admin-end-presidency' });
+	}
+
+	function sendAdminMessage(toParticipantId: string, toName: string, message: string): void {
+		if (!roomStore.isAdmin) return;
+		wsClient.sendGameCommand({
+			kind: 'admin-send-message',
+			toParticipantId,
+			toName,
+			message
+		});
+	}
+
+	function advanceYear(): void {
+		if (!roomStore.isAdmin) return;
+		wsClient.sendGameCommand({ kind: 'admin-advance-year' });
+	}
+
+	function enterDayPhase(): void {
+		if (!roomStore.isAdmin) return;
+		wsClient.sendGameCommand({ kind: 'admin-enter-phase', phase: 'day' });
+	}
+
+	function enterNightPhase(): void {
+		if (!roomStore.isAdmin) return;
+		wsClient.sendGameCommand({ kind: 'admin-enter-phase', phase: 'night' });
+	}
+
+	function changePlayerRole(participantId: string, newRoleType: RoleType): boolean {
+		if (!roomStore.isAdmin) return false;
+		wsClient.sendGameCommand({ kind: 'admin-change-role', participantId, newRoleType });
+		return true;
+	}
+
+	// --- Receivers (called from routes/room/[code] when server broadcasts arrive) ---
 
 	function receiveGameStart(roleAssignments: PlayerRole[]): void {
 		state.playerRoles = roleAssignments;
 		state.phase = 'role-reveal';
 		state.round = 1;
-
+		state.isStarting = false;
 		const localParticipantId = roomStore.localParticipant?.id;
 		if (localParticipantId) {
 			const myRole = roleAssignments.find((r) => r.participantId === localParticipantId);
@@ -505,76 +345,15 @@ function createGameStore() {
 		saveGameSession();
 	}
 
-	// --- President ---
-
-	function setPresident(participantId: string): void {
-		if (state.project.phase !== 'idle') {
-			project.resetProject();
-		}
-		state.presidentId = participantId;
-		state.presidentTermStartYear = state.trackers.year;
-		saveGameSession();
-		peerService.broadcast({
-			type: 'president-update',
-			payload: { presidentId: participantId },
-			timestamp: Date.now()
-		});
-		const name = roomStore.participants.find((p) => p.id === participantId)?.name ?? participantId;
-		emitSpectator({ type: 'governance', message: `Ang Pangulo ngayong taon — ${name}. Maligayang pagbati! Sana hindi nakaw ang upo.` });
-	}
-
-	function endPresidency(): void {
-		if (state.project.phase !== 'idle') {
-			project.resetProject();
-		}
-		state.presidentId = null;
-		state.presidentTermStartYear = null;
-		saveGameSession();
-		peerService.broadcast({
-			type: 'president-update',
-			payload: { presidentId: null },
-			timestamp: Date.now()
-		});
-		emitSpectator({ type: 'governance', message: 'Tapos na ang administrasyon. Susunod na po ang ating bagong tagapagligtas.' });
-	}
-
 	function receivePresidentUpdate(presidentId: string | null): void {
 		const localId = roomStore.localParticipant?.id;
-		const iAmPresident = presidentId != null && presidentId === localId;
 		state.presidentId = presidentId;
-		state.showPresidentReveal = iAmPresident;
+		state.showPresidentReveal = presidentId != null && presidentId === localId;
 		saveGameSession();
 	}
 
 	function closePresidentReveal(): void {
 		state.showPresidentReveal = false;
-	}
-
-	// --- Admin messaging ---
-
-	function sendAdminMessage(toParticipantId: string, toName: string, message: string): void {
-		const target = roomStore.participants.find((p) => p.id === toParticipantId);
-		if (!target?.peerId) {
-			console.warn('sendAdminMessage: target has no peerId', toParticipantId);
-			return;
-		}
-		const conn = peerService.getConnection(target.peerId);
-		if (!conn) {
-			console.warn('sendAdminMessage: no connection for peerId', target.peerId);
-			return;
-		}
-		const adminMsg: AdminMessage = {
-			from: 'Admin',
-			to: toParticipantId,
-			toName,
-			message,
-			timestamp: Date.now()
-		};
-		peerService.sendMessageToConn(conn, {
-			type: 'admin-message',
-			payload: { message: adminMsg },
-			timestamp: Date.now()
-		});
 	}
 
 	function receiveAdminMessage(msg: AdminMessage): void {
@@ -585,61 +364,23 @@ function createGameStore() {
 		state.incomingMessage = null;
 	}
 
-	// --- Year advancement ---
-
-	function advanceYear(): void {
-		if (!roomStore.isAdmin) return;
-
-		const newYear = state.trackers.year + 1;
-		emitSpectator({ type: 'year-banner', year: newYear });
-		state.cinematicOverlay = { type: 'year-banner', year: newYear };
-		setTimeout(() => { state.cinematicOverlay = null; }, 5000);
-
-		state.trackers.year = newYear;
-		state.round += 1;
-
-		if (
-			state.presidentId != null &&
-			state.presidentTermStartYear != null &&
-			state.trackers.year - state.presidentTermStartYear >= 2
-		) {
-			endPresidency();
-		}
-
-		const activeCount = getActivePlayers().length;
-		state.trackers.kabanNgBayan += activeCount;
-
-		for (const id of Object.keys(state.playerStates)) {
-			const ps = state.playerStates[id];
-			if (ps.status === 'suspended') {
-				ps.jailYearsRemaining -= 1;
-				if (ps.jailYearsRemaining <= 0) {
-					ps.status = 'active';
-					ps.jailYearsRemaining = 0;
-				}
-			}
-		}
-
-		state.stealThisYear = 0;
-		state.coaSilencedThisYear = false;
-		abilities.clearStealVotes();
-
+	function receiveTrackerUpdate(payload: Partial<Trackers>): void {
+		if (payload.publicSpending !== undefined) state.trackers.publicSpending = payload.publicSpending;
+		if (payload.publicSpendingTarget !== undefined)
+			state.trackers.publicSpendingTarget = payload.publicSpendingTarget;
+		if (payload.corruptionFund !== undefined) state.trackers.corruptionFund = payload.corruptionFund;
+		if (payload.corruptionFundTarget !== undefined)
+			state.trackers.corruptionFundTarget = payload.corruptionFundTarget;
+		if (payload.kabanNgBayan !== undefined) state.trackers.kabanNgBayan = payload.kabanNgBayan;
+		if (payload.year !== undefined) state.trackers.year = payload.year;
 		saveGameSession();
-
-		peerService.broadcast({
-			type: 'year-advanced',
-			payload: {
-				year: state.trackers.year,
-				kabanNgBayan: state.trackers.kabanNgBayan,
-				playerStates: state.playerStates
-			},
-			timestamp: Date.now()
-		});
-
-		emitSpectator({ type: 'kaban-collection', activeCount });
 	}
 
-	function receiveYearAdvanced(year: number, kabanNgBayan: number, playerStates: Record<string, PlayerGameState>): void {
+	function receiveYearAdvanced(
+		year: number,
+		kabanNgBayan: number,
+		playerStates: Record<string, PlayerGameState>
+	): void {
 		state.trackers.year = year;
 		state.round = year;
 		state.trackers.kabanNgBayan = kabanNgBayan;
@@ -649,41 +390,34 @@ function createGameStore() {
 		saveGameSession();
 	}
 
-	// --- Win condition receiver ---
-
 	function receiveWinCondition(result: WinResult): void {
 		state.winCondition = result;
 		saveGameSession();
 	}
 
-	// --- Game end ---
+	function receiveRoleChanged(newRole: Role): void {
+		state.localRole = newRole;
+		state.showRoleReveal = true;
+		const localId = roomStore.localParticipant?.id;
+		if (localId) {
+			const idx = state.playerRoles.findIndex((pr) => pr.participantId === localId);
+			if (idx !== -1) {
+				state.playerRoles[idx] = { ...state.playerRoles[idx], role: newRole };
+			}
+		}
+		saveGameSession();
+	}
 
 	function endGame(): void {
+		if (roomStore.isAdmin) {
+			wsClient.sendGameCommand({ kind: 'admin-end-game' });
+		}
 		const fresh = createInitialState();
-		state.phase = fresh.phase;
-		state.playerRoles = fresh.playerRoles;
-		state.localRole = fresh.localRole;
-		state.round = fresh.round;
-		state.isStarting = fresh.isStarting;
-		state.showRoleReveal = fresh.showRoleReveal;
-		state.presidentId = fresh.presidentId;
-		state.presidentTermStartYear = fresh.presidentTermStartYear;
-		state.showPresidentReveal = fresh.showPresidentReveal;
-		state.incomingMessage = fresh.incomingMessage;
-		state.project = fresh.project;
-		state.trackers = fresh.trackers;
-		state.playerStates = fresh.playerStates;
-		state.audits = fresh.audits;
-		state.coaInbox = fresh.coaInbox;
-		state.stealThisYear = fresh.stealThisYear;
-		state.coaSilencedThisYear = fresh.coaSilencedThisYear;
-		state.winCondition = fresh.winCondition;
-		state.showNightAction = fresh.showNightAction;
-		state.showCoaInbox = fresh.showCoaInbox;
+		Object.assign(state, fresh);
 		clearGameSession();
 	}
 
-	// --- Admin transfer ---
+	// --- Admin transfer state import (kept for back-compat with route handler) ---
 
 	function exportGameState(): ExportedGameState {
 		return {
@@ -750,48 +484,6 @@ function createGameStore() {
 		saveGameSession();
 	}
 
-	// --- Role management (admin testing) ---
-
-	function changePlayerRole(participantId: string, newRoleType: RoleType): boolean {
-		if (!roomStore.isAdmin) return false;
-		const idx = state.playerRoles.findIndex((pr) => pr.participantId === participantId);
-		if (idx === -1) return false;
-
-		const newRole = ROLES[newRoleType];
-		state.playerRoles[idx] = { ...state.playerRoles[idx], role: newRole };
-
-		if (participantId === roomStore.localParticipant?.id) {
-			state.localRole = newRole;
-		}
-
-		const participant = roomStore.participants.find((p) => p.id === participantId);
-		if (participant?.peerId) {
-			const conn = peerService.getConnection(participant.peerId);
-			if (conn) {
-				peerService.sendMessageToConn(conn, {
-					type: 'role-changed',
-					payload: { role: newRole },
-					timestamp: Date.now()
-				});
-			}
-		}
-		saveGameSession();
-		return true;
-	}
-
-	function receiveRoleChanged(newRole: Role): void {
-		state.localRole = newRole;
-		state.showRoleReveal = true;
-		const localId = roomStore.localParticipant?.id;
-		if (localId) {
-			const idx = state.playerRoles.findIndex((pr) => pr.participantId === localId);
-			if (idx !== -1) {
-				state.playerRoles[idx] = { ...state.playerRoles[idx], role: newRole };
-			}
-		}
-		saveGameSession();
-	}
-
 	function getLocalPlayerRole(): Role | null {
 		if (state.localRole) return state.localRole;
 		const localParticipantId = roomStore.localParticipant?.id;
@@ -814,7 +506,19 @@ function createGameStore() {
 		saveGameSession();
 	}
 
-	// --- Public API ---
+	let lastSpectatorEvent: unknown = null;
+	function getLastSpectatorEvent(): unknown {
+		return lastSpectatorEvent;
+	}
+	function setLastSpectatorEvent(ev: unknown): void {
+		lastSpectatorEvent = ev;
+	}
+
+	// --- Cinematic overlay state (driven by server broadcasts in the route handler) ---
+
+	function setCinematicOverlay(overlay: GameState['cinematicOverlay']): void {
+		state.cinematicOverlay = overlay;
+	}
 
 	return {
 		get state() { return state; },
@@ -844,10 +548,12 @@ function createGameStore() {
 		get freeCorruptCount() { return getFreeCorruptCount(); },
 		get coaSilencedThisYear() { return state.coaSilencedThisYear; },
 		get hitmanCost() {
-			return computeAbilityCosts(state.trackers.publicSpendingTarget, state.trackers.corruptionFundTarget).HITMAN_COST;
+			return computeAbilityCosts(state.trackers.publicSpendingTarget, state.trackers.corruptionFundTarget)
+				.HITMAN_COST;
 		},
 		get autoJailCost() {
-			return computeAbilityCosts(state.trackers.publicSpendingTarget, state.trackers.corruptionFundTarget).AUTO_JAIL_COST;
+			return computeAbilityCosts(state.trackers.publicSpendingTarget, state.trackers.corruptionFundTarget)
+				.AUTO_JAIL_COST;
 		},
 		getPlayersExcludingAdmin,
 		getLocalPlayerRole,
@@ -874,27 +580,22 @@ function createGameStore() {
 			state.showRoleReveal = true;
 			saveGameSession();
 		},
-		// Admin transfer
 		exportGameState,
 		importGameState,
 		applyTransferAsOldAdmin,
 		getLastSpectatorEvent,
+		setLastSpectatorEvent,
+		setCinematicOverlay,
 		logAction,
-		// Phase transitions
+		advanceYear,
 		enterDayPhase,
 		enterNightPhase,
-		// Year / treasury
-		advanceYear,
 		receiveYearAdvanced,
 		receiveTrackerUpdate,
-		// Win condition
 		receiveWinCondition,
-		// Admin testing
 		changePlayerRole,
 		receiveRoleChanged,
-		// Project system (delegated)
 		...project,
-		// Night phase, abilities, jail, COA (delegated)
 		...abilities
 	};
 }
