@@ -361,6 +361,37 @@ running game.
 "didn't increase" is addressed by Issues 5 (fewer false successes) and 1 (reliable
 tracker sync).
 
+# Follow-up fixes (post-demo, 2026-05-27)
+
+> Two client-side reconnect bugs surfaced in the demo that the Issue 1 server work
+> did not cover. Both fixed in `ws-client.svelte.ts` + `room.svelte.ts` (no server
+> change needed). Typecheck (svelte-check) + production build clean.
+
+**FB1 — Refresh / transient drop bounced the player to the menu.** The room page's
+bounce-to-home effect (`room/[code]/+page.svelte:407`) navigates to `/` whenever the
+socket is disconnected and we're not flagged "reconnecting". A normal PartySocket
+drop (hibernation, ping timeout, network blip, or the gap right after a refresh)
+went through `onHostConnectionLost` (`room.svelte.ts`) which cleared `isConnected`
+**without** setting `isReconnecting` — so the page read it as a departure and
+bounced. *Fix:* a dropped socket now sets `isReconnecting = true` while a session for
+the room is still held (shows the "Reconnecting…" overlay, suppresses the bounce);
+`onConnectionStatusChange('connected')` clears it on re-open. Terminal exits
+(kick/close/leave) clear `code` first, so they still bounce as intended.
+
+**FB2 — Rejoining admin was demoted to a non-admin player.** On reconnect the client
+re-derived identity from the volatile per-key localStorage helpers
+(`getPersistedParticipantId()` / `getReclaimToken()`), **not** from the StoredSession
+that recorded the server-assigned id. When those diverge (PWA/standalone storage,
+storage eviction, dev seat suffix) `reclaim` + `isKnownParticipant` both miss and the
+returning host falls through to the new-joiner path as a fresh non-admin player.
+*Fix:* reconnect identity is now session-authoritative — the server-issued
+`reclaimToken` is persisted on `StoredSession`; `reconnectToRoom` sends the session's
+`participantId` + `reclaimToken`; and after the first `joined` the ws-client locks
+that confirmed identity onto its reconnect intent so every auto-reconnect reuses it.
+Since the server keeps `adminId` across hibernation (and `addParticipant` keeps
+`isAdmin` whenever the id matches `adminId`), sending the right id keeps the host the
+host across a reload.
+
 ## Known limitations / follow-ups
 - Timer-driven mutations (phase banners, year-advance `setTimeout`s) persist on the
   *next* message, not instantly — an eviction inside that short window could roll a
