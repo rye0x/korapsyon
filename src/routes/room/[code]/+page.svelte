@@ -73,6 +73,16 @@
 	let transferTargetName = $state('');
 	let isTransferring = $state(false);
 
+	// Some dialogs are driven open by persistent game state (a resolved project, a
+	// win). A naive "force open from state" effect re-opens them on every reactive
+	// tick, so closing them (X / Continue / Esc / overlay) just re-opens instantly
+	// and feels like a dead button. We auto-open each one ONCE per distinct state
+	// (tracked by key below); after that the user can close it for good. A new
+	// result — or a fresh page mount / reconnect — opens it again.
+	let shownResultKey = $state<string | null>(null);
+	let winShown = $state(false);
+	let projectSelectionAutoOpened = $state(false);
+
 	// Local banner overlay for players receiving phase-banner/intro events
 	let playerBannerOverlay = $state<CinematicOverlay | null>(null);
 	let bannerClearTimer: ReturnType<typeof setTimeout> | null = null;
@@ -93,6 +103,18 @@
 	const localId = $derived(roomStore.localParticipant?.id ?? '');
 	const localRole = $derived(gameStore.localRole);
 	const isCoa = $derived(localRole?.type === 'coa');
+
+	// Identity of the currently-resolved project result, so a dismissed result
+	// stays dismissed but a new one re-opens the dialog. Null when not resolved.
+	const resultKey = $derived(
+		gameStore.project.phase === 'resolved' && gameStore.project.result
+			? `${gameStore.trackers.year}:${gameStore.project.selectedProject?.id ?? ''}:${gameStore.project.result}`
+			: null
+	);
+	// Whether the local player has already cast their committee vote this round.
+	const hasVotedLocally = $derived(
+		gameStore.project.votes.some((v) => v.participantId === localId)
+	);
 	const myPlayerState = $derived(localId ? gameStore.playerStates[localId] : null);
 	const isJailed = $derived(
 		!roomStore.isAdmin &&
@@ -372,14 +394,20 @@
 	});
 
 	$effect(() => {
-		if (gameStore.project.phase === 'resolved' && gameStore.project.result) {
+		// Auto-open once per distinct result; after that, respect the user closing it.
+		if (resultKey && resultKey !== shownResultKey) {
 			showProjectResult = true;
+			shownResultKey = resultKey;
 		}
 	});
 
 	$effect(() => {
-		if (gameStore.winCondition && !showWin) {
+		if (gameStore.winCondition && !winShown) {
 			showWin = true;
+			winShown = true;
+		} else if (!gameStore.winCondition) {
+			// Win cleared (new game / reset) — allow it to show again next time.
+			winShown = false;
 		}
 	});
 
@@ -393,12 +421,21 @@
 	$effect(() => {
 		const phase = gameStore.project.phase;
 		if (phase === 'president-selecting' && isLocalPresident) {
-			showProjectSelection = true;
-		} else if (phase !== 'president-selecting') {
-			showProjectSelection = false;
+			// Auto-open once per selection episode so the President can close it to
+			// look at the board and re-open via the "Resume selection" button.
+			if (!projectSelectionAutoOpened) {
+				showProjectSelection = true;
+				projectSelectionAutoOpened = true;
+			}
+		} else {
+			if (phase !== 'president-selecting') showProjectSelection = false;
+			projectSelectionAutoOpened = false;
 		}
 		if (phase === 'voting' && !roomStore.isAdmin && gameStore.project.selectedProject) {
-			if (gameStore.project.committeeIds.includes(localId)) {
+			// Don't re-open the vote dialog once this player has already voted —
+			// the phase stays 'voting' until everyone votes, which would otherwise
+			// trap the voter behind a dialog they can't dismiss.
+			if (gameStore.project.committeeIds.includes(localId) && !hasVotedLocally) {
 				showCommitteeVote = true;
 			}
 		}

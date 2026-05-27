@@ -392,6 +392,23 @@ Since the server keeps `adminId` across hibernation (and `addParticipant` keeps
 `isAdmin` whenever the id matches `adminId`), sending the right id keeps the host the
 host across a reload.
 
+**FB3 — Dialogs that couldn't be closed (X / Continue / Esc felt dead).** Several
+dialogs in `room/[code]/+page.svelte` were forced open by `$effect`s that read
+**persistent** game state (`project.phase === 'resolved'`, `winCondition`, a player
+on the committee during `voting`, the President during `president-selecting`). Since
+closing a dialog doesn't clear that underlying state — and players never reset the
+project — the effect re-opened the dialog on the very next reactive tick, so the
+close button looked broken and the page underneath stayed unclickable. *Fix:* each of
+these now auto-opens **once per distinct state** and then respects the user closing
+it: project-result keyed by `year:projectId:result` (`shownResultKey`), win by a
+`winShown` latch (reset when `winCondition` clears), committee-vote gated on
+`!hasVotedLocally` (phase stays `voting` until everyone votes), and project-selection
+by a per-episode `projectSelectionAutoOpened` latch (President can close it to view
+the board and re-open via "Resume selection"). A genuinely new result — or a fresh
+page mount / reconnect — re-opens as before. The role-reveal, incoming-message,
+president-reveal, and COA-inbox dialogs were already fine (their close handlers clear
+the source flag).
+
 ## Known limitations / follow-ups
 - Timer-driven mutations (phase banners, year-advance `setTimeout`s) persist on the
   *next* message, not instantly — an eviction inside that short window could roll a
