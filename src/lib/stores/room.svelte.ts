@@ -31,6 +31,11 @@ interface StoredSession {
 	isAdmin: boolean;
 	isSpectator?: boolean;
 	joinedAt: number;
+	/** Server-issued reclaim token, persisted so a full reload reconnects with the
+	 *  exact identity the server knows — independent of the volatile per-key
+	 *  localStorage helpers in ws-client (which can diverge under PWA / eviction
+	 *  and silently demote a reconnecting admin to a new player). */
+	reclaimToken?: string;
 }
 
 const SESSION_STORAGE_KEY = 'active_room_session';
@@ -273,7 +278,9 @@ function createRoomStore() {
 			onConnectionStatusChange: (status) => {
 				state.connectionStatus = status;
 				if (status === 'connected') {
+					// (Re)connected — clear any in-progress reconnect overlay.
 					state.isConnected = true;
+					state.isReconnecting = false;
 				} else if (status === 'error' || status === 'disconnected') {
 					if (!state.isAdmin) state.isConnected = false;
 				}
@@ -284,6 +291,12 @@ function createRoomStore() {
 				if (adminTransferInProgress) return;
 				state.connectionStatus = 'disconnected';
 				state.isConnected = false;
+				// A dropped socket is NOT a departure — PartySocket auto-reconnects.
+				// While we still hold a session for this room, surface "Reconnecting…"
+				// instead of leaving a state the room page's bounce-to-home effect
+				// reads as "left the room". (Terminal exits — kick/close/leave —
+				// clear `code` first, so they still bounce as intended.)
+				if (state.code) state.isReconnecting = true;
 			},
 			onKicked: (payload) => handleKicked(payload),
 			onPresidentUpdate: (presidentId) => presidentUpdateCallback?.(presidentId),
@@ -346,7 +359,8 @@ function createRoomStore() {
 				participantId: joined.participantId,
 				participantName,
 				isAdmin: true,
-				joinedAt: localParticipant.joinedAt
+				joinedAt: localParticipant.joinedAt,
+				reclaimToken: joined.reclaimToken
 			});
 
 			return joined.roomCode;
@@ -403,7 +417,8 @@ function createRoomStore() {
 				participantId: joined.participantId,
 				participantName,
 				isAdmin: false,
-				joinedAt: localParticipant.joinedAt
+				joinedAt: localParticipant.joinedAt,
+				reclaimToken: joined.reclaimToken
 			});
 
 			return true;
@@ -461,7 +476,8 @@ function createRoomStore() {
 				participantName,
 				isAdmin: false,
 				isSpectator: true,
-				joinedAt: localParticipant.joinedAt
+				joinedAt: localParticipant.joinedAt,
+				reclaimToken: joined.reclaimToken
 			});
 			return true;
 		} catch (err) {
@@ -494,7 +510,11 @@ function createRoomStore() {
 
 		try {
 			const joined = await wsClient.joinRoom(session.code, session.participantName, {
-				isSpectator: session.isSpectator ?? false
+				isSpectator: session.isSpectator ?? false,
+				// Reconnect with the identity the server already knows. This is what
+				// keeps the host the host across a reload — see StoredSession.reclaimToken.
+				participantId: session.participantId,
+				reclaimToken: session.reclaimToken
 			});
 
 			const localParticipant: Participant = {
@@ -514,6 +534,18 @@ function createRoomStore() {
 			state.connectionStatus = 'connected';
 			state.isReconnecting = false;
 			state.isAdmin = joined.isAdmin;
+
+			// Re-persist: an identity-based rejoin (lost token) issues a fresh token,
+			// and the seat may have changed (e.g. admin transfer while we were away).
+			saveSession({
+				code: session.code,
+				participantId: joined.participantId,
+				participantName: session.participantName,
+				isAdmin: joined.isAdmin,
+				isSpectator: session.isSpectator ?? false,
+				joinedAt: session.joinedAt,
+				reclaimToken: joined.reclaimToken
+			});
 
 			wsClient.announceJoin(localParticipant, wsClient.getConnection(joined.participantId));
 

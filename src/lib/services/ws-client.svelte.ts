@@ -112,7 +112,14 @@ function createWsClient() {
 	let joinedOnce = false;
 	/** What we're trying to do on this connection, re-sent on every (re)open. */
 	let intent:
-		| { kind: 'create' | 'join'; displayName: string; roomCode: string; isSpectator?: boolean }
+		| {
+				kind: 'create' | 'join';
+				displayName: string;
+				roomCode: string;
+				isSpectator?: boolean;
+				participantId?: string;
+				reclaimToken?: string;
+		  }
 		| null = null;
 	let state = $state<WsClientState>({
 		status: 'disconnected',
@@ -159,7 +166,7 @@ function createWsClient() {
 	let onIntroSlide: ((payload: { roleType: RoleType; roleName: string; alignment: RoleAlignment; teamLabel: string; players: string[] }) => void) | null = null;
 	let onIntroCountdown: ((payload: { count: number }) => void) | null = null;
 	let onSyncRequest: ((conn: ConnHandle) => void) | null = null;
-	let onJoinedRoom: ((info: { roomCode: string; participantId: string; isAdmin: boolean; participants: Participant[] }) => void) | null = null;
+	let onJoinedRoom: ((info: JoinedInfo) => void) | null = null;
 	let onAdminChanged: ((newAdminParticipantId: string) => void) | null = null;
 	let onRoomClosed: ((reason?: string) => void) | null = null;
 	let onError: ((code: string, message: string) => void) | null = null;
@@ -171,6 +178,7 @@ function createWsClient() {
 	interface JoinedInfo {
 		roomCode: string;
 		participantId: string;
+		reclaimToken: string;
 		isAdmin: boolean;
 		participants: Participant[];
 	}
@@ -207,8 +215,11 @@ function createWsClient() {
 						roomCode: intent.roomCode,
 						displayName: intent.displayName,
 						isSpectator: intent.isSpectator,
-						persistedParticipantId: getPersistedParticipantId(),
-						reclaimToken: getReclaimToken(intent.roomCode)
+						// Prefer the explicit identity (from the StoredSession on a reload,
+						// or locked in after the first `joined`). Only fall back to the
+						// volatile localStorage helpers for a brand-new join.
+						persistedParticipantId: intent.participantId ?? getPersistedParticipantId(),
+						reclaimToken: intent.reclaimToken ?? getReclaimToken(intent.roomCode)
 					}
 				});
 			}
@@ -294,6 +305,18 @@ function createWsClient() {
 				state.peerId = env.participantId;
 				setReclaimToken(env.roomCode, env.reclaimToken);
 				currentRoomCode = env.roomCode;
+				// Lock the server-confirmed identity onto the intent so any later
+				// auto-reconnect (socket drop) re-sends THIS participantId + token —
+				// not a freshly-read localStorage id that may have changed (PWA /
+				// storage eviction), which would rejoin as a brand-new non-admin player.
+				if (intent) {
+					intent = {
+						...intent,
+						kind: 'join',
+						participantId: env.participantId,
+						reclaimToken: env.reclaimToken
+					};
+				}
 				// Add ourselves + every other participant to the connectedPeers map.
 				const peers = new Map<string, ConnHandle>();
 				for (const p of env.participants) {
@@ -305,6 +328,7 @@ function createWsClient() {
 					pendingJoin.resolve({
 						roomCode: env.roomCode,
 						participantId: env.participantId,
+						reclaimToken: env.reclaimToken,
 						isAdmin: env.isAdmin,
 						participants: env.participants
 					});
@@ -313,6 +337,7 @@ function createWsClient() {
 				onJoinedRoom?.({
 					roomCode: env.roomCode,
 					participantId: env.participantId,
+					reclaimToken: env.reclaimToken,
 					isAdmin: env.isAdmin,
 					participants: env.participants
 				});
@@ -449,14 +474,18 @@ function createWsClient() {
 	async function joinRoom(
 		roomCode: string,
 		displayName: string,
-		opts?: { isSpectator?: boolean }
+		opts?: { isSpectator?: boolean; participantId?: string; reclaimToken?: string }
 	): Promise<JoinedInfo> {
 		const code = roomCode.toUpperCase().trim();
 		return connect(code, {
 			kind: 'join',
 			displayName,
 			roomCode: code,
-			isSpectator: opts?.isSpectator
+			isSpectator: opts?.isSpectator,
+			// Explicit identity from a StoredSession reconnect — authoritative over
+			// the volatile localStorage helpers (see the `open`/`joined` handlers).
+			participantId: opts?.participantId,
+			reclaimToken: opts?.reclaimToken
 		});
 	}
 
