@@ -1,4 +1,5 @@
-import type { Participant, PlayerRole, AdminMessage, RoleType, RoleAlignment } from '$lib/types/game';
+import type { Participant, PlayerRole, AdminMessage } from '$shared/game';
+export type { SpectatorEvent } from '$shared/game';
 
 export type MessageType =
 	| 'participant-join'
@@ -37,27 +38,6 @@ export type MessageType =
 	| 'phase-banner'
 	| 'intro-slide'
 	| 'intro-countdown';
-
-export type SpectatorEvent =
-	| { type: 'political-move'; message: string }
-	| { type: 'governance'; message: string }
-	| { type: 'decision'; message: string }
-	| { type: 'project-outcome'; projectName: string; result: 'success' | 'failure'; cost: number; kickback: number; votes: Array<{ name: string; vote: 'support' | 'oppose' }> }
-	| { type: 'crisis'; message: string }
-	| { type: 'protection'; message: string }
-	| { type: 'phase-banner'; phase: 'day' | 'night'; year: number }
-	| { type: 'year-banner'; year: number }
-	| {
-			type: 'intro-slide';
-			roleType: RoleType;
-			roleName: string;
-			alignment: RoleAlignment;
-			teamLabel: string;
-			players: string[];
-	  }
-	| { type: 'countdown'; count: 3 | 2 | 1 }
-	| { type: 'discussion-open' }
-	| { type: 'kaban-collection'; activeCount: number };
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 

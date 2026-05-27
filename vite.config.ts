@@ -5,6 +5,13 @@ import { sveltekit } from '@sveltejs/kit/vite';
 
 export default defineConfig({
 	plugins: [tailwindcss(), sveltekit()],
+	server: {
+		fs: {
+			// shared/ lives at the repo root alongside src/, so Vite needs explicit
+			// permission to serve files from outside its default allow-list.
+			allow: ['shared']
+		}
+	},
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

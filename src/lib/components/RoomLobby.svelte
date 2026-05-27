@@ -22,6 +22,18 @@
 
 	const isAnyDialogOpen = $derived(showCreateDialog || showJoinDialog || showSpectateDialog);
 
+	// A persisted session means an in-progress game this device was part of (it
+	// survives a browser/app kill via localStorage). Offer a one-tap way back so a
+	// player whose phone died can rejoin instead of re-entering the code.
+	const activeSession = $derived(roomStore.getStoredSession());
+
+	function rejoinActiveGame() {
+		const code = activeSession?.code;
+		if (!code) return;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		goto(`${base}/room/${code}`);
+	}
+
 	function openCreate() {
 		resetDialogState();
 		showCreateDialog = true;
@@ -146,6 +158,15 @@
 </script>
 
 <div bind:this={containerEl} class="contents">
+	{#if activeSession}
+		<div class="mb-3 flex flex-col items-center gap-2">
+			<Button onclick={rejoinActiveGame} class="brand-label gap-2">
+				Rejoin game · {activeSession.code}
+			</Button>
+			<p class="text-muted-foreground text-xs italic">You have an active game — tap to return.</p>
+		</div>
+	{/if}
+
 	<HeroMenu {items} blockKeys={isAnyDialogOpen} />
 
 	<Dialog.Root bind:open={showCreateDialog}>

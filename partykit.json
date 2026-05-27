@@ -1,0 +1,9 @@
+{
+	"$schema": "https://www.partykit.io/schema.json",
+	"name": "korapsyon",
+	"main": "party/server.ts",
+	"compatibilityDate": "2025-05-01",
+	"vars": {
+		"CORS_ORIGIN": "https://playkorapsyon.com"
+	}
+}

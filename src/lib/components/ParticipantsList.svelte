@@ -58,6 +58,7 @@
 		{:else}
 			<ul class="flex flex-col gap-2">
 				{#each sortedParticipants as participant (participant.id)}
+					{@const isOffline = participant.online === false}
 					<li
 						class="bg-card flex items-center gap-3 rounded-lg border p-3 transition-colors
 							{participant.id === localParticipantId
@@ -68,7 +69,8 @@
 							: ''}
 							{participant.isSpectator
 							? 'border-[color:var(--color-brand-crimson)]/35 bg-[color:var(--color-brand-crimson)]/5'
-							: ''}"
+							: ''}
+							{isOffline ? 'opacity-55' : ''}"
 					>
 						<div class="relative">
 							<div
@@ -92,8 +94,10 @@
 								{/if}
 							</div>
 							<span
-								class="border-card absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 bg-emerald-600"
-								title="Online"
+								class="border-card absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 {isOffline
+									? 'animate-pulse bg-amber-500'
+									: 'bg-emerald-600'}"
+								title={isOffline ? 'Reconnecting…' : 'Online'}
 							></span>
 						</div>
 						<div class="flex flex-1 flex-col">
@@ -104,7 +108,9 @@
 								{/if}
 							</span>
 							<span class="brand-label text-muted-foreground text-[0.65rem]">
-								{#if participant.isAdmin}
+								{#if isOffline}
+									<span class="text-amber-600">Reconnecting…</span>
+								{:else if participant.isAdmin}
 									Moderator
 								{:else if participant.isSpectator}
 									Spectator

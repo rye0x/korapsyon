@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { roomStore } from '$lib/stores/room.svelte';
 	import { gameStore } from '$lib/stores/game.svelte';
-	import { peerService } from '$lib/services/peer.svelte';
+	import { wsClient as peerService } from '$lib/services/ws-client.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import ConnectionStatus from '$lib/components/ConnectionStatus.svelte';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';

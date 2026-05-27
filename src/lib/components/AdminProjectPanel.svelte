@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { gameStore } from '$lib/stores/game.svelte';
+	import { roomStore } from '$lib/stores/room.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import Briefcase from '@lucide/svelte/icons/briefcase';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
@@ -13,6 +14,7 @@
 		onInitiateVoting: () => void;
 		onResendProjectSelection: () => void;
 		onUndoProjectSelection: () => void;
+		onCastVote: (participantId: string, vote: 'support' | 'oppose') => void;
 	}
 
 	let {
@@ -21,8 +23,20 @@
 		onOpenCommitteeSelection,
 		onInitiateVoting,
 		onResendProjectSelection,
-		onUndoProjectSelection
+		onUndoProjectSelection,
+		onCastVote
 	}: Props = $props();
+
+	function nameFor(id: string): string {
+		return roomStore.participants.find((p) => p.id === id)?.name ?? 'Unknown';
+	}
+
+	// Committee members who haven't voted yet — eligible for admin cast-on-behalf.
+	const pendingVoters = $derived(
+		gameStore.project.committeeIds.filter(
+			(id) => !gameStore.project.votes.some((v) => v.participantId === id)
+		)
+	);
 </script>
 
 <div class="rounded-lg border p-4 space-y-3">
@@ -110,6 +124,36 @@
 				<Loader2 class="h-4 w-4 animate-spin" />
 				Votes: {gameStore.project.votes.length} / {gameStore.project.committeeIds.length}
 			</div>
+			{#if pendingVoters.length > 0}
+				<div class="rounded-lg border border-[color:var(--color-brand-gold)]/30 bg-[color:var(--color-brand-gold)]/5 p-3 space-y-2">
+					<p class="text-xs text-muted-foreground">
+						Cast on behalf — fallback for a player who can't vote (technical difficulties):
+					</p>
+					{#each pendingVoters as id (id)}
+						<div class="flex items-center justify-between gap-2">
+							<span class="text-sm truncate">{nameFor(id)}</span>
+							<div class="flex shrink-0 gap-1">
+								<Button
+									variant="outline"
+									size="sm"
+									class="h-7 px-2 text-xs text-emerald-600 hover:text-emerald-600"
+									onclick={() => onCastVote(id, 'support')}
+								>
+									Support
+								</Button>
+								<Button
+									variant="outline"
+									size="sm"
+									class="h-7 px-2 text-xs text-brand-crimson hover:text-brand-crimson"
+									onclick={() => onCastVote(id, 'oppose')}
+								>
+									Oppose
+								</Button>
+							</div>
+						</div>
+					{/each}
+				</div>
+			{/if}
 		</div>
 	{:else if gameStore.project.phase === 'resolved'}
 		<div class="rounded-lg p-3 text-sm text-center {gameStore.project.result === 'success' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-brand-crimson/10 text-brand-crimson'}">

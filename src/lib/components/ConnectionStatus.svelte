@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ConnectionStatus } from '$lib/services/peer.svelte';
+	import type { ConnectionStatus } from '$lib/services/ws-client.svelte';
 	import { cn } from '$lib/utils';
 	import Wifi from '@lucide/svelte/icons/wifi';
 	import WifiOff from '@lucide/svelte/icons/wifi-off';

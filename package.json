@@ -15,7 +15,10 @@
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run",
 		"test:e2e": "playwright test",
-		"test:e2e:ui": "playwright test --ui"
+		"test:e2e:ui": "playwright test --ui",
+		"party:dev": "partykit dev",
+		"party:deploy": "partykit deploy",
+		"party:deploy:staging": "partykit deploy --name korapsyon-staging --var CORS_ORIGIN=https://staging.playkorapsyon.com"
 	},
 	"devDependencies": {
 		"@eslint/compat": "^2.0.2",
@@ -40,6 +43,7 @@
 		"globals": "^17.3.0",
 		"mdsvex": "^0.12.6",
 		"mode-watcher": "^1.1.0",
+		"partykit": "^0.0.115",
 		"playwright": "^1.58.2",
 		"prettier": "^3.8.1",
 		"prettier-plugin-svelte": "^3.4.1",
@@ -66,7 +70,7 @@
 	"dependencies": {
 		"@vercel/analytics": "^2.0.1",
 		"motion": "^12.38.0",
-		"peerjs": "^1.5.5",
+		"partysocket": "^1.1.4",
 		"qrcode": "^1.5.4"
 	}
 }
