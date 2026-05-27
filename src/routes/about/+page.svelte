@@ -72,8 +72,25 @@
 
 	<footer class="about-footer">
 		<hr class="about-divider" />
+
+		<section class="contributors-aside">
+			<h2 class="brand-display about-h2 text-2xl sm:text-3xl">Contributors</h2>
+			<p class="contributors-list mt-3 text-base leading-7 sm:text-lg">
+				Genesis Eron Acosta · Jerome Kenneth Aguilar · Joshua David Agustin · Jerome Alberto ·
+				Gerry Aldueza · Jemaima Kaira Anggaco · Noreen Dyan Arachea · Amber May Bagtang ·
+				Eunice Michaela Basa · Bea Andrea Cabaluna · Clyde Julius Ceniedo · Ryanne Andrei
+				Concepcion · Maria Aliana Domingo · Mirachelle Escalante · Nico Guevarra · Melle Jefferson
+				Larua · Roccelli Maria Pascual · Mikaela Ramilo · Jonel Edward Rebutiaco · Lalaine
+				Santarpio · Rica Sungduan · Aleja Jeremiah Talaue · Krista Janelle Zamora
+			</p>
+			<p class="contributors-adviser mt-4 text-base leading-7 sm:text-lg">
+				<strong class="font-semibold">Adviser:</strong> Paul Samuel Ignacio
+			</p>
+		</section>
+
 		<p class="brand-label text-center text-xs text-[color:var(--color-brand-parchment)]/55">
-			© {new Date().getFullYear()} Math CXCVIII · Korapsyon. All rights reserved.
+			© {new Date().getFullYear()} Math CXCVIII · Korapsyon. All rights reserved. · Developed by
+			rye0x
 		</p>
 	</footer>
 </HeroLayout>
@@ -111,6 +128,28 @@
 		order: -1;
 	}
 
+	.contributors-aside {
+		width: 100%;
+		max-width: 42rem;
+		margin: 0;
+	}
+
+	.contributors-list {
+		color: rgba(255, 250, 238, 0.92);
+		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+		text-align: justify;
+		text-justify: inter-word;
+	}
+
+	.contributors-adviser {
+		color: rgba(255, 250, 238, 0.92);
+		text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+	}
+
+	.contributors-adviser :global(strong) {
+		color: var(--color-brand-gold);
+	}
+
 	.about-footer {
 		display: flex;
 		flex-direction: column;
@@ -124,15 +163,32 @@
 		.cards-aside {
 			position: absolute;
 			top: calc(clamp(1.25rem, 4vw, 3rem) + 3.5rem);
+			bottom: clamp(1rem, 3vw, 2rem);
 			right: clamp(1.25rem, 4vw, 3rem);
 			width: clamp(30rem, 36vw, 38rem);
 			align-items: stretch;
+			justify-content: stretch;
 			margin: 0;
 			z-index: 3;
 		}
 
+		.cards-aside .about-card {
+			flex: 1 1 0;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+		}
+
 		.project-aside {
 			max-width: 40rem;
+		}
+
+		.about-footer {
+			max-width: 40rem;
+		}
+
+		.about-footer .brand-label {
+			text-align: left;
 		}
 
 		.page-actions {
