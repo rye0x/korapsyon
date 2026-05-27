@@ -9,8 +9,9 @@ import type { GameState } from '../shared/game';
 
 /** How long after a participant disconnects we keep their reclaim slot before
  *  it is no longer reclaimable. Generous so a phone-locked player can come back.
- *  (Enforced lazily at reclaim time — no timer, unlike the old Fly server.) */
-const RECLAIM_TTL_MS = 5 * 60 * 1000;
+ *  (Enforced lazily at reclaim time — no timer, unlike the old Fly server.)
+ *  NOTE: the admin seat is exempt from this entirely — see `reclaim()`. */
+const RECLAIM_TTL_MS = 30 * 60 * 1000;
 
 interface ParticipantRecord {
 	info: ParticipantInfo;
@@ -91,11 +92,15 @@ export class Room {
 		conn: Party.Connection;
 	}): { participantId: string; reclaimToken: string; info: ParticipantInfo } {
 		const id = input.participantId ?? crypto.randomUUID();
+		// If this id is already the room's admin, re-adding it (e.g. a rejoin that
+		// fell through the reclaim path) must NOT silently demote the host — that
+		// would leave `adminId` pointing at a participant whose `isAdmin` is false.
+		const isAdmin = input.isAdmin || id === this.adminId;
 		const info: ParticipantInfo = {
 			id,
 			peerId: id,
 			name: input.displayName,
-			isAdmin: input.isAdmin,
+			isAdmin,
 			isSpectator: input.isSpectator ?? false,
 			joinedAt: Date.now()
 		};
@@ -106,7 +111,7 @@ export class Room {
 			conn: input.conn,
 			disconnectedAt: null
 		});
-		if (input.isAdmin) this.adminId = id;
+		if (isAdmin) this.adminId = id;
 		return { participantId: id, reclaimToken, info };
 	}
 
@@ -119,7 +124,16 @@ export class Room {
 	): ParticipantInfo | null {
 		const rec = this.participants.get(participantId);
 		if (!rec || rec.reclaimToken !== reclaimToken) return null;
-		if (rec.disconnectedAt !== null && Date.now() - rec.disconnectedAt > RECLAIM_TTL_MS) {
+		// The admin seat never expires: losing the host bricks the room, and a
+		// host who locks their phone or backgrounds the tab is the most common
+		// way to exceed the TTL. Other seats still expire so stale records don't
+		// linger forever.
+		const isAdmin = participantId === this.adminId;
+		if (
+			!isAdmin &&
+			rec.disconnectedAt !== null &&
+			Date.now() - rec.disconnectedAt > RECLAIM_TTL_MS
+		) {
 			return null;
 		}
 		if (rec.conn && rec.conn !== conn) {
