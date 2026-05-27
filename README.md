@@ -93,11 +93,57 @@ The entry point for players is [`docs/index.md`](docs/index.md).
 
 ## Project Structure
 
-- `src/routes/` — SvelteKit pages: lobby, room, play, characters, about
-- `src/lib/` — components, stores, and the `partysocket` transport client (`src/lib/services/ws-client.svelte.ts`)
-- `shared/` — wire protocol (`protocol.ts`) + game domain types (`game.ts`), imported by **both** the frontend (`$shared`) and the PartyKit server. Lives at the repo root so it has no single owner.
-- `party/` — the authoritative PartyKit server: `server.ts` (connection + dispatch), `room.ts` (room/participants/reclaim), `game-engine.ts` + `game-commands.ts` (game logic)
-- `partykit.json` — PartyKit deploy config
-- `static/` — static assets (sounds, icons, manifest, robots.txt)
-- `docs/` — VitePress rules and moderator reference
-- `e2e/` — Playwright end-to-end tests
+Folder-only breakdown of the repo (config files at the root — `package.json`,
+`svelte.config.js`, `vite.config.ts`, `partykit.json`, `tsconfig.json`, etc. —
+are omitted for clarity):
+
+```
+corruption-197/
+├── party/                      # PartyKit realtime server (deployed to PartyKit, NOT Vercel)
+├── shared/                     # wire protocol + game types — imported by BOTH frontend & server
+├── src/                        # SvelteKit frontend (deployed to Vercel)
+│   ├── lib/
+│   │   ├── assets/             # game artwork
+│   │   │   ├── bigproject/     #   large project card art
+│   │   │   ├── character/      #   role / character art
+│   │   │   ├── mainproject/    #   main project art
+│   │   │   └── smallproject/   #   small project card art
+│   │   ├── components/         # Svelte UI components
+│   │   │   ├── spectator/      #   spectator-view screens
+│   │   │   └── ui/             #   shadcn-style primitives (bits-ui)
+│   │   │       ├── alert-dialog/
+│   │   │       ├── button/
+│   │   │       ├── card/
+│   │   │       ├── dialog/
+│   │   │       ├── popover/
+│   │   │       ├── select/
+│   │   │       ├── separator/
+│   │   │       ├── sonner/
+│   │   │       ├── table/
+│   │   │       └── tabs/
+│   │   ├── services/           # transport client (PartySocket) + message router
+│   │   ├── stores/             # Svelte 5 runes state (room store, etc.)
+│   │   └── types/              # client-side TypeScript types
+│   └── routes/                 # SvelteKit file-based routing (pages)
+│       ├── about/              #   credits
+│       ├── characters/         #   role / character reference
+│       ├── play/               #   lobby — create or join a room
+│       ├── projects/           #   project-card reference
+│       └── room/
+│           └── [code]/         #   the live game room (dynamic, by room code)
+├── static/                     # assets served as-is
+│   └── sounds/                 #   sound effects
+├── docs/                       # VitePress rules & moderator reference
+│   ├── .vitepress/             #   VitePress config + theme
+│   ├── guide/                  #   how-to-play guide
+│   ├── mechanics/              #   detailed game mechanics
+│   └── public/                 #   docs static assets
+└── e2e/                        # Playwright end-to-end tests
+```
+
+Key roles:
+
+- **`party/`** — authoritative game server: `server.ts` (connection + envelope dispatch), `room.ts` (participants / reclaim / broadcast), `game-engine.ts` + `game-commands.ts` (game logic).
+- **`shared/`** — single source of truth for the protocol (`protocol.ts`) and game domain (`game.ts`); the frontend imports it via `$shared`, the server via `../shared`.
+- **`src/lib/services/`** — `ws-client.svelte.ts` (PartySocket transport) and `peer-message-router.ts`.
+- **`src/routes/room/[code]/`** — where an actual game is played.
