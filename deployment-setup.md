@@ -10,11 +10,11 @@ then promote to `korapsyon` + production.
 > players." The full rationale and options comparison are in
 > [partykit-migration.md](./partykit-migration.md).
 
-> **Code port: done.** The `server/` code has been ported to `party/` (room id
-> in the connect URL, Origin check in `onBeforeConnect`, `PartySocket` client).
-> Typechecks pass; what remains is the local smoke test + deploy below. Details
-> in [partykit-migration.md](./partykit-migration.md). The old `server/` (Fly)
-> is left intact until the PartyKit path is validated live.
+> **Code port: done.** The old Fly `server/` has been ported to `party/` (room id
+> in the connect URL, Origin check in `onBeforeConnect`, `PartySocket` client) and
+> **deleted**. Typechecks pass and the staging server is deployed; what remains is
+> the end-to-end smoke test + Vercel wiring below. Details in
+> [partykit-migration.md](./partykit-migration.md).
 
 ---
 
@@ -31,15 +31,18 @@ corruption-197/                   ← repo root, deployed to Vercel as a SvelteK
 ├── static/                       ← (Vercel)
 ├── party/                        ← PartyKit server (deployed to PartyKit, NOT Vercel)
 │   ├── server.ts                 ← Server class: onBeforeConnect/onConnect/onMessage/onClose
+│   ├── room.ts                   ← Room: participants, reclaim tokens, admin, broadcast
 │   ├── game-engine.ts            ← authoritative GameState mutators
 │   └── game-commands.ts          ← admin/player command handlers
 ├── partykit.json                 ← PartyKit config (name, main, vars)
+├── .partykit/                    ← local dev storage (gitignored — never commit)
 └── package.json                  ← frontend deps (SvelteKit, partysocket) + partykit dev dep
 ```
 
 - The **same git repo** holds both. Vercel builds the SvelteKit app at the repo root and ignores `party/`. PartyKit deploys only `party/` (per `partykit.json`'s `main`).
-- Both import from `shared/`, so the protocol stays in sync.
+- Both import from `shared/` (repo root, so neither side owns it): the frontend via the `$shared` alias, the server via `../shared`. One source of truth for the protocol.
 - One **party instance = one game room**. PartyKit creates/routes them by room id automatically — there is no `RoomRegistry` and no Dockerfile.
+- `.partykit/` is created by `partykit dev` (local Durable Object storage). It must be gitignored.
 
 ---
 
@@ -47,45 +50,33 @@ corruption-197/                   ← repo root, deployed to Vercel as a SvelteK
 
 | Deployment | Branch | URL (host) | Vercel target |
 |---|---|---|---|
-| `korapsyon-staging` | `staging` | `korapsyon-staging.<user>.partykit.dev` | Vercel **Preview** (`staging.playkorapsyon.com`) |
-| `korapsyon` | `main` | `korapsyon.<user>.partykit.dev` | Vercel **Production** (`playkorapsyon.com`) |
+| `korapsyon-staging` | `staging` | `korapsyon-staging.rye0x.partykit.dev` | Vercel **Preview** (`staging.playkorapsyon.com`) |
+| `korapsyon` | `main` | `korapsyon.rye0x.partykit.dev` | Vercel **Production** (`playkorapsyon.com`) |
 
-`<user>` is your GitHub username on PartyKit (e.g. `rye0x`). Unlike Vercel,
-**PartyKit does not auto-deploy per branch** — you run `partykit deploy` (locally
-or in CI) for each.
+The PartyKit account is `rye0x` (GitHub login), so every host is
+`<deployment>.rye0x.partykit.dev`. Unlike Vercel, **PartyKit does not auto-deploy
+per branch** — you run `pnpm party:deploy*` (locally or in CI) for each.
 
 ---
 
 ## 1. PartyKit setup
 
-```bash
-# from the repo root
-npm i -D partykit
-npm i partysocket          # client-side, used by ws-client.svelte.ts
-npx partykit login         # GitHub OAuth
-```
-
-### Local dev
+Deps (`partykit` dev dep + `partysocket`) are already in `package.json` — `pnpm install` covers them. Log in once:
 
 ```bash
-npx partykit dev           # serves on http://127.0.0.1:1999
+npx partykit login         # GitHub OAuth (account: rye0x)
 ```
 
-Point the frontend at it via `.env` (see §3).
+Convenience scripts are defined in `package.json`:
 
-### Deploy
+| Script | Runs |
+|---|---|
+| `pnpm party:dev` | `partykit dev` — local server on `http://127.0.0.1:1999` |
+| `pnpm party:deploy:staging` | deploy as `korapsyon-staging` with `CORS_ORIGIN=https://staging.playkorapsyon.com` |
+| `pnpm party:deploy` | deploy prod (`korapsyon`, vars from `partykit.json`) |
 
-```bash
-# STAGING — override name + CORS origin
-npx partykit deploy --name korapsyon-staging \
-  --var CORS_ORIGIN=https://staging.playkorapsyon.com
-
-# PROD — uses the name + vars from partykit.json
-npx partykit deploy
-```
-
-`--name` swaps the subdomain; `--var` overrides a value from `partykit.json` for
-that deploy.
+`--name` swaps the subdomain; `--var` overrides a `partykit.json` value for that
+deploy. Point the frontend at the server via `.env` / Vercel (see §3).
 
 ---
 
@@ -106,8 +97,12 @@ Canonical config (set for **production**; staging overrides via CLI flags above)
 ```
 
 - `CORS_ORIGIN` is read in the server's static `onBeforeConnect(request)` to
-  check the `Origin` header (the replacement for `server/src/index.ts`'s check).
-  Use `*` for the very first smoke test, then tighten.
+  check the `Origin` header (the replacement for the old Fly server's check).
+  Comma-separated allow-list, or `*`.
+- **`localhost` / `127.0.0.1` (any port) is always allowed**, regardless of
+  `CORS_ORIGIN`, so `pnpm party:dev` works against `pnpm dev` without env
+  fiddling. A browser can't forge its `Origin`, so this only ever matches a real
+  local dev page — production stays restricted to the configured origins.
 - Secrets (none today) would go through `npx partykit secret put KEY` instead of `vars`.
 
 ---
@@ -121,8 +116,8 @@ Vercel Dashboard → Project → Settings → Environment Variables:
 
 | Key | Value | Environments |
 |---|---|---|
-| `VITE_PARTYKIT_HOST` | `korapsyon-staging.<user>.partykit.dev` | **Preview** |
-| `VITE_PARTYKIT_HOST` | `korapsyon.<user>.partykit.dev` | **Production** |
+| `VITE_PARTYKIT_HOST` | `korapsyon-staging.rye0x.partykit.dev` | **Preview** |
+| `VITE_PARTYKIT_HOST` | `korapsyon.rye0x.partykit.dev` | **Production** |
 
 `VITE_*` is baked at build time → **redeploy after changing** (push to the branch
 or click Redeploy).
@@ -161,18 +156,18 @@ the `*.partykit.dev` host. Then follow PartyKit's custom-domain docs to attach
 
 ### Staging rollout
 
-- [ ] `npx partykit login` done
-- [ ] Local smoke test: `npx partykit dev` + `pnpm dev`, two tabs create/join a room over `127.0.0.1:1999`
-- [ ] `npx partykit deploy --name korapsyon-staging --var CORS_ORIGIN=https://staging.playkorapsyon.com` succeeds
-- [ ] `VITE_PARTYKIT_HOST=korapsyon-staging.<user>.partykit.dev` added to Vercel **Preview**; redeploy `staging`
+- [x] `npx partykit login` done (account `rye0x`)
+- [ ] Local smoke test: `pnpm party:dev` + `pnpm dev`, create/join a room. **Use two different browsers or an incognito window** — two tabs in the same browser share `localStorage` and the second reclaims the first's seat.
+- [x] `pnpm party:deploy:staging` succeeds → `korapsyon-staging.rye0x.partykit.dev`
+- [ ] `VITE_PARTYKIT_HOST=korapsyon-staging.rye0x.partykit.dev` added to Vercel **Preview**; redeploy `staging`
 - [ ] End-to-end smoke test on `staging.playkorapsyon.com` with ≥4 devices (create room, full game)
-- [ ] Tighten `CORS_ORIGIN` to `https://staging.playkorapsyon.com` if it was `*`
+- [ ] `CORS_ORIGIN` is already `https://staging.playkorapsyon.com` (set by `party:deploy:staging`)
 
 ### Promotion to production
 
 - [ ] Merge `staging` → `main`
-- [ ] `npx partykit deploy` (prod; `partykit.json` carries name + `CORS_ORIGIN=https://playkorapsyon.com`)
-- [ ] `VITE_PARTYKIT_HOST=korapsyon.<user>.partykit.dev` added to Vercel **Production**; redeploy
+- [ ] `pnpm party:deploy` (prod; `partykit.json` carries name + `CORS_ORIGIN=https://playkorapsyon.com`)
+- [ ] `VITE_PARTYKIT_HOST=korapsyon.rye0x.partykit.dev` added to Vercel **Production**; redeploy
 - [ ] End-to-end smoke test on `playkorapsyon.com`
 
 ### Cleanup

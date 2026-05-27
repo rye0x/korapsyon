@@ -22,6 +22,9 @@ Thumbs.db
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 
+# PartyKit local dev storage (Durable Object SQLite) — never commit
+.partykit/
+
 # Playwright
 /test-results/
 /playwright-report/
