@@ -124,6 +124,7 @@ function createWsClient() {
 	// --- callbacks ---
 	let onParticipantJoin: ((participant: Participant) => void) | null = null;
 	let onParticipantLeave: ((participantId: string) => void) | null = null;
+	let onPeerPresence: ((participantId: string, online: boolean) => void) | null = null;
 	let onParticipantListReceived: ((participants: Participant[]) => void) | null = null;
 	let onConnectionStatusChange: ((status: ConnectionStatus) => void) | null = null;
 	let onGameStart: ((roleAssignments: PlayerRole[]) => void) | null = null;
@@ -339,6 +340,16 @@ function createWsClient() {
 				state.connectedPeers.delete(env.participantId);
 				state.connectedPeers = new Map(state.connectedPeers);
 				onParticipantLeave?.(env.participantId);
+				return;
+			}
+			case 'peer-presence': {
+				// Presence flip only — the participant stays in the room. Keep the
+				// peer handle so messaging still resolves; just surface the change.
+				if (env.online && !state.connectedPeers.has(env.participantId)) {
+					state.connectedPeers.set(env.participantId, makeHandle(env.participantId));
+					state.connectedPeers = new Map(state.connectedPeers);
+				}
+				onPeerPresence?.(env.participantId, env.online);
 				return;
 			}
 			case 'relay': {
@@ -566,6 +577,7 @@ function createWsClient() {
 	function setCallbacks(callbacks: {
 		onParticipantJoin?: (participant: Participant) => void;
 		onParticipantLeave?: (participantId: string) => void;
+		onPeerPresence?: (participantId: string, online: boolean) => void;
 		onParticipantListReceived?: (participants: Participant[]) => void;
 		onConnectionStatusChange?: (status: ConnectionStatus) => void;
 		onGameStart?: (roleAssignments: PlayerRole[]) => void;
@@ -607,6 +619,7 @@ function createWsClient() {
 	}) {
 		if (callbacks.onParticipantJoin) onParticipantJoin = callbacks.onParticipantJoin;
 		if (callbacks.onParticipantLeave) onParticipantLeave = callbacks.onParticipantLeave;
+		if (callbacks.onPeerPresence) onPeerPresence = callbacks.onPeerPresence;
 		if (callbacks.onParticipantListReceived) onParticipantListReceived = callbacks.onParticipantListReceived;
 		if (callbacks.onConnectionStatusChange) onConnectionStatusChange = callbacks.onConnectionStatusChange;
 		if (callbacks.onGameStart) onGameStart = callbacks.onGameStart;

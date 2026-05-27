@@ -22,6 +22,9 @@ export interface ParticipantInfo {
 	joinedAt: number;
 	/** Legacy field from the WebRTC era. Equal to `id` in the WS transport. */
 	peerId?: string;
+	/** Whether the participant currently has a live socket. `false` = seat held
+	 *  for reclaim after a drop/refresh. `undefined` is treated as online. */
+	online?: boolean;
 }
 
 export interface JoinPayload {
@@ -112,6 +115,10 @@ export type ServerEnvelope =
 	| { kind: 'error'; code: ServerErrorCode; message: string }
 	| { kind: 'peer-joined'; participant: ParticipantInfo }
 	| { kind: 'peer-left'; participantId: string }
+	/** Presence change for a participant who is staying in the room: their
+	 *  socket dropped (`online: false`) or they reclaimed it (`online: true`).
+	 *  Unlike `peer-left`, the participant must NOT be removed from the list. */
+	| { kind: 'peer-presence'; participantId: string; online: boolean }
 	| { kind: 'relay'; from: string; message: PeerMessage }
 	| { kind: 'kicked'; reason?: string }
 	| { kind: 'room-closed'; reason?: string }

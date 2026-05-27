@@ -51,7 +51,11 @@ export default class GameServer implements Party.Server {
 		const pid = conn.state?.participantId;
 		if (!pid) return;
 		this.game.markDisconnected(pid, conn);
-		this.game.broadcast({ kind: 'peer-left', participantId: pid }, pid);
+		// A dropped socket is NOT a departure — the seat is held for reclaim
+		// (refresh, phone lock, network blip). Tell peers the participant went
+		// offline rather than removing them, so a refresh doesn't look like a
+		// leave. Real removals (`leave`/`kick`/`close-room`) still send peer-left.
+		this.game.broadcast({ kind: 'peer-presence', participantId: pid, online: false }, pid);
 	}
 
 	onMessage(message: string | ArrayBuffer, sender: Party.Connection<ConnState>) {
@@ -128,6 +132,7 @@ export default class GameServer implements Party.Server {
 				// Try reclaim first if both token + id are present.
 				let info: ParticipantInfo | null = null;
 				let reclaimToken: string | null = null;
+				let didReclaim = false;
 				if (env.payload.persistedParticipantId && env.payload.reclaimToken) {
 					info = room.reclaim(
 						env.payload.persistedParticipantId,
@@ -135,7 +140,10 @@ export default class GameServer implements Party.Server {
 						name,
 						sender
 					);
-					if (info) reclaimToken = env.payload.reclaimToken;
+					if (info) {
+						reclaimToken = env.payload.reclaimToken;
+						didReclaim = true;
+					}
 				}
 
 				if (!info) {
@@ -182,8 +190,13 @@ export default class GameServer implements Party.Server {
 					roomCode: room.code,
 					participants: room.listParticipants()
 				});
-				// Broadcast peer-joined to everyone EXCEPT the new joiner.
-				room.broadcast({ kind: 'peer-joined', participant: info }, info.id);
+				// A reclaim is a reconnection — peers never removed the seat, so just
+				// flip presence back online. A brand-new join gets peer-joined.
+				if (didReclaim) {
+					room.broadcast({ kind: 'peer-presence', participantId: info.id, online: true }, info.id);
+				} else {
+					room.broadcast({ kind: 'peer-joined', participant: info }, info.id);
+				}
 				return;
 			}
 

@@ -234,6 +234,18 @@ function createRoomStore() {
 					if (state.isAdmin) wsClient.sendParticipantLeave(participant.id);
 				}
 			},
+			onPeerPresence: (participantId, online) => {
+				setParticipantPresence(participantId, online);
+				// A reconnecting participant (reclaim) no longer fires peer-joined,
+				// so the admin must re-push authoritative state here — otherwise a
+				// mid-game refresh rejoins with a blank board.
+				if (online && state.isAdmin) {
+					const participant = state.participants.find(
+						(p) => p.id === participantId || p.peerId === participantId
+					);
+					if (participant) pushFreshStateToConn(participant);
+				}
+			},
 			onParticipantListReceived: (participants) => {
 				const localId = state.localParticipant?.id;
 				state.participants = participants;
@@ -557,6 +569,14 @@ function createRoomStore() {
 
 	function removeParticipant(participantId: string): void {
 		state.participants = state.participants.filter((p) => p.id !== participantId);
+	}
+
+	/** Flip a participant's connection presence without removing them — a
+	 *  dropped socket (refresh / phone lock) holds the seat for reclaim. */
+	function setParticipantPresence(participantId: string, online: boolean): void {
+		state.participants = state.participants.map((p) =>
+			p.id === participantId || p.peerId === participantId ? { ...p, online } : p
+		);
 	}
 
 	function populateFakePlayers(count: number): void {

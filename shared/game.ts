@@ -54,6 +54,10 @@ export interface Participant {
 	isSpectator?: boolean;
 	joinedAt: number;
 	peerId?: string;
+	/** Live connection presence. `false` means the socket dropped (refresh,
+	 *  phone lock, network blip) but the seat is being held for reclaim — the
+	 *  participant is NOT removed. `undefined` is treated as online. */
+	online?: boolean;
 }
 
 export interface GameEvent {

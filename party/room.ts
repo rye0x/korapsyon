@@ -102,7 +102,8 @@ export class Room {
 			name: input.displayName,
 			isAdmin,
 			isSpectator: input.isSpectator ?? false,
-			joinedAt: Date.now()
+			joinedAt: Date.now(),
+			online: true
 		};
 		const reclaimToken = crypto.randomUUID();
 		this.participants.set(id, {
@@ -146,6 +147,7 @@ export class Room {
 		rec.conn = conn;
 		rec.disconnectedAt = null;
 		rec.info.name = displayName;
+		rec.info.online = true;
 		return rec.info;
 	}
 
@@ -155,6 +157,7 @@ export class Room {
 		if (rec.conn !== conn) return;
 		rec.conn = null;
 		rec.disconnectedAt = Date.now();
+		rec.info.online = false;
 	}
 
 	dropParticipant(participantId: string): ParticipantRecord | undefined {
