@@ -2,12 +2,12 @@
  * Dispatches GameCommand envelopes against a Room's authoritative GameState
  * and emits the matching PeerMessage broadcasts.
  *
- * Every admin-* command checks that the sender is the room admin. Player
- * commands check role-specific eligibility (e.g. only the president can
- * select a project).
+ * Ported verbatim from server/src/game-commands.ts — only import paths changed.
+ * It touches the room solely through its public methods, so it is transport-
+ * agnostic (works against the PartyKit-backed Room unchanged).
  */
-import type { GameCommand, PeerMessage } from '../../shared/protocol.js';
-import type { Room } from './room.js';
+import type { GameCommand, PeerMessage } from '../shared/protocol';
+import type { Room } from './room';
 import type {
 	CoaReport,
 	CommitteeVote,
@@ -15,8 +15,8 @@ import type {
 	RoleType,
 	SpectatorEvent,
 	VoteChoice
-} from '../../shared/game.js';
-import * as engine from './game-engine.js';
+} from '../shared/game';
+import * as engine from './game-engine';
 
 const SLIDE_MS = 5000;
 const COUNT_MS = 1000;

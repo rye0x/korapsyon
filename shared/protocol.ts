@@ -121,3 +121,19 @@ export type ServerEnvelope =
 /** 6-char room code alphabet (excludes confusing chars like O, 0, I, 1). */
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const ROOM_CODE_LENGTH = 6;
+
+/**
+ * Generate a room code. On the PartyKit transport the room id lives in the
+ * connection URL, so the code is minted **client-side** before connecting (the
+ * Fly server used to mint it server-side in `create-room`). Uses Web Crypto so
+ * it runs in the browser, Node 20+, and Cloudflare Workers alike.
+ */
+export function generateRoomCode(): string {
+	const bytes = new Uint8Array(ROOM_CODE_LENGTH);
+	crypto.getRandomValues(bytes);
+	let code = '';
+	for (let i = 0; i < ROOM_CODE_LENGTH; i++) {
+		code += ROOM_CODE_ALPHABET[bytes[i] % ROOM_CODE_ALPHABET.length];
+	}
+	return code;
+}

@@ -19,6 +19,8 @@ import type {
 	GameRoleAssignmentPayload
 } from './peer-types';
 import { routeMessage } from './peer-message-router';
+import PartySocket from 'partysocket';
+import { generateRoomCode } from '$shared/protocol';
 import type { ClientEnvelope, GameCommand, ServerEnvelope } from '$shared/protocol';
 
 export type { GameCommand };
@@ -42,12 +44,14 @@ interface WsClientState {
 	connectedPeers: Map<string, ConnHandle>;
 }
 
-function getWsUrl(): string {
-	const url = import.meta.env.VITE_WS_URL as string | undefined;
-	if (!url) {
-		throw new Error('VITE_WS_URL is not set. Add it to .env (e.g. ws://localhost:8080).');
+function getHost(): string {
+	const host = import.meta.env.VITE_PARTYKIT_HOST as string | undefined;
+	if (!host) {
+		throw new Error(
+			'VITE_PARTYKIT_HOST is not set. Add it to .env (e.g. 127.0.0.1:1999 for `partykit dev`).'
+		);
 	}
-	return url;
+	return host;
 }
 
 const PERSISTED_PARTICIPANT_ID_KEY = 'corruption_participant_id';
@@ -77,7 +81,14 @@ function clearReclaimToken(roomCode: string): void {
 }
 
 function createWsClient() {
-	let ws: WebSocket | null = null;
+	let socket: PartySocket | null = null;
+	/** Set true once the server has acknowledged us with a `joined` envelope.
+	 *  Gates create-vs-rejoin on (re)connect. */
+	let joinedOnce = false;
+	/** What we're trying to do on this connection, re-sent on every (re)open. */
+	let intent:
+		| { kind: 'create' | 'join'; displayName: string; roomCode: string; isSpectator?: boolean }
+		| null = null;
 	let state = $state<WsClientState>({
 		status: 'disconnected',
 		peerId: null,
@@ -144,72 +155,116 @@ function createWsClient() {
 	}
 
 	function sendEnvelope(env: ClientEnvelope): void {
-		if (!ws || ws.readyState !== WebSocket.OPEN) {
+		if (!socket || socket.readyState !== WebSocket.OPEN) {
 			console.warn('[ws-client] dropping envelope, socket not open:', env.kind);
 			return;
 		}
-		ws.send(JSON.stringify(env));
+		socket.send(JSON.stringify(env));
 	}
 
-	function ensureSocket(): Promise<WebSocket> {
-		if (ws && ws.readyState === WebSocket.OPEN) return Promise.resolve(ws);
-		return new Promise((resolve, reject) => {
+	/** Wire a PartySocket's lifecycle events. `open` fires on first connect AND
+	 *  on every auto-reconnect, so we (re)send our intent each time — the server
+	 *  treats a re-join with a stored reclaim token as a reconnection. */
+	function attachHandlers(s: PartySocket): void {
+		s.addEventListener('open', () => {
+			setStatus('connected');
+			state.error = null;
+			if (intent?.kind === 'create' && !joinedOnce) {
+				sendEnvelope({
+					kind: 'create-room',
+					payload: { displayName: intent.displayName, persistedParticipantId: getPersistedParticipantId() }
+				});
+			} else if (intent) {
+				sendEnvelope({
+					kind: 'join',
+					payload: {
+						roomCode: intent.roomCode,
+						displayName: intent.displayName,
+						isSpectator: intent.isSpectator,
+						persistedParticipantId: getPersistedParticipantId(),
+						reclaimToken: getReclaimToken(intent.roomCode)
+					}
+				});
+			}
+		});
+
+		s.addEventListener('message', (ev: MessageEvent) => {
+			let envelope: ServerEnvelope;
 			try {
-				ws = new WebSocket(getWsUrl());
+				envelope = JSON.parse(ev.data as string);
+			} catch {
+				console.warn('[ws-client] bad JSON from server');
+				return;
+			}
+			handleServerEnvelope(envelope);
+		});
+
+		s.addEventListener('close', () => {
+			state.peerId = null;
+			state.connectedPeers = new Map();
+			if (pendingJoin) {
+				pendingJoin.reject(new Error('Connection closed'));
+				pendingJoin = null;
+			}
+			// PartySocket auto-reconnects; surface the blip but expect a re-open.
+			if (state.status === 'connected' || state.status === 'connecting') {
+				setStatus('disconnected');
+				onHostConnectionLost?.();
+			}
+		});
+
+		s.addEventListener('error', () => {
+			state.error = 'WebSocket error';
+			if (pendingJoin) {
+				pendingJoin.reject(new Error('Connection error'));
+				pendingJoin = null;
+			}
+			setStatus('error');
+		});
+	}
+
+	/** Open a PartySocket bound to a specific room code (the code lives in the
+	 *  connection URL on PartyKit). Resolves once the server sends `joined`. */
+	function connect(
+		roomCode: string,
+		newIntent: NonNullable<typeof intent>
+	): Promise<JoinedInfo> {
+		if (socket) {
+			try {
+				socket.close();
+			} catch {
+				/* ignore */
+			}
+			socket = null;
+		}
+		intent = newIntent;
+		joinedOnce = false;
+		currentRoomCode = roomCode;
+		setStatus('connecting');
+		return new Promise<JoinedInfo>((resolve, reject) => {
+			pendingJoin = { resolve, reject };
+			try {
+				// NB: do NOT set `id` to our participant id — that's the transport
+				// connection id. Participant identity travels in the create/join
+				// envelope (persistedParticipantId); let PartySocket pick a random
+				// connection id so multiple sockets never collide.
+				socket = new PartySocket({
+					host: getHost(),
+					party: 'main',
+					room: roomCode
+				});
 			} catch (err) {
 				reject(err instanceof Error ? err : new Error(String(err)));
 				return;
 			}
-			setStatus('connecting');
-
-			ws.addEventListener('open', () => {
-				setStatus('connected');
-				state.error = null;
-				resolve(ws!);
-			});
-
-			ws.addEventListener('message', (ev) => {
-				let envelope: ServerEnvelope;
-				try {
-					envelope = JSON.parse(ev.data as string);
-				} catch {
-					console.warn('[ws-client] bad JSON from server');
-					return;
-				}
-				handleServerEnvelope(envelope);
-			});
-
-			ws.addEventListener('close', () => {
-				state.peerId = null;
-				state.connectedPeers = new Map();
-				if (pendingJoin) {
-					const err = new Error('Connection closed');
-					pendingJoin.reject(err);
-					pendingJoin = null;
-				}
-				if (state.status === 'connected' || state.status === 'connecting') {
-					setStatus('disconnected');
-					onHostConnectionLost?.();
-				}
-				ws = null;
-			});
-
-			ws.addEventListener('error', (ev) => {
-				console.error('[ws-client] socket error', ev);
-				state.error = 'WebSocket error';
-				if (pendingJoin) {
-					pendingJoin.reject(new Error('Connection error'));
-					pendingJoin = null;
-				}
-				setStatus('error');
-				reject(new Error('WebSocket error'));
-			});
+			attachHandlers(socket);
 		});
 	}
 
 	function handleServerEnvelope(env: ServerEnvelope): void {
 		switch (env.kind) {
 			case 'joined': {
+				joinedOnce = true;
 				state.peerId = env.participantId;
 				setReclaimToken(env.roomCode, env.reclaimToken);
 				currentRoomCode = env.roomCode;
@@ -333,7 +388,7 @@ function createWsClient() {
 		return {
 			peer: participantId,
 			get open(): boolean {
-				return ws?.readyState === WebSocket.OPEN;
+				return socket?.readyState === WebSocket.OPEN;
 			},
 			set open(_v: boolean) {
 				/* read-only in practice */
@@ -349,18 +404,10 @@ function createWsClient() {
 	// --- public API (mirrors peerService) ---
 
 	async function createRoom(displayName: string): Promise<JoinedInfo> {
-		await ensureSocket();
-		setStatus('connecting');
-		return new Promise<JoinedInfo>((resolve, reject) => {
-			pendingJoin = { resolve, reject };
-			sendEnvelope({
-				kind: 'create-room',
-				payload: {
-					displayName,
-					persistedParticipantId: getPersistedParticipantId()
-				}
-			});
-		});
+		// On PartyKit the room id lives in the connect URL, so the code is minted
+		// client-side here (the Fly server used to mint it in `create-room`).
+		const code = generateRoomCode();
+		return connect(code, { kind: 'create', displayName, roomCode: code });
 	}
 
 	async function joinRoom(
@@ -368,20 +415,12 @@ function createWsClient() {
 		displayName: string,
 		opts?: { isSpectator?: boolean }
 	): Promise<JoinedInfo> {
-		await ensureSocket();
-		setStatus('connecting');
-		return new Promise<JoinedInfo>((resolve, reject) => {
-			pendingJoin = { resolve, reject };
-			sendEnvelope({
-				kind: 'join',
-				payload: {
-					roomCode,
-					displayName,
-					isSpectator: opts?.isSpectator,
-					persistedParticipantId: getPersistedParticipantId(),
-					reclaimToken: getReclaimToken(roomCode)
-				}
-			});
+		const code = roomCode.toUpperCase().trim();
+		return connect(code, {
+			kind: 'join',
+			displayName,
+			roomCode: code,
+			isSpectator: opts?.isSpectator
 		});
 	}
 
@@ -398,12 +437,12 @@ function createWsClient() {
 	}
 
 	function getConnection(participantId: string): ConnHandle | undefined {
-		if (!ws || ws.readyState !== WebSocket.OPEN) return undefined;
+		if (!socket || socket.readyState !== WebSocket.OPEN) return undefined;
 		return state.connectedPeers.get(participantId) ?? makeHandle(participantId);
 	}
 
 	function kickRemotePeer(participantId: string, reason?: string): boolean {
-		if (!ws || ws.readyState !== WebSocket.OPEN) return false;
+		if (!socket || socket.readyState !== WebSocket.OPEN) return false;
 		sendEnvelope({ kind: 'kick', targetParticipantId: participantId, reason });
 		state.connectedPeers.delete(participantId);
 		state.connectedPeers = new Map(state.connectedPeers);
@@ -480,14 +519,16 @@ function createWsClient() {
 	}
 
 	function destroy(): void {
-		if (ws) {
+		if (socket) {
 			try {
-				ws.close(1000, 'destroy');
+				socket.close(1000, 'destroy');
 			} catch {
 				/* ignore */
 			}
-			ws = null;
+			socket = null;
 		}
+		intent = null;
+		joinedOnce = false;
 		state = {
 			status: 'disconnected',
 			peerId: null,

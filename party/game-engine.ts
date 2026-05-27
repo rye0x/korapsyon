@@ -1,12 +1,14 @@
 /**
  * Authoritative game engine. Owns and mutates the shared GameState.
  * All logic that previously lived on the admin's browser now lives here.
+ *
+ * Ported verbatim from server/src/game-engine.ts — only the `shared/` import
+ * path changed (PartyKit bundles with esbuild, so no `.js` extension).
  */
 import {
 	BALANCE,
 	DEFAULT_PROJECT_STATE,
 	DEFAULT_TRACKERS,
-	FIXED_ROLES_COUNT,
 	LARGE_PROJECTS,
 	MAX_PLAYERS,
 	MIN_PLAYERS,
@@ -34,7 +36,7 @@ import {
 	type SpectatorEvent,
 	type VoteChoice,
 	type WinResult
-} from '../../shared/game.js';
+} from '../shared/game';
 
 export { BALANCE, MIN_PLAYERS, MAX_PLAYERS };
 

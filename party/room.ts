@@ -1,0 +1,199 @@
+import type * as Party from 'partykit/server';
+import type {
+	ParticipantInfo,
+	PeerMessage,
+	ServerEnvelope
+} from '../shared/protocol';
+import { createInitialGameState } from './game-engine';
+import type { GameState } from '../shared/game';
+
+/** How long after a participant disconnects we keep their reclaim slot before
+ *  it is no longer reclaimable. Generous so a phone-locked player can come back.
+ *  (Enforced lazily at reclaim time — no timer, unlike the old Fly server.) */
+const RECLAIM_TTL_MS = 5 * 60 * 1000;
+
+interface ParticipantRecord {
+	info: ParticipantInfo;
+	reclaimToken: string;
+	conn: Party.Connection | null;
+	disconnectedAt: number | null;
+}
+
+/**
+ * One game room. On PartyKit there is exactly **one Room per party instance**
+ * (the party id is the room code), so there is no RoomRegistry, no
+ * server-side code generation, and no idle-eviction timer — an empty party is
+ * evicted by the platform (Durable Object hibernation).
+ *
+ * Sockets are PartyKit `Connection`s instead of `ws.WebSocket`, but every
+ * public method keeps the same shape the game engine/commands rely on.
+ */
+export class Room {
+	readonly code: string;
+	private participants = new Map<string, ParticipantRecord>();
+	private adminId: string | null = null;
+	/** Authoritative game state. Mutated by game-engine functions via game-commands. */
+	readonly game: GameState = createInitialGameState();
+
+	constructor(code: string) {
+		this.code = code;
+	}
+
+	get size(): number {
+		return this.participants.size;
+	}
+
+	get liveSocketCount(): number {
+		let n = 0;
+		for (const p of this.participants.values()) if (p.conn) n++;
+		return n;
+	}
+
+	get adminParticipantId(): string | null {
+		return this.adminId;
+	}
+
+	listPlayers(): ParticipantInfo[] {
+		return [...this.participants.values()]
+			.map((p) => p.info)
+			.filter((p) => !p.isAdmin && !p.isSpectator);
+	}
+
+	listParticipants(): ParticipantInfo[] {
+		return [...this.participants.values()].map((p) => p.info);
+	}
+
+	listSpectators(): ParticipantInfo[] {
+		return [...this.participants.values()].map((p) => p.info).filter((p) => p.isSpectator);
+	}
+
+	getParticipant(id: string): ParticipantInfo | undefined {
+		return this.participants.get(id)?.info;
+	}
+
+	getSocket(id: string): Party.Connection | null {
+		return this.participants.get(id)?.conn ?? null;
+	}
+
+	/** Lobby gate: a brand-new joiner (no valid reclaim) is only allowed in
+	 *  during the lobby phase. Late joiners with a valid reclaim token bypass
+	 *  this check in `reclaim()`. */
+	canAcceptNewJoin(isSpectator: boolean): boolean {
+		void isSpectator;
+		return this.game.phase === 'lobby';
+	}
+
+	addParticipant(input: {
+		displayName: string;
+		isAdmin: boolean;
+		isSpectator?: boolean;
+		participantId?: string;
+		conn: Party.Connection;
+	}): { participantId: string; reclaimToken: string; info: ParticipantInfo } {
+		const id = input.participantId ?? crypto.randomUUID();
+		const info: ParticipantInfo = {
+			id,
+			peerId: id,
+			name: input.displayName,
+			isAdmin: input.isAdmin,
+			isSpectator: input.isSpectator ?? false,
+			joinedAt: Date.now()
+		};
+		const reclaimToken = crypto.randomUUID();
+		this.participants.set(id, {
+			info,
+			reclaimToken,
+			conn: input.conn,
+			disconnectedAt: null
+		});
+		if (input.isAdmin) this.adminId = id;
+		return { participantId: id, reclaimToken, info };
+	}
+
+	/** Reattach a new connection to an existing participant via reclaim token. */
+	reclaim(
+		participantId: string,
+		reclaimToken: string,
+		displayName: string,
+		conn: Party.Connection
+	): ParticipantInfo | null {
+		const rec = this.participants.get(participantId);
+		if (!rec || rec.reclaimToken !== reclaimToken) return null;
+		if (rec.disconnectedAt !== null && Date.now() - rec.disconnectedAt > RECLAIM_TTL_MS) {
+			return null;
+		}
+		if (rec.conn && rec.conn !== conn) {
+			try {
+				rec.conn.close(4000, 'Reclaimed by another socket');
+			} catch {
+				/* ignore */
+			}
+		}
+		rec.conn = conn;
+		rec.disconnectedAt = null;
+		rec.info.name = displayName;
+		return rec.info;
+	}
+
+	markDisconnected(participantId: string, conn: Party.Connection): void {
+		const rec = this.participants.get(participantId);
+		if (!rec) return;
+		if (rec.conn !== conn) return;
+		rec.conn = null;
+		rec.disconnectedAt = Date.now();
+	}
+
+	dropParticipant(participantId: string): ParticipantRecord | undefined {
+		const rec = this.participants.get(participantId);
+		if (!rec) return undefined;
+		this.participants.delete(participantId);
+		if (this.adminId === participantId) this.adminId = null;
+		return rec;
+	}
+
+	transferAdmin(newAdminId: string): boolean {
+		const target = this.participants.get(newAdminId);
+		if (!target || target.info.isSpectator) return false;
+		if (this.adminId) {
+			const oldAdmin = this.participants.get(this.adminId);
+			if (oldAdmin) oldAdmin.info.isAdmin = false;
+		}
+		target.info.isAdmin = true;
+		this.adminId = newAdminId;
+		return true;
+	}
+
+	sendTo(participantId: string, envelope: ServerEnvelope): boolean {
+		const conn = this.getSocket(participantId);
+		if (!conn || conn.readyState !== WebSocket.OPEN) return false;
+		conn.send(JSON.stringify(envelope));
+		return true;
+	}
+
+	/** Send an arbitrary PeerMessage to one participant, wrapped as a relay. */
+	relayTo(participantId: string, from: string, message: PeerMessage): boolean {
+		return this.sendTo(participantId, { kind: 'relay', from, message });
+	}
+
+	broadcast(envelope: ServerEnvelope, exclude?: string): void {
+		for (const [id, rec] of this.participants) {
+			if (id === exclude) continue;
+			if (!rec.conn || rec.conn.readyState !== WebSocket.OPEN) continue;
+			rec.conn.send(JSON.stringify(envelope));
+		}
+	}
+
+	/** Broadcast a PeerMessage (wrapped in a 'relay' envelope) from a synthetic
+	 *  "server" sender. Used for server-authored state updates that should look
+	 *  to clients like normal in-band traffic. */
+	broadcastFromServer(message: PeerMessage, exclude?: string): void {
+		this.broadcast({ kind: 'relay', from: '__server__', message }, exclude);
+	}
+
+	/** Reset the room to a fresh, empty state (used on close-room). */
+	dispose(): void {
+		this.participants.clear();
+		this.adminId = null;
+		Object.assign(this.game, createInitialGameState());
+	}
+}
