@@ -57,27 +57,52 @@ function getHost(): string {
 const PERSISTED_PARTICIPANT_ID_KEY = 'corruption_participant_id';
 const RECLAIM_TOKEN_PREFIX = 'corruption_reclaim_';
 
+/**
+ * Dev-only identity namespace for testing many players in ONE browser.
+ *
+ * Identity lives in `localStorage`, which is **shared** across tabs and
+ * incognito windows of the same browser — so without this, every window is the
+ * same player and the newest one reclaims the single seat. Add `?seat=<n>` to
+ * the URL (e.g. `/play?seat=2`) and that browsing context gets its own
+ * participant id + reclaim tokens. The value is remembered in `sessionStorage`
+ * (per-tab) so it survives the navigation from `/play` to `/room/<code>`.
+ *
+ * No `?seat=` param → empty suffix → normal single-identity behavior. Real
+ * users are unaffected.
+ */
+function seatSuffix(): string {
+	if (!browser) return '';
+	const fromUrl = new URLSearchParams(location.search).get('seat');
+	if (fromUrl) {
+		sessionStorage.setItem('corruption_seat', fromUrl);
+		return `:${fromUrl}`;
+	}
+	const fromSession = sessionStorage.getItem('corruption_seat');
+	return fromSession ? `:${fromSession}` : '';
+}
+
 function getPersistedParticipantId(): string | undefined {
 	if (!browser) return undefined;
-	let id = localStorage.getItem(PERSISTED_PARTICIPANT_ID_KEY);
+	const key = `${PERSISTED_PARTICIPANT_ID_KEY}${seatSuffix()}`;
+	let id = localStorage.getItem(key);
 	if (!id) {
 		id = crypto.randomUUID();
-		localStorage.setItem(PERSISTED_PARTICIPANT_ID_KEY, id);
+		localStorage.setItem(key, id);
 	}
 	return id;
 }
 
 function getReclaimToken(roomCode: string): string | undefined {
 	if (!browser) return undefined;
-	return localStorage.getItem(`${RECLAIM_TOKEN_PREFIX}${roomCode}`) ?? undefined;
+	return localStorage.getItem(`${RECLAIM_TOKEN_PREFIX}${roomCode}${seatSuffix()}`) ?? undefined;
 }
 
 function setReclaimToken(roomCode: string, token: string): void {
-	if (browser) localStorage.setItem(`${RECLAIM_TOKEN_PREFIX}${roomCode}`, token);
+	if (browser) localStorage.setItem(`${RECLAIM_TOKEN_PREFIX}${roomCode}${seatSuffix()}`, token);
 }
 
 function clearReclaimToken(roomCode: string): void {
-	if (browser) localStorage.removeItem(`${RECLAIM_TOKEN_PREFIX}${roomCode}`);
+	if (browser) localStorage.removeItem(`${RECLAIM_TOKEN_PREFIX}${roomCode}${seatSuffix()}`);
 }
 
 function createWsClient() {
