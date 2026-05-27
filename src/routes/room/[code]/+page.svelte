@@ -432,8 +432,10 @@
 		});
 	}
 
-	function handleStartGame() {
-		const success = gameStore.startGame();
+	function handleStartGame(
+		roleAssignments?: Array<{ participantId: string; roleType: RoleType }>
+	) {
+		const success = gameStore.startGame(roleAssignments);
 		if (success) {
 			toast.success('Game started! Roles have been assigned.');
 		} else {
@@ -942,6 +944,7 @@
 											onInitiateVoting={handleInitiateVoting}
 											onResendProjectSelection={handleResendProjectSelection}
 											onUndoProjectSelection={handleUndoProjectSelection}
+											onCastVote={(id, vote) => gameStore.adminCastVote(id, vote)}
 										/>
 
 										<AdminNightActionsPanel
@@ -970,6 +973,9 @@
 									<PlayerGameView
 										onResumeProjectSelection={() => {
 											showProjectSelection = true;
+										}}
+										onOpenCoaInbox={() => {
+											showCoaInbox = true;
 										}}
 									/>
 								{/if}

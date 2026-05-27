@@ -18,6 +18,7 @@ import {
 	computeAbilityCosts,
 	computeTargets,
 	generateRoleAssignments,
+	getRoleDistribution,
 	initPlayerStates,
 	randomPickOne,
 	type AuditEntry,
@@ -64,7 +65,8 @@ export function createInitialGameState(): GameState {
 		winCondition: null,
 		showNightAction: false,
 		showCoaInbox: false,
-		cinematicOverlay: null
+		cinematicOverlay: null,
+		lastResolvedAudit: null
 	};
 }
 
@@ -99,7 +101,11 @@ export interface StartGameResult {
 	roleAssignments?: PlayerRole[];
 }
 
-export function startGame(state: GameState, players: Participant[]): StartGameResult {
+export function startGame(
+	state: GameState,
+	players: Participant[],
+	manualRoles?: Array<{ participantId: string; roleType: RoleType }>
+): StartGameResult {
 	const playerCount = players.length;
 	if (playerCount < MIN_PLAYERS) {
 		return { ok: false, error: `Need at least ${MIN_PLAYERS} players (have ${playerCount}).` };
@@ -108,10 +114,18 @@ export function startGame(state: GameState, players: Participant[]): StartGameRe
 		return { ok: false, error: `Max ${MAX_PLAYERS} players (have ${playerCount}).` };
 	}
 
+	let roleAssignments: PlayerRole[];
+	if (manualRoles && manualRoles.length > 0) {
+		const built = buildManualRoleAssignments(players, manualRoles);
+		if (!built.ok || !built.roleAssignments) {
+			return { ok: false, error: built.error ?? 'Invalid manual role assignment.' };
+		}
+		roleAssignments = built.roleAssignments;
+	} else {
+		roleAssignments = generateRoleAssignments(players.map((p) => ({ id: p.id, name: p.name })));
+	}
+
 	state.isStarting = true;
-	const roleAssignments = generateRoleAssignments(
-		players.map((p) => ({ id: p.id, name: p.name }))
-	);
 	const targets = computeTargets(playerCount);
 
 	state.playerRoles = roleAssignments;
@@ -137,6 +151,53 @@ export function startGame(state: GameState, players: Participant[]): StartGameRe
 	state.winCondition = null;
 	state.isStarting = false;
 
+	return { ok: true, roleAssignments };
+}
+
+/** Validate an admin-pick role assignment and build the PlayerRole list.
+ *  Requires: exactly one role per player (and no roles for non-players), and the
+ *  per-role counts must match the standard distribution for this player count. */
+function buildManualRoleAssignments(
+	players: Participant[],
+	manualRoles: Array<{ participantId: string; roleType: RoleType }>
+): { ok: boolean; error?: string; roleAssignments?: PlayerRole[] } {
+	const byId = new Map(manualRoles.map((m) => [m.participantId, m.roleType]));
+	if (byId.size !== manualRoles.length) {
+		return { ok: false, error: 'Duplicate role assignment for a player.' };
+	}
+	for (const player of players) {
+		if (!byId.has(player.id)) {
+			return { ok: false, error: 'Every player must be assigned a role.' };
+		}
+	}
+	if (manualRoles.length !== players.length) {
+		return { ok: false, error: 'Role assignment includes unknown players.' };
+	}
+
+	const required = getRoleDistribution(players.length);
+	const actual: Record<RoleType, number> = {
+		'good-politician': 0,
+		'corrupt-politician': 0,
+		lawyer: 0,
+		ombudsperson: 0,
+		coa: 0,
+		citizen: 0
+	};
+	for (const roleType of byId.values()) actual[roleType] += 1;
+	for (const roleType of Object.keys(required) as RoleType[]) {
+		if (actual[roleType] !== required[roleType]) {
+			return {
+				ok: false,
+				error: `Role counts must match the standard distribution (${roleType}: need ${required[roleType]}, got ${actual[roleType]}).`
+			};
+		}
+	}
+
+	const roleAssignments: PlayerRole[] = players.map((p) => ({
+		participantId: p.id,
+		participantName: p.name,
+		role: ROLES[byId.get(p.id)!]
+	}));
 	return { ok: true, roleAssignments };
 }
 
@@ -253,12 +314,21 @@ function resolveProjectInternal(state: GameState): VoteResolveResult {
 	const project = state.project.selectedProject;
 	if (!project) return { complete: false };
 
-	const supportCount = state.project.votes.filter((v) => v.vote === 'support').length;
-	const needed = Math.ceil(project.committeeSize / 2);
-	const result: 'success' | 'failure' = supportCount >= needed ? 'success' : 'failure';
+	// Pass rule: a project succeeds ONLY on unanimous support — a single Oppose
+	// vote fails it. (Previously a simple majority, which wrongly passed projects
+	// that had opposing votes.)
+	const opposeCount = state.project.votes.filter((v) => v.vote === 'oppose').length;
+	const result: 'success' | 'failure' = opposeCount === 0 ? 'success' : 'failure';
 
 	state.project.result = result;
 	state.project.phase = 'resolved';
+
+	// Was a Corrupt Politician on the committee? Used for both the kickback effect
+	// (on success) and the COA audit snapshot below.
+	const committeeCorrupt = state.project.votes.filter((v) => {
+		const pr = state.playerRoles.find((r) => r.participantId === v.participantId);
+		return pr?.role.type === 'corrupt-politician';
+	});
 
 	if (result === 'success') {
 		const committeeGood = state.project.votes.filter((v) => {
@@ -267,14 +337,19 @@ function resolveProjectInternal(state: GameState): VoteResolveResult {
 		});
 		if (committeeGood.length > 0) state.trackers.publicSpending += project.cost;
 
-		const committeeCorrupt = state.project.votes.filter((v) => {
-			const pr = state.playerRoles.find((r) => r.participantId === v.participantId);
-			return pr?.role.type === 'corrupt-politician';
-		});
 		if (committeeCorrupt.length > 0) state.trackers.corruptionFund += project.kickback;
 
 		state.trackers.kabanNgBayan = Math.max(0, state.trackers.kabanNgBayan - project.cost);
 	}
+
+	// Snapshot the audit at resolution time so the COA always reports on THIS
+	// project — immune to later resets / year-advance that blank the live project.
+	// Kickback occurred = a Corrupt Politician was on the committee AND it passed.
+	state.lastResolvedAudit = {
+		year: state.trackers.year,
+		projectName: project.name,
+		kickbackOccurred: result === 'success' && committeeCorrupt.length > 0
+	};
 
 	return {
 		complete: true,
@@ -380,29 +455,23 @@ export function executeNakaw(state: GameState): { stolen: number } {
 export function generateCoaAudit(state: GameState): CoaReport | null {
 	const coaPlayer = state.playerRoles.find((pr) => pr.role.type === 'coa');
 	if (!coaPlayer) return null;
-	const lastProject = state.project.selectedProject;
 
-	let kickbackOccurred = false;
-	if (lastProject && state.project.result === 'success') {
-		for (const vote of state.project.votes) {
-			const playerRole = state.playerRoles.find((pr) => pr.participantId === vote.participantId);
-			if (playerRole?.role.type === 'corrupt-politician') {
-				kickbackOccurred = true;
-				break;
-			}
-		}
-	}
+	// Read the snapshot captured when the project resolved, not the live project
+	// state (which may have been reset or replaced by the time the audit is sent).
+	const snapshot = state.lastResolvedAudit ?? null;
+	const projectName = snapshot?.projectName ?? 'No project last year';
+	const kickbackOccurred = snapshot?.kickbackOccurred ?? false;
 
 	const report: CoaReport = {
 		year: state.trackers.year,
-		projectName: lastProject?.name ?? 'No project last year',
+		projectName,
 		kickbackOccurred,
 		silenced: state.coaSilencedThisYear
 	};
 
 	const auditEntry: AuditEntry = {
 		year: state.trackers.year,
-		projectName: lastProject?.name ?? 'No project last year',
+		projectName,
 		kickbackOccurred
 	};
 	state.audits = [...state.audits, auditEntry];

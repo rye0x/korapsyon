@@ -52,13 +52,24 @@ function createRoomStore() {
 		Object.assign(state, next);
 	}
 
+	/** Session key. Stored in **localStorage** (NOT sessionStorage) so it survives
+	 *  a full browser/app kill — e.g. a phone dying mid-game — which is what lets
+	 *  the room page auto-reconnect on reopen instead of bouncing to home. The
+	 *  optional dev `?seat=` suffix keeps multiple test players in one browser
+	 *  isolated (matches the reclaim-token namespacing in ws-client). */
+	function sessionKey(): string {
+		if (!browser) return SESSION_STORAGE_KEY;
+		const seat = sessionStorage.getItem('corruption_seat');
+		return seat ? `${SESSION_STORAGE_KEY}:${seat}` : SESSION_STORAGE_KEY;
+	}
+
 	function saveSession(session: StoredSession): void {
-		if (browser) sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+		if (browser) localStorage.setItem(sessionKey(), JSON.stringify(session));
 	}
 
 	function getStoredSession(): StoredSession | null {
 		if (!browser) return null;
-		const stored = sessionStorage.getItem(SESSION_STORAGE_KEY);
+		const stored = localStorage.getItem(sessionKey());
 		if (!stored) return null;
 		try {
 			return JSON.parse(stored) as StoredSession;
@@ -68,7 +79,11 @@ function createRoomStore() {
 	}
 
 	function clearStoredSession(): void {
-		if (browser) sessionStorage.removeItem(SESSION_STORAGE_KEY);
+		if (browser) {
+			localStorage.removeItem(sessionKey());
+			// Clean up any legacy session left in sessionStorage by older builds.
+			sessionStorage.removeItem(SESSION_STORAGE_KEY);
+		}
 	}
 
 	let getGameStateForSync: (() => ExportedGameState | null) | null = null;
@@ -236,14 +251,16 @@ function createRoomStore() {
 			},
 			onPeerPresence: (participantId, online) => {
 				setParticipantPresence(participantId, online);
-				// A reconnecting participant (reclaim) no longer fires peer-joined,
-				// so the admin must re-push authoritative state here — otherwise a
-				// mid-game refresh rejoins with a blank board.
+				// Returning PLAYERS are synced authoritatively by the server
+				// (state-sync from the engine). The admin only needs to re-push
+				// SPECTATOR state here, since the server doesn't generate
+				// spectator-sync. (Avoids a stale admin-mirror overwriting the
+				// server's authoritative player sync.)
 				if (online && state.isAdmin) {
 					const participant = state.participants.find(
 						(p) => p.id === participantId || p.peerId === participantId
 					);
-					if (participant) pushFreshStateToConn(participant);
+					if (participant?.isSpectator) pushFreshStateToConn(participant);
 				}
 			},
 			onParticipantListReceived: (participants) => {

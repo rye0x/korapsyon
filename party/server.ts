@@ -1,7 +1,8 @@
 import type * as Party from 'partykit/server';
-import type { ClientEnvelope, ServerEnvelope, ParticipantInfo } from '../shared/protocol';
-import { Room } from './room';
+import type { ClientEnvelope, ServerEnvelope, ParticipantInfo, PeerMessage } from '../shared/protocol';
+import { Room, type RoomSnapshot } from './room';
 import { handleGameCommand } from './game-commands';
+import { exportGameState } from './game-engine';
 
 /** Per-connection state PartyKit persists alongside each socket. */
 type ConnState = { participantId: string | null };
@@ -41,6 +42,18 @@ export default class GameServer implements Party.Server {
 
 	async onStart() {
 		this.created = (await this.room.storage.get<boolean>('created')) ?? false;
+		// Restore authoritative state after a hibernation/eviction so reclaim works
+		// and an in-progress game survives. Participants come back as "offline"
+		// until their sockets reconnect.
+		const snapshot = await this.room.storage.get<RoomSnapshot>('roomState');
+		if (snapshot) this.game.restore(snapshot);
+	}
+
+	/** Write-through persistence. Called after every state-mutating message so an
+	 *  eviction between messages doesn't lose the room. (Timer-driven mutations —
+	 *  phase banners, year advance — persist on the next message.) */
+	private persist(): void {
+		void this.room.storage.put('roomState', this.game.toSnapshot());
 	}
 
 	onConnect(conn: Party.Connection<ConnState>) {
@@ -56,6 +69,7 @@ export default class GameServer implements Party.Server {
 		// offline rather than removing them, so a refresh doesn't look like a
 		// leave. Real removals (`leave`/`kick`/`close-room`) still send peer-left.
 		this.game.broadcast({ kind: 'peer-presence', participantId: pid, online: false }, pid);
+		this.persist();
 	}
 
 	onMessage(message: string | ArrayBuffer, sender: Party.Connection<ConnState>) {
@@ -69,6 +83,7 @@ export default class GameServer implements Party.Server {
 		}
 		try {
 			this.handleEnvelope(env, sender);
+			this.persist();
 		} catch (err) {
 			console.error('[party] handler error', err);
 			send(sender, { kind: 'error', code: 'INTERNAL_ERROR', message: 'Server error' });
@@ -146,6 +161,29 @@ export default class GameServer implements Party.Server {
 					}
 				}
 
+				// Identity-based rejoin: a person who is demonstrably part of the
+				// running game (a player role, or the admin) may rejoin even if their
+				// reclaim token was lost — e.g. cleared storage, or a token that
+				// didn't survive. This is the safety net behind "rejoin says game in
+				// progress even though I'm in the game".
+				if (
+					!info &&
+					env.payload.persistedParticipantId &&
+					room.isKnownParticipant(env.payload.persistedParticipantId)
+				) {
+					const pid = env.payload.persistedParticipantId;
+					const result = room.addParticipant({
+						displayName: name,
+						isAdmin: pid === room.adminParticipantId,
+						isSpectator: room.getParticipant(pid)?.isSpectator ?? false,
+						participantId: pid,
+						conn: sender
+					});
+					info = result.info;
+					reclaimToken = result.reclaimToken;
+					didReclaim = true;
+				}
+
 				if (!info) {
 					// Lobby-only gate for brand-new joiners (no valid reclaim).
 					if (!room.canAcceptNewJoin(env.payload.isSpectator ?? false)) {
@@ -197,6 +235,11 @@ export default class GameServer implements Party.Server {
 				} else {
 					room.broadcast({ kind: 'peer-joined', participant: info }, info.id);
 				}
+
+				// Server-authoritative sync: if the game is in progress and this is a
+				// returning player, push the authoritative state straight from the
+				// engine — don't rely on the admin's (possibly stale) mirror.
+				this.syncRejoiningPlayer(info.id);
 				return;
 			}
 
@@ -320,10 +363,37 @@ export default class GameServer implements Party.Server {
 		sender.setState({ participantId: null });
 	}
 
+	/** Push authoritative game state to a player who just (re)joined an in-progress
+	 *  game, as a `state-sync` relay from the server. Mirrors the payload the admin
+	 *  client used to push, but sourced from the authoritative engine state so it's
+	 *  never stale. No-op in lobby, for the admin, or for spectators (the admin
+	 *  still handles spectator-sync). */
+	private syncRejoiningPlayer(participantId: string): void {
+		const game = this.game.game;
+		if (game.phase === 'lobby') return;
+		if (participantId === this.game.adminParticipantId) return;
+		const participant = this.game.getParticipant(participantId);
+		if (!participant || participant.isSpectator) return;
+		const playerRole = game.playerRoles.find((pr) => pr.participantId === participantId) ?? null;
+		if (!playerRole) return;
+
+		const message: PeerMessage = {
+			type: 'state-sync',
+			payload: {
+				gameState: exportGameState(game),
+				localRole: playerRole,
+				participants: this.game.listParticipants()
+			},
+			timestamp: Date.now()
+		};
+		this.game.relayTo(participantId, '__server__', message);
+	}
+
 	private disposeRoom(): void {
 		this.game.dispose();
 		this.created = false;
 		void this.room.storage.delete('created');
+		void this.room.storage.delete('roomState');
 	}
 }
 

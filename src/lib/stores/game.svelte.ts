@@ -259,10 +259,12 @@ function createGameStore() {
 
 	// --- Admin actions (forwarded to server) ---
 
-	function startGame(): boolean {
+	function startGame(
+		roleAssignments?: Array<{ participantId: string; roleType: RoleType }>
+	): boolean {
 		if (!roomStore.isAdmin || !canStartGame()) return false;
 		state.isStarting = true;
-		wsClient.sendGameCommand({ kind: 'admin-start-game' });
+		wsClient.sendGameCommand({ kind: 'admin-start-game', roleAssignments });
 		// Server validates and broadcasts game-start; isStarting clears on receive.
 		return true;
 	}

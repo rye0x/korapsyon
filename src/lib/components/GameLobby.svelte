@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { roomStore } from '$lib/stores/room.svelte';
 	import { gameStore, MIN_PLAYERS, MAX_PLAYERS } from '$lib/stores/game.svelte';
+	import { getRoleDistribution } from '$lib/types/game';
+	import type { RoleType } from '$lib/types/game';
 	import { Button } from '$lib/components/ui/button';
 	import * as Card from '$lib/components/ui/card';
+	import LobbyRoleAssignment from '$lib/components/LobbyRoleAssignment.svelte';
 	import { cn } from '$lib/utils';
 	import { dev } from '$app/environment';
 	import Play from '@lucide/svelte/icons/play';
@@ -14,7 +17,7 @@
 	import UserMinus from '@lucide/svelte/icons/user-minus';
 
 	interface Props {
-		onStartGame: () => void;
+		onStartGame: (roleAssignments?: Array<{ participantId: string; roleType: RoleType }>) => void;
 	}
 
 	let { onStartGame }: Props = $props();
@@ -24,6 +27,77 @@
 	const canStart = $derived(gameStore.canStart);
 	const isStarting = $derived(gameStore.isStarting);
 	const isAdmin = $derived(roomStore.isAdmin);
+
+	// --- Role assignment mode (admin only) ---
+	let roleMode = $state<'random' | 'manual'>('random');
+	let assignments = $state<Record<string, RoleType>>({});
+
+	const players = $derived(
+		roomStore.participants.filter((p) => !p.isAdmin && !p.isSpectator)
+	);
+	const anyOffline = $derived(players.some((p) => p.online === false));
+	const required = $derived(getRoleDistribution(playerCount));
+
+	const counts = $derived.by(() => {
+		const c: Record<RoleType, number> = {
+			'good-politician': 0,
+			'corrupt-politician': 0,
+			lawyer: 0,
+			ombudsperson: 0,
+			coa: 0,
+			citizen: 0
+		};
+		for (const p of players) {
+			const r = assignments[p.id];
+			if (r) c[r] += 1;
+		}
+		return c;
+	});
+
+	const countsMatch = $derived(
+		(Object.keys(required) as RoleType[]).every((r) => counts[r] === required[r])
+	);
+	const allAssigned = $derived(players.every((p) => assignments[p.id] != null));
+	const manualValid = $derived(allAssigned && countsMatch && !anyOffline);
+
+	/** Seed a valid default assignment (special roles first, rest citizens) so the
+	 *  admin starts from a balanced layout and only tweaks who gets what. */
+	function seedAssignments(): void {
+		const pool: RoleType[] = [];
+		for (const role of Object.keys(required) as RoleType[]) {
+			for (let i = 0; i < required[role]; i++) pool.push(role);
+		}
+		const next: Record<string, RoleType> = {};
+		players.forEach((p, i) => {
+			next[p.id] = pool[i] ?? 'citizen';
+		});
+		assignments = next;
+	}
+
+	/** Keep the assignment map in step with the roster without discarding the
+	 *  admin's edits: drop players who left, give any new player a default. */
+	function reconcileAssignments(): void {
+		const next: Record<string, RoleType> = {};
+		for (const p of players) next[p.id] = assignments[p.id] ?? 'citizen';
+		assignments = next;
+	}
+
+	function handleStart(): void {
+		if (roleMode === 'manual') {
+			onStartGame(players.map((p) => ({ participantId: p.id, roleType: assignments[p.id] })));
+		} else {
+			onStartGame();
+		}
+	}
+
+	$effect(() => {
+		if (roleMode !== 'manual') return;
+		// First entry into manual mode → seed a balanced default. Later roster
+		// changes → reconcile but preserve existing picks.
+		if (Object.keys(assignments).length === 0) seedAssignments();
+		else if (players.some((p) => assignments[p.id] == null) ||
+			Object.keys(assignments).length !== players.length) reconcileAssignments();
+	});
 
 	const progressPercentage = $derived(
 		Math.min(100, (playerCount / MIN_PLAYERS) * 100)
@@ -91,35 +165,73 @@
 			</div>
 		</div>
 
-		<div class="bg-muted/40 border-border/60 rounded-lg border p-3">
-			<h4 class="brand-label text-foreground mb-2 text-xs">Role Distribution</h4>
-			<div class="text-muted-foreground grid grid-cols-2 gap-2 text-xs">
-				<div class="flex justify-between">
-					<span>Good Politicians</span>
-					<span class="font-medium text-emerald-600">2</span>
-				</div>
-				<div class="flex justify-between">
-					<span>Corrupt Politicians</span>
-					<span class="font-medium text-[color:var(--color-brand-crimson)]">3</span>
-				</div>
-				<div class="flex justify-between">
-					<span>Lawyer</span>
-					<span class="font-medium text-emerald-600">1</span>
-				</div>
-				<div class="flex justify-between">
-					<span>Ombudsperson</span>
-					<span class="font-medium text-emerald-600">1</span>
-				</div>
-				<div class="flex justify-between">
-					<span>COA</span>
-					<span class="font-medium text-emerald-600">1</span>
-				</div>
-				<div class="flex justify-between">
-					<span>Citizens</span>
-					<span class="font-medium text-[color:var(--color-brand-indigo)]">{Math.max(0, playerCount - 8)}</span>
+		{#if isAdmin}
+			<!-- Role assignment mode toggle (admin only) -->
+			<div class="grid grid-cols-2 gap-2">
+				<button
+					type="button"
+					class="rounded-lg border p-2 text-sm transition-colors {roleMode === 'random'
+						? 'border-[color:var(--color-brand-gold)]/60 bg-[color:var(--color-brand-gold)]/8 font-medium'
+						: 'text-muted-foreground hover:bg-muted/50'}"
+					onclick={() => (roleMode = 'random')}
+				>
+					Random
+				</button>
+				<button
+					type="button"
+					class="rounded-lg border p-2 text-sm transition-colors {roleMode === 'manual'
+						? 'border-[color:var(--color-brand-gold)]/60 bg-[color:var(--color-brand-gold)]/8 font-medium'
+						: 'text-muted-foreground hover:bg-muted/50'}"
+					onclick={() => (roleMode = 'manual')}
+				>
+					Admin pick
+				</button>
+			</div>
+		{/if}
+
+		{#if isAdmin && roleMode === 'manual'}
+			<LobbyRoleAssignment {players} bind:assignments {required} {counts} />
+			{#if anyOffline}
+				<p class="text-brand-crimson flex items-center gap-1.5 text-xs">
+					<AlertCircle class="h-3.5 w-3.5" />
+					All players must be online to start in Admin-pick mode.
+				</p>
+			{:else if !countsMatch}
+				<p class="text-muted-foreground text-xs italic">
+					Adjust roles until every count matches the required distribution.
+				</p>
+			{/if}
+		{:else}
+			<div class="bg-muted/40 border-border/60 rounded-lg border p-3">
+				<h4 class="brand-label text-foreground mb-2 text-xs">Role Distribution</h4>
+				<div class="text-muted-foreground grid grid-cols-2 gap-2 text-xs">
+					<div class="flex justify-between">
+						<span>Good Politicians</span>
+						<span class="font-medium text-emerald-600">{required['good-politician']}</span>
+					</div>
+					<div class="flex justify-between">
+						<span>Corrupt Politicians</span>
+						<span class="font-medium text-[color:var(--color-brand-crimson)]">{required['corrupt-politician']}</span>
+					</div>
+					<div class="flex justify-between">
+						<span>Lawyer</span>
+						<span class="font-medium text-emerald-600">{required.lawyer}</span>
+					</div>
+					<div class="flex justify-between">
+						<span>Ombudsperson</span>
+						<span class="font-medium text-emerald-600">{required.ombudsperson}</span>
+					</div>
+					<div class="flex justify-between">
+						<span>COA</span>
+						<span class="font-medium text-emerald-600">{required.coa}</span>
+					</div>
+					<div class="flex justify-between">
+						<span>Citizens</span>
+						<span class="font-medium text-[color:var(--color-brand-indigo)]">{required.citizen}</span>
+					</div>
 				</div>
 			</div>
-		</div>
+		{/if}
 
 		{#if dev && isAdmin}
 			<div class="flex gap-2">
@@ -146,8 +258,8 @@
 
 		{#if isAdmin}
 			<Button
-				onclick={onStartGame}
-				disabled={!canStart || isStarting}
+				onclick={handleStart}
+				disabled={!canStart || isStarting || (roleMode === 'manual' && !manualValid)}
 				size="lg"
 				class="brand-label w-full gap-2"
 			>

@@ -92,6 +92,14 @@ export function createProjectActions(state: GameState, _deps: ProjectDeps) {
 		wsClient.sendGameCommand({ kind: 'player-submit-vote', vote });
 	}
 
+	/** Admin casts a committee member's vote on their behalf (fallback for a
+	 *  player who can't vote due to technical difficulties). */
+	function adminCastVote(participantId: string, vote: VoteChoice): boolean {
+		if (!roomStore.isAdmin) return false;
+		wsClient.sendGameCommand({ kind: 'admin-cast-vote', participantId, vote });
+		return true;
+	}
+
 	function receiveVoteSubmitted(vote: CommitteeVote): void {
 		if (!state.project.committeeIds.includes(vote.participantId)) return;
 		if (state.project.votes.find((v) => v.participantId === vote.participantId)) return;
@@ -140,6 +148,7 @@ export function createProjectActions(state: GameState, _deps: ProjectDeps) {
 		initiateVoting,
 		receiveVoteRequest,
 		submitVote,
+		adminCastVote,
 		receiveVoteSubmitted,
 		receiveProjectResolved,
 		receiveProjectPhaseUpdate,

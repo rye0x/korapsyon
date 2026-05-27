@@ -122,6 +122,10 @@ export interface GameState {
 	showNightAction: boolean;
 	showCoaInbox: boolean;
 	cinematicOverlay: CinematicOverlay | null;
+	/** Snapshot of the most recently resolved project, captured at resolution
+	 *  time. The COA audit reads this so it always reports on the correct project
+	 *  even after the live `project` state is reset or a new year begins. */
+	lastResolvedAudit?: { year: number; projectName: string; kickbackOccurred: boolean } | null;
 }
 
 export interface WinResult {
@@ -240,6 +244,20 @@ export const BALANCE = {
 	PUBLIC_SPENDING_TARGET_PER_PLAYER: 24 / 13,
 	CORRUPTION_FUND_TARGET_PER_PLAYER: 20 / 13
 } as const;
+
+/** The fixed role distribution for a given player count: the 8 special roles
+ *  plus the remaining seats as citizens. Single source of truth for both the
+ *  random generator and the admin-pick validator/lobby tally. */
+export function getRoleDistribution(playerCount: number): Record<RoleType, number> {
+	return {
+		'good-politician': 2,
+		'corrupt-politician': 3,
+		lawyer: 1,
+		ombudsperson: 1,
+		coa: 1,
+		citizen: Math.max(0, playerCount - FIXED_ROLES_COUNT)
+	};
+}
 
 export function computeTargets(playerCount: number): {
 	publicSpendingTarget: number;

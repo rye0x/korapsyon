@@ -6,12 +6,14 @@
 	import Briefcase from '@lucide/svelte/icons/briefcase';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import FileText from '@lucide/svelte/icons/file-text';
 
 	interface Props {
 		onResumeProjectSelection?: () => void;
+		onOpenCoaInbox?: () => void;
 	}
 
-	let { onResumeProjectSelection }: Props = $props();
+	let { onResumeProjectSelection, onOpenCoaInbox }: Props = $props();
 
 	let roleExpanded = $state(false);
 	let presidentExpanded = $state(false);
@@ -92,6 +94,37 @@
 			showCorrupt={isCorrupt}
 			label={isGoodPolitician ? 'Your Progress' : isCorrupt ? 'Corruption Fund' : ''}
 		/>
+
+		{#if isCoa}
+			{@const reportCount = gameStore.coaInbox.length}
+			<div
+				class="rounded-xl border border-[color:var(--color-brand-indigo)]/30 bg-[color:var(--color-brand-indigo)]/8 p-3"
+			>
+				<div class="flex items-center justify-between gap-3">
+					<div class="flex items-center gap-2 min-w-0">
+						<FileText class="h-4 w-4 shrink-0 text-[color:var(--color-brand-indigo)]" />
+						<div class="min-w-0">
+							<p class="brand-label text-[color:var(--color-brand-indigo)] text-xs">Audit Logs</p>
+							<p class="text-muted-foreground text-[0.7rem] italic truncate">
+								{reportCount > 0
+									? `${reportCount} report${reportCount === 1 ? '' : 's'} received`
+									: 'No reports yet'}
+							</p>
+						</div>
+					</div>
+					<Button
+						size="sm"
+						variant="outline"
+						class="shrink-0 gap-1.5 border-[color:var(--color-brand-indigo)]/40 text-[color:var(--color-brand-indigo)]"
+						disabled={reportCount === 0}
+						onclick={() => onOpenCoaInbox?.()}
+					>
+						<FileText class="h-4 w-4" />
+						View Audit Logs
+					</Button>
+				</div>
+			</div>
+		{/if}
 
 		{#if isLocalPresident}
 			<!-- Presidential powers (text only). Portrait reserved for the View Role dialog. -->

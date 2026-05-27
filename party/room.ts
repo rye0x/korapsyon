@@ -20,6 +20,19 @@ interface ParticipantRecord {
 	disconnectedAt: number | null;
 }
 
+/** Serializable room state for Durable Object storage (survives hibernation /
+ *  eviction). Live `conn` sockets are intentionally omitted — they're rebuilt as
+ *  participants reconnect. */
+export interface RoomSnapshot {
+	participants: Array<{
+		info: ParticipantInfo;
+		reclaimToken: string;
+		disconnectedAt: number | null;
+	}>;
+	adminId: string | null;
+	game: GameState;
+}
+
 /**
  * One game room. On PartyKit there is exactly **one Room per party instance**
  * (the party id is the room code), so there is no RoomRegistry, no
@@ -212,5 +225,42 @@ export class Room {
 		this.participants.clear();
 		this.adminId = null;
 		Object.assign(this.game, createInitialGameState());
+	}
+
+	/** Capture serializable state for persistence (omits live sockets). */
+	toSnapshot(): RoomSnapshot {
+		return {
+			participants: [...this.participants.values()].map((r) => ({
+				info: r.info,
+				reclaimToken: r.reclaimToken,
+				disconnectedAt: r.disconnectedAt
+			})),
+			adminId: this.adminId,
+			game: this.game
+		};
+	}
+
+	/** Rebuild from a persisted snapshot after a hibernation/eviction. Everyone is
+	 *  marked offline (no live socket) until they reconnect and reclaim their seat. */
+	restore(snapshot: RoomSnapshot): void {
+		this.participants.clear();
+		for (const p of snapshot.participants) {
+			this.participants.set(p.info.id, {
+				info: { ...p.info, online: false },
+				reclaimToken: p.reclaimToken,
+				conn: null,
+				disconnectedAt: p.disconnectedAt ?? Date.now()
+			});
+		}
+		this.adminId = snapshot.adminId;
+		Object.assign(this.game, snapshot.game);
+	}
+
+	/** True if this participant id belongs to the current game (a player role or
+	 *  the admin) — used to allow identity-based rejoin when a reclaim token is
+	 *  missing/lost but the person is demonstrably part of the running game. */
+	isKnownParticipant(participantId: string): boolean {
+		if (participantId === this.adminId) return true;
+		return this.game.playerRoles.some((pr) => pr.participantId === participantId);
 	}
 }

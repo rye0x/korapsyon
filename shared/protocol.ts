@@ -5,6 +5,8 @@
  * server understanding of the inner `type` and payload.
  */
 
+import type { RoleType } from './game';
+
 /** Opaque game-layer envelope. Carries the existing client message protocol. */
 export interface PeerMessage {
 	type: string;
@@ -48,7 +50,10 @@ export interface CreateRoomPayload {
  */
 export type GameCommand =
 	// --- Admin-only commands ---
-	| { kind: 'admin-start-game' }
+	/** Start the game. With no `roleAssignments`, roles are assigned randomly.
+	 *  With `roleAssignments` (admin-pick mode), each player's role is set
+	 *  explicitly — the server validates it against the standard distribution. */
+	| { kind: 'admin-start-game'; roleAssignments?: Array<{ participantId: string; roleType: RoleType }> }
 	| { kind: 'admin-set-president'; participantId: string }
 	| { kind: 'admin-end-presidency' }
 	| { kind: 'admin-send-message'; toParticipantId: string; toName: string; message: string }
@@ -68,6 +73,9 @@ export type GameCommand =
 	| { kind: 'admin-advance-year' }
 	| { kind: 'admin-enter-phase'; phase: 'day' | 'night' }
 	| { kind: 'admin-change-role'; participantId: string; newRoleType: string }
+	/** Cast a committee member's vote on their behalf (fallback for a player with
+	 *  technical difficulties, so voting isn't blocked waiting on them). */
+	| { kind: 'admin-cast-vote'; participantId: string; vote: 'support' | 'oppose' }
 	| { kind: 'admin-end-game' }
 	// --- Player commands ---
 	| { kind: 'player-select-project'; projectId: string }

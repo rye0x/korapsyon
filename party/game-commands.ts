@@ -38,7 +38,7 @@ export function handleGameCommand(
 
 	switch (command.kind) {
 		case 'admin-start-game':
-			return handleStartGame(room);
+			return handleStartGame(room, command.roleAssignments);
 		case 'admin-set-president':
 			return handleSetPresident(room, command.participantId);
 		case 'admin-end-presidency':
@@ -77,6 +77,8 @@ export function handleGameCommand(
 			return enterPhase(room, command.phase);
 		case 'admin-change-role':
 			return handleChangeRole(room, command.participantId, command.newRoleType as RoleType);
+		case 'admin-cast-vote':
+			return submitVoteFor(room, command.participantId, command.vote);
 		case 'admin-end-game':
 			return handleEndGame(room);
 		case 'player-select-project':
@@ -177,9 +179,12 @@ function evaluateAndBroadcastWin(room: Room): void {
 // Handlers
 // =============================================================================
 
-function handleStartGame(room: Room): void {
+function handleStartGame(
+	room: Room,
+	manualRoles?: Array<{ participantId: string; roleType: RoleType }>
+): void {
 	const players = room.listPlayers();
-	const result = engine.startGame(room.game, players);
+	const result = engine.startGame(room.game, players, manualRoles);
 	if (!result.ok || !result.roleAssignments) {
 		if (room.adminParticipantId) {
 			room.sendTo(room.adminParticipantId, {
@@ -403,10 +408,17 @@ function handleInitiateVoting(room: Room): void {
 }
 
 function handlePlayerSubmitVote(room: Room, senderId: string, vote: VoteChoice): void {
-	const participant = room.getParticipant(senderId);
+	submitVoteFor(room, senderId, vote);
+}
+
+/** Record a committee member's vote and, once complete, resolve the project.
+ *  Shared by `player-submit-vote` (voter = sender) and `admin-cast-vote`
+ *  (voter = the committee member the admin is voting for). */
+function submitVoteFor(room: Room, voterId: string, vote: VoteChoice): void {
+	const participant = room.getParticipant(voterId);
 	if (!participant) return;
 	const voteRecord: CommitteeVote = {
-		participantId: senderId,
+		participantId: voterId,
 		participantName: participant.name,
 		vote
 	};
