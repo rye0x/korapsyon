@@ -193,6 +193,34 @@ export class Room {
 		return true;
 	}
 
+	/** True when the admin seat is effectively unattended: either no admin set,
+	 *  or the current admin's socket has been gone for at least `graceMs`.
+	 *  Used to gate `claim-admin` so a wifi blip can't be race-claimed. */
+	isAdminAbsent(graceMs: number): boolean {
+		if (this.adminId === null) return true;
+		const rec = this.participants.get(this.adminId);
+		if (!rec) return true;
+		if (rec.conn) return false;
+		if (rec.disconnectedAt === null) return false;
+		return Date.now() - rec.disconnectedAt >= graceMs;
+	}
+
+	/** Force the admin role onto a specific participant — used by `claim-admin`
+	 *  when the seat is vacant or stale. Returns true on success, false if the
+	 *  target doesn't exist or is a spectator. Unlike `transferAdmin`, this does
+	 *  not require the previous admin to still be present. */
+	claimAdmin(newAdminId: string): boolean {
+		const target = this.participants.get(newAdminId);
+		if (!target || target.info.isSpectator) return false;
+		if (this.adminId && this.adminId !== newAdminId) {
+			const oldAdmin = this.participants.get(this.adminId);
+			if (oldAdmin) oldAdmin.info.isAdmin = false;
+		}
+		target.info.isAdmin = true;
+		this.adminId = newAdminId;
+		return true;
+	}
+
 	/** If the admin seat is vacant, promote the oldest non-spectator to admin.
 	 *  Prefers a currently-connected candidate so the new admin can act
 	 *  immediately, but falls back to the oldest offline seat if everyone is

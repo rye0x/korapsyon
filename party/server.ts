@@ -4,6 +4,12 @@ import { Room, type RoomSnapshot } from './room';
 import { handleGameCommand } from './game-commands';
 import { exportGameState } from './game-engine';
 
+/** How long the admin's socket must be gone before another player can claim the
+ *  admin role. Short enough that an abandoned room isn't stuck for long; long
+ *  enough that a wifi blip / refresh on the admin's device can't be race-claimed
+ *  by a player. */
+const ADMIN_CLAIM_GRACE_MS = 15 * 1000;
+
 /** Per-connection state PartyKit persists alongside each socket. */
 type ConnState = { participantId: string | null };
 
@@ -327,6 +333,49 @@ export default class GameServer implements Party.Server {
 				return;
 			}
 
+			case 'claim-admin': {
+				const pid = sender.state?.participantId;
+				if (!pid) {
+					send(sender, { kind: 'error', code: 'NOT_IN_ROOM', message: 'Not in a room' });
+					return;
+				}
+				if (pid === room.adminParticipantId) {
+					// Already admin — nothing to do.
+					return;
+				}
+				const participant = room.getParticipant(pid);
+				if (!participant || participant.isSpectator) {
+					send(sender, { kind: 'error', code: 'NOT_IN_ROOM', message: 'Spectators cannot host' });
+					return;
+				}
+				// Lobby-only: mid-game, a promoted player would lack admin-level
+				// state (committee tracking, vote ledger, etc.) that the existing
+				// admin-transfer peer flow ships explicitly. Until there's a
+				// server-driven equivalent, refuse the claim once the game starts.
+				if (room.game.phase !== 'lobby') {
+					send(sender, {
+						kind: 'error',
+						code: 'GAME_IN_PROGRESS',
+						message: 'Host can only be claimed in the lobby.'
+					});
+					return;
+				}
+				if (!room.isAdminAbsent(ADMIN_CLAIM_GRACE_MS)) {
+					send(sender, {
+						kind: 'error',
+						code: 'ADMIN_PRESENT',
+						message: 'The current host is still here. Wait a moment before claiming.'
+					});
+					return;
+				}
+				if (!room.claimAdmin(pid)) {
+					send(sender, { kind: 'error', code: 'TARGET_NOT_FOUND', message: 'Cannot claim host' });
+					return;
+				}
+				room.broadcast({ kind: 'admin-changed', newAdminParticipantId: pid });
+				return;
+			}
+
 			case 'admin-transfer': {
 				const pid = sender.state?.participantId;
 				if (!pid) return;
@@ -361,7 +410,11 @@ export default class GameServer implements Party.Server {
 		const wasAdmin = this.game.adminParticipantId === pid;
 		this.game.dropParticipant(pid);
 		this.game.broadcast({ kind: 'peer-left', participantId: pid });
-		if (wasAdmin) {
+		// Auto-promotion is intentionally limited to the lobby. Mid-game, a freshly
+		// promoted player would lack admin-only state (committee, vote ledger,
+		// pending project) and would render a broken admin UI; the existing
+		// `admin-transfer` peer flow is the right path for that case.
+		if (wasAdmin && this.game.game.phase === 'lobby') {
 			const newAdminId = this.game.promoteAdminIfMissing();
 			if (newAdminId) {
 				this.game.broadcast({ kind: 'admin-changed', newAdminParticipantId: newAdminId });

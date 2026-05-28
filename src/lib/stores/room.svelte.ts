@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { toast } from 'svelte-sonner';
 import { wsClient } from '$lib/services/ws-client.svelte';
 import type { ConnectionStatus, YouWereKickedPayload, ConnHandle } from '$lib/services/ws-client.svelte';
 import type {
@@ -236,6 +237,48 @@ function createRoomStore() {
 		pushFreshStateToConn(participant);
 	}
 
+	/** Server told us the admin seat changed (auto-promotion on host leave, or a
+	 *  `claim-admin` from another player). Flip the `isAdmin` flags on the
+	 *  participants list and, if we are the new (or former) admin, update local
+	 *  state and the persisted session so a refresh keeps the right role.
+	 *  The dedicated `admin-transfer` peer flow has its own handler — this only
+	 *  covers server-initiated promotions. */
+	function handleAdminChanged(newAdminParticipantId: string): void {
+		if (adminTransferInProgress) return;
+		const localId = state.localParticipant?.id;
+		state.participants = state.participants.map((p) => {
+			if (p.id === newAdminParticipantId) return { ...p, isAdmin: true };
+			if (p.isAdmin) return { ...p, isAdmin: false };
+			return p;
+		});
+		if (!localId) return;
+		if (localId === newAdminParticipantId && !state.isAdmin) {
+			state.isAdmin = true;
+			state.localParticipant = { ...state.localParticipant!, isAdmin: true };
+			if (state.code) {
+				saveSession({
+					code: state.code,
+					participantId: localId,
+					participantName: state.localParticipant.name,
+					isAdmin: true,
+					joinedAt: state.localParticipant.joinedAt
+				});
+			}
+		} else if (localId !== newAdminParticipantId && state.isAdmin) {
+			state.isAdmin = false;
+			state.localParticipant = { ...state.localParticipant!, isAdmin: false };
+			if (state.code) {
+				saveSession({
+					code: state.code,
+					participantId: localId,
+					participantName: state.localParticipant.name,
+					isAdmin: false,
+					joinedAt: state.localParticipant.joinedAt
+				});
+			}
+		}
+	}
+
 	function setupClientCallbacks() {
 		wsClient.setCallbacks({
 			onParticipantJoin: (participant) => {
@@ -299,6 +342,13 @@ function createRoomStore() {
 				if (state.code) state.isReconnecting = true;
 			},
 			onKicked: (payload) => handleKicked(payload),
+			onAdminChanged: (newAdminId) => handleAdminChanged(newAdminId),
+			onError: (_code, message) => {
+				// Surface server-side rejections (ADMIN_PRESENT, NOT_ADMIN, etc.) so the
+				// player sees why their action didn't take effect. Connection-level
+				// failures still go through the connection-status path.
+				if (browser) toast.error(message);
+			},
 			onPresidentUpdate: (presidentId) => presidentUpdateCallback?.(presidentId),
 			onAdminMessage: (message) => adminMessageCallback?.(message),
 			onProjectSelectionRequest: (payload) => projectSelectionRequestCallback?.(payload),
@@ -767,6 +817,15 @@ function createRoomStore() {
 		return true;
 	}
 
+	/** Ask the server to grant us the admin role because the current host is
+	 *  gone (vacant seat) or has been offline past the server's grace window.
+	 *  The server validates — if the host is still here we get an
+	 *  `ADMIN_PRESENT` error; the UI surfaces it as a toast. On success the
+	 *  server broadcasts `admin-changed`, which `handleAdminChanged` picks up. */
+	function claimAdmin(): void {
+		wsClient.claimAdmin();
+	}
+
 	async function acceptAdminTransfer(payload: AdminTransferPayload): Promise<boolean> {
 		adminTransferInProgress = true;
 		const { roomCode, participants } = payload;
@@ -838,6 +897,7 @@ function createRoomStore() {
 		setGameCallbacks,
 		transferAdmin,
 		acceptAdminTransfer,
+		claimAdmin,
 		setGameStateGetter(getter: () => ExportedGameState | null) {
 			getGameStateForSync = getter;
 		},

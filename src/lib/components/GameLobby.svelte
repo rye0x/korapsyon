@@ -27,6 +27,27 @@
 	const canStart = $derived(gameStore.canStart);
 	const isStarting = $derived(gameStore.isStarting);
 	const isAdmin = $derived(roomStore.isAdmin);
+	const localIsSpectator = $derived(roomStore.localParticipant?.isSpectator ?? false);
+	/** No admin in the list, or admin is offline. Either is a candidate for
+	 *  a non-spectator player to claim the host seat. */
+	const adminAbsent = $derived(
+		!roomStore.participants.some((p) => p.isAdmin && p.online !== false)
+	);
+	const canOfferClaim = $derived(!isAdmin && !localIsSpectator && adminAbsent);
+	let claiming = $state(false);
+
+	async function handleClaimAdmin(): Promise<void> {
+		if (claiming) return;
+		claiming = true;
+		try {
+			roomStore.claimAdmin();
+		} finally {
+			// Re-enable shortly after — the server response (admin-changed or error)
+			// arrives on its own; this just debounces double-clicks. If it succeeds,
+			// the button stops rendering because `isAdmin` flips.
+			setTimeout(() => (claiming = false), 1500);
+		}
+	}
 
 	// --- Role assignment mode (admin only) ---
 	let roleMode = $state<'random' | 'manual'>('random');
@@ -276,6 +297,28 @@
 				<Loader2 class="h-4 w-4 animate-spin" />
 				Waiting for moderator to start…
 			</div>
+			{#if canOfferClaim}
+				<div class="space-y-2">
+					<p class="text-muted-foreground text-center text-xs italic">
+						The host seems to be away.
+					</p>
+					<Button
+						variant="outline"
+						size="sm"
+						class="w-full gap-2"
+						onclick={handleClaimAdmin}
+						disabled={claiming}
+					>
+						{#if claiming}
+							<Loader2 class="h-4 w-4 animate-spin" />
+							Taking over…
+						{:else}
+							<UserPlus class="h-4 w-4" />
+							Take over as host
+						{/if}
+					</Button>
+				</div>
+			{/if}
 		{/if}
 	</Card.Content>
 </Card.Root>

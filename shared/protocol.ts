@@ -97,6 +97,10 @@ export type ClientEnvelope =
 	| { kind: 'kick'; targetParticipantId: string; reason?: string }
 	| { kind: 'close-room'; reason?: string }
 	| { kind: 'admin-transfer'; newAdminParticipantId: string }
+	/** A non-admin participant takes over the admin role because the seat is
+	 *  vacant (admin left) or the admin has been offline past the server's
+	 *  grace window. Server validates — no params needed. */
+	| { kind: 'claim-admin' }
 	| { kind: 'ping' }
 	| { kind: 'game-command'; command: GameCommand };
 
@@ -108,6 +112,7 @@ export type ServerErrorCode =
 	| 'NOT_IN_ROOM'
 	| 'TARGET_NOT_FOUND'
 	| 'GAME_IN_PROGRESS'
+	| 'ADMIN_PRESENT'
 	| 'PROTOCOL_ERROR'
 	| 'INTERNAL_ERROR';
 

@@ -575,6 +575,10 @@ function createWsClient() {
 		sendEnvelope({ kind: 'admin-transfer', newAdminParticipantId });
 	}
 
+	function claimAdmin(): void {
+		sendEnvelope({ kind: 'claim-admin' });
+	}
+
 	function sendGameCommand(command: GameCommand): void {
 		sendEnvelope({ kind: 'game-command', command });
 	}
@@ -719,6 +723,7 @@ function createWsClient() {
 		announceJoin,
 		broadcastGameStart,
 		transferAdminTo,
+		claimAdmin,
 		sendGameCommand,
 		disconnectSignaling,
 		destroy,
