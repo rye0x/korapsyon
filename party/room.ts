@@ -193,6 +193,23 @@ export class Room {
 		return true;
 	}
 
+	/** If the admin seat is vacant, promote the oldest non-spectator to admin.
+	 *  Prefers a currently-connected candidate so the new admin can act
+	 *  immediately, but falls back to the oldest offline seat if everyone is
+	 *  disconnected. Returns the new admin id, or null if no promotion happened
+	 *  (seat already filled, or no eligible candidate). */
+	promoteAdminIfMissing(): string | null {
+		if (this.adminId !== null) return null;
+		const eligible = [...this.participants.values()]
+			.filter((p) => !p.info.isSpectator)
+			.sort((a, b) => a.info.joinedAt - b.info.joinedAt);
+		const next = eligible.find((p) => p.conn) ?? eligible[0];
+		if (!next) return null;
+		next.info.isAdmin = true;
+		this.adminId = next.info.id;
+		return next.info.id;
+	}
+
 	sendTo(participantId: string, envelope: ServerEnvelope): boolean {
 		const conn = this.getSocket(participantId);
 		if (!conn || conn.readyState !== WebSocket.OPEN) return false;

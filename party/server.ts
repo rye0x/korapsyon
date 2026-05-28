@@ -358,8 +358,15 @@ export default class GameServer implements Party.Server {
 	private detach(sender: Party.Connection<ConnState>): void {
 		const pid = sender.state?.participantId;
 		if (!pid) return;
+		const wasAdmin = this.game.adminParticipantId === pid;
 		this.game.dropParticipant(pid);
 		this.game.broadcast({ kind: 'peer-left', participantId: pid });
+		if (wasAdmin) {
+			const newAdminId = this.game.promoteAdminIfMissing();
+			if (newAdminId) {
+				this.game.broadcast({ kind: 'admin-changed', newAdminParticipantId: newAdminId });
+			}
+		}
 		sender.setState({ participantId: null });
 	}
 
