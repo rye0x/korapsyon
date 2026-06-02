@@ -210,4 +210,15 @@
 		}
 	}
 
+	/* Grow the menu on large monitors to match the scaled-up hero. */
+	@media (min-width: 1800px) {
+		.nav-links {
+			gap: 1rem;
+		}
+
+		.nav-links :global(.nav-btn) {
+			font-size: clamp(3.25rem, 0.5rem + 3vw, 4.75rem);
+		}
+	}
+
 </style>

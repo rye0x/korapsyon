@@ -190,6 +190,33 @@
 		text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85);
 	}
 
+	/* Scale the hero up on large monitors so it doesn't sit tiny in the
+	   top-left corner. Laptop/tablet/mobile are left untouched. */
+	@media (min-width: 1800px) {
+		.content {
+			gap: clamp(1rem, 1.5vw, 2.25rem);
+			padding-top: clamp(3rem, 5vw, 6rem);
+			padding-left: clamp(3rem, 5vw, 7rem);
+		}
+
+		.info-col {
+			gap: 1.25rem;
+		}
+
+		.prefix-label {
+			font-size: clamp(1.1rem, 0.4rem + 1vw, 1.8rem);
+		}
+
+		.title {
+			font-size: clamp(8rem, 0.5rem + 9vw, 14rem);
+		}
+
+		.subtitle {
+			font-size: clamp(1.35rem, 0.5rem + 1.6vw, 2.4rem);
+			max-width: 44rem;
+		}
+	}
+
 	.version {
 		position: fixed;
 		bottom: 1rem;
