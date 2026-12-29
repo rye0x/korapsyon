@@ -41,6 +41,6 @@ export default defineConfig({
 			},
 		],
 
-		socialLinks: [{ icon: 'github', link: 'https://github.com/rye0x/corruption-197' }]
+		socialLinks: [{ icon: 'github', link: 'https://github.com/rye0x/korapsyon' }]
 	}
 });

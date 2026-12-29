@@ -21,7 +21,7 @@ then promote to `korapsyon` + production.
 ## What goes where
 
 ```
-corruption-197/                   ← repo root, deployed to Vercel as a SvelteKit app
+korapsyon/                        ← repo root, deployed to Vercel as a SvelteKit app
 ├── shared/                       ← protocol + game types (imported by both)
 │   ├── protocol.ts               ← incl. generateRoomCode (moved here for client-side codes)
 │   └── game.ts
