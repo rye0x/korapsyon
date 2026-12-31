@@ -1,5 +1,6 @@
-import type * as Party from 'partykit/server';
+import { routePartykitRequest, Server, type Connection, type WSMessage } from 'partyserver';
 import type { ClientEnvelope, ServerEnvelope, ParticipantInfo, PeerMessage } from '../shared/protocol';
+import { ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '../shared/protocol';
 import { Room, type RoomSnapshot } from './room';
 import { handleGameCommand } from './game-commands';
 import { exportGameState } from './game-engine';
@@ -10,63 +11,53 @@ import { exportGameState } from './game-engine';
  *  by a player. */
 const ADMIN_CLAIM_GRACE_MS = 15 * 1000;
 
-/** Per-connection state PartyKit persists alongside each socket. */
+/** State kept with each socket. It survives hibernation. */
 type ConnState = { participantId: string | null };
 
+interface Env {
+	Main: DurableObjectNamespace<GameServer>;
+	CORS_ORIGIN?: string;
+}
+
+const ROOM_CODE_PATTERN = new RegExp(`^[${ROOM_CODE_ALPHABET}]{${ROOM_CODE_LENGTH}}$`);
+
 /**
- * PartyKit game server. One instance = one room (the party id is the room
- * code). Ports the Fly server's `index.ts` (bootstrap + Origin/CORS check) and
- * `connection.ts` (envelope dispatcher). Authoritative state lives on `this.game`.
+ * Game server. One Durable Object instance = one room (the instance name is the
+ * room code). Authoritative state lives on `this.game`.
  */
-export default class GameServer implements Party.Server {
-	game: Room;
+export class GameServer extends Server<Env> {
+	static options = { hibernate: true };
+
+	game = new Room(this.name, () => this.persist());
 	/** Whether `create-room` has run for this code. Persisted so a fresh
 	 *  Durable Object (someone connecting to a never-created code) still yields
 	 *  ROOM_NOT_FOUND on `join`. */
 	private created = false;
 
-	constructor(readonly room: Party.Room) {
-		this.game = new Room(room.id);
-	}
-
-	/** Origin / CORS gate — the replacement for the old server's upgrade check.
-	 *  `CORS_ORIGIN` is a comma-separated allow-list (or `*`). */
-	static async onBeforeConnect(request: Party.Request, lobby: Party.Lobby) {
-		const origin = request.headers.get('origin') ?? '';
-		const raw = (lobby.env.CORS_ORIGIN as string | undefined) ?? '*';
-		const allowed = raw.split(',').map((o) => o.trim()).filter(Boolean);
-		// localhost / 127.0.0.1 (any port) is always allowed so `partykit dev`
-		// works against `vite dev` without env fiddling. A browser can't forge
-		// its Origin, so this only ever matches a real local dev page.
-		const isLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
-		if (allowed.includes('*') || isLocalhost || (origin && allowed.includes(origin))) {
-			return request;
-		}
-		console.warn(`[party] rejecting connection from origin=${origin}`);
-		throw new Error('Origin not allowed');
-	}
-
 	async onStart() {
-		this.created = (await this.room.storage.get<boolean>('created')) ?? false;
-		// Restore authoritative state after a hibernation/eviction so reclaim works
-		// and an in-progress game survives. Participants come back as "offline"
-		// until their sockets reconnect.
-		const snapshot = await this.room.storage.get<RoomSnapshot>('roomState');
-		if (snapshot) this.game.restore(snapshot);
+		this.created = (await this.ctx.storage.get<boolean>('created')) ?? false;
+		const snapshot = await this.ctx.storage.get<RoomSnapshot>('roomState');
+		if (!snapshot) return;
+		this.game.restore(snapshot);
+		// Sockets stay open while the room hibernates, so reattach them.
+		for (const conn of this.getConnections<ConnState>()) {
+			const pid = conn.state?.participantId;
+			if (pid && conn.readyState === WebSocket.OPEN) this.game.reattach(pid, conn);
+		}
 	}
 
-	/** Write-through persistence. Called after every state-mutating message so an
-	 *  eviction between messages doesn't lose the room. (Timer-driven mutations —
-	 *  phase banners, year advance — persist on the next message.) */
+	/** Called after every message and after every timer that changes the game, so
+	 *  hibernation or a restart never loses the room. */
 	private persist(): void {
-		void this.room.storage.put('roomState', this.game.toSnapshot());
+		if (!this.created) return;
+		void this.ctx.storage.put('roomState', this.game.toSnapshot());
 	}
 
-	onConnect(conn: Party.Connection<ConnState>) {
+	onConnect(conn: Connection<ConnState>) {
 		conn.setState({ participantId: null });
 	}
 
-	onClose(conn: Party.Connection<ConnState>) {
+	onClose(conn: Connection<ConnState>) {
 		const pid = conn.state?.participantId;
 		if (!pid) return;
 		this.game.markDisconnected(pid, conn);
@@ -78,7 +69,7 @@ export default class GameServer implements Party.Server {
 		this.persist();
 	}
 
-	onMessage(message: string | ArrayBuffer, sender: Party.Connection<ConnState>) {
+	onMessage(sender: Connection<ConnState>, message: WSMessage) {
 		const text = typeof message === 'string' ? message : new TextDecoder().decode(message);
 		let env: ClientEnvelope;
 		try {
@@ -98,10 +89,10 @@ export default class GameServer implements Party.Server {
 
 	private markCreated(): void {
 		this.created = true;
-		void this.room.storage.put('created', true);
+		void this.ctx.storage.put('created', true);
 	}
 
-	private handleEnvelope(env: ClientEnvelope, sender: Party.Connection<ConnState>): void {
+	private handleEnvelope(env: ClientEnvelope, sender: Connection<ConnState>): void {
 		const room = this.game;
 		switch (env.kind) {
 			case 'ping':
@@ -404,7 +395,7 @@ export default class GameServer implements Party.Server {
 		}
 	}
 
-	private detach(sender: Party.Connection<ConnState>): void {
+	private detach(sender: Connection<ConnState>): void {
 		const pid = sender.state?.participantId;
 		if (!pid) return;
 		const wasAdmin = this.game.adminParticipantId === pid;
@@ -452,13 +443,40 @@ export default class GameServer implements Party.Server {
 	private disposeRoom(): void {
 		this.game.dispose();
 		this.created = false;
-		void this.room.storage.delete('created');
-		void this.room.storage.delete('roomState');
+		void this.ctx.storage.delete('created');
+		void this.ctx.storage.delete('roomState');
 	}
 }
 
-function send(conn: Party.Connection, envelope: ServerEnvelope): void {
+function send(conn: Connection, envelope: ServerEnvelope): void {
 	if (conn.readyState === WebSocket.OPEN) {
 		conn.send(JSON.stringify(envelope));
 	}
 }
+
+/** `CORS_ORIGIN` is a comma-separated allow-list (or `*`). Localhost is always
+ *  allowed: a browser can't forge its Origin, so it only matches local dev. */
+function isAllowedOrigin(origin: string, allowList: string): boolean {
+	if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+	const allowed = allowList.split(',').map((o) => o.trim());
+	return allowed.includes('*') || (origin !== '' && allowed.includes(origin));
+}
+
+export default {
+	async fetch(request, env) {
+		const response = await routePartykitRequest(request, env, {
+			onBeforeConnect(req, lobby) {
+				const origin = req.headers.get('origin') ?? '';
+				if (!isAllowedOrigin(origin, env.CORS_ORIGIN ?? '')) {
+					console.warn(`[party] rejecting connection from origin=${origin}`);
+					return new Response('Origin not allowed', { status: 403 });
+				}
+				if (!ROOM_CODE_PATTERN.test(lobby.name)) {
+					return new Response('Invalid room code', { status: 400 });
+				}
+			},
+			onBeforeRequest: () => new Response('Not found', { status: 404 })
+		});
+		return response ?? new Response('Not found', { status: 404 });
+	}
+} satisfies ExportedHandler<Env>;

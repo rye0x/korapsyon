@@ -40,8 +40,6 @@ async function openJoinDialog(page: Page) {
  * Notes:
  *  - The "Create Room" text appears on both the landing card button and the
  *    dialog's submit button, so we scope the dialog submit via `.last()`.
- *  - PeerJS uses an external signaling server on first connect; room creation
- *    can take several seconds, so we use a generous URL-change timeout.
  */
 async function createRoom(page: Page, name: string): Promise<string> {
 	await page.goto('/play');
@@ -56,7 +54,7 @@ async function createRoom(page: Page, name: string): Promise<string> {
 }
 
 async function waitForRoomReady(page: Page) {
-	// The "Reconnecting..." splash hides once peerService is ready.
+	// The "Reconnecting..." splash hides once the socket is ready.
 	await expect(page.getByText('Reconnecting to room...')).toBeHidden({ timeout: 30_000 });
 }
 
@@ -82,7 +80,7 @@ test.describe('Landing page', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Play lobby — dialog validation (no PeerJS needed)
+// Play lobby — dialog validation
 // ---------------------------------------------------------------------------
 
 test.describe('Play lobby — validation', () => {
@@ -124,8 +122,6 @@ test.describe('Play lobby — validation', () => {
 // ---------------------------------------------------------------------------
 
 test.describe('Room creation', () => {
-	// These tests depend on the public PeerJS signaling server, which can be
-	// slow or flaky. Give each test extra headroom beyond the global default.
 	test.slow();
 
 	test('admin creates a room and lands on the room page', async ({ page }) => {
@@ -177,6 +173,56 @@ test.describe('Room creation', () => {
 		const startBtn = page.getByRole('button', { name: /Start Game/i });
 		await expect(startBtn).toBeEnabled({ timeout: 10_000 });
 	});
+});
+
+// ---------------------------------------------------------------------------
+// Running game — moderator in the browser, 13 players as WebSocket clients
+// ---------------------------------------------------------------------------
+
+/** Opens the players' sockets from inside the page, so they send its Origin. */
+async function joinPlayers(page: Page, code: string, count: number) {
+	await page.evaluate(
+		async ({ code, count }) => {
+			const join = (i: number) =>
+				new Promise<void>((resolve, reject) => {
+					const ws = new WebSocket(`ws://127.0.0.1:2073/parties/main/${code}`);
+					ws.onopen = () =>
+						ws.send(
+							JSON.stringify({
+								kind: 'join',
+								payload: { roomCode: code, displayName: `Player ${i + 1}` }
+							})
+						);
+					ws.onmessage = (event) => {
+						const message = JSON.parse(event.data);
+						if (message.kind === 'joined') resolve();
+						if (message.kind === 'error') reject(new Error(message.code));
+					};
+				});
+			await Promise.all(Array.from({ length: count }, (_, i) => join(i)));
+		},
+		{ code, count }
+	);
+}
+
+test('moderator can start with 13 players who join at once, and survives a refresh', async ({
+	page
+}) => {
+	const code = await createRoom(page, 'Mod');
+	await waitForRoomReady(page);
+	await joinPlayers(page, code, 13);
+
+	const startBtn = page.getByRole('button', { name: /Start Game/i });
+	await expect(startBtn).toBeEnabled();
+	await startBtn.click();
+	await expect(page.getByText('Year 1').first()).toBeVisible();
+
+	await page.reload();
+	await expect(page.getByText('Year 1').first()).toBeVisible();
+	// The old bug kicked the moderator a moment after reconnecting.
+	await page.waitForTimeout(1000);
+	expect(page.url()).toContain(`/room/${code}`);
+	await expect(page.getByRole('button', { name: 'Advance to Year 2' })).toBeVisible();
 });
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { browser } from '$app/environment';
+import { browser, dev } from '$app/environment';
 import type {
 	Participant,
 	PlayerRole,
@@ -44,14 +44,11 @@ interface WsClientState {
 	connectedPeers: Map<string, ConnHandle>;
 }
 
+const PRODUCTION_HOST = 'korapsyon.nbaquino02-684.workers.dev';
+const LOCAL_HOST = '127.0.0.1:2073';
+
 function getHost(): string {
-	const host = import.meta.env.VITE_PARTYKIT_HOST as string | undefined;
-	if (!host) {
-		throw new Error(
-			'VITE_PARTYKIT_HOST is not set. Add it to .env (e.g. 127.0.0.1:1999 for `partykit dev`).'
-		);
-	}
-	return host;
+	return import.meta.env.VITE_REALTIME_HOST || (dev ? LOCAL_HOST : PRODUCTION_HOST);
 }
 
 const PERSISTED_PARTICIPANT_ID_KEY = 'corruption_participant_id';
@@ -489,8 +486,8 @@ function createWsClient() {
 		});
 	}
 
-	function broadcast(message: PeerMessage): void {
-		sendEnvelope({ kind: 'broadcast', message });
+	function broadcast(message: PeerMessage, opts?: { excludeSelf?: boolean }): void {
+		sendEnvelope({ kind: 'broadcast', message, excludeSelf: opts?.excludeSelf });
 	}
 
 	function sendMessageToConn(conn: ConnHandle, message: PeerMessage): void {
@@ -525,7 +522,9 @@ function createWsClient() {
 			timestamp: Date.now()
 		};
 		if (conn) sendMessageToConn(conn, message);
-		else broadcast(message);
+		// Skip ourselves: our own list echoed back is already stale if someone
+		// joined in the meantime, and would drop them from the lobby.
+		else broadcast(message, { excludeSelf: true });
 	}
 
 	function sendParticipantJoin(participant: Participant): void {

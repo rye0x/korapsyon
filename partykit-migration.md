@@ -1,5 +1,10 @@
 # Migration record — WebSocket server → PartyKit
 
+> **Outdated.** Hosted PartyKit shut down on 23 October 2026. The server now
+> targets Cloudflare Durable Objects. See
+> [docs/realtime-architecture.md](./docs/realtime-architecture.md) and
+> [deployment-setup.md](./deployment-setup.md). Kept for history.
+
 **Status:** code port implemented (2026-05-27); pending local smoke test + deploy
 **Date:** 2026-05-27
 **Owner:** rye0x
