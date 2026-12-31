@@ -16,6 +16,14 @@
 
 	let { players, chosen = $bindable(), max = 1, blocked = () => null, label }: Props = $props();
 
+	// A chosen player can be jailed, or leave, from another view before the choice is confirmed.
+	$effect(() => {
+		const valid = chosen.filter(
+			(id) => players.some((p) => p.participantId === id) && blocked(id) === null
+		);
+		if (valid.length !== chosen.length) chosen = valid;
+	});
+
 	function toggle(id: string): void {
 		playHover();
 		if (chosen.includes(id)) chosen = chosen.filter((other) => other !== id);

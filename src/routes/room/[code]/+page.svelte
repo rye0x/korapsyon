@@ -70,6 +70,7 @@
 	let transferTargetId = $state('');
 	let transferTargetName = $state('');
 	let isTransferring = $state(false);
+	let protectedId = $state<string | null>(null);
 
 	// The win screen opens itself once per win. After that the user can close it for good;
 	// a new win, or a fresh page, opens it again.
@@ -480,7 +481,15 @@
 		jail(jailTargetId, jailTargetName);
 	}
 
+	/** The Lawyer's protection stops every way of jailing or removing a player this year. */
+	function isProtected(targetId: string, targetName: string): boolean {
+		if (targetId !== protectedId) return false;
+		toast.error(`The Lawyer protects ${targetName} this year.`);
+		return true;
+	}
+
 	function jail(targetId: string, targetName: string) {
+		if (isProtected(targetId, targetName)) return;
 		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Jail: ${targetName}`);
 		const success = gameStore.jailPlayer(targetId);
 		if (success) {
@@ -573,14 +582,19 @@
 	}
 
 	function handleVoteSubmit(vote: VoteChoice) {
-		votedKey = projectKey;
+		if (peerService.status !== 'connected') {
+			toast.error('Not connected. Vote again once you are back online.');
+			return;
+		}
 		gameStore.submitVote(vote);
+		votedKey = projectKey;
 	}
 
 	// --- Admin ability execution ---
 	function handleAdminAutoJail(targetId: string) {
 		const name =
 			gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
+		if (isProtected(targetId, name)) return;
 		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Auto Jail: ${name}`);
 		const success = gameStore.executeAutoJail(targetId);
 		if (success) {
@@ -595,6 +609,7 @@
 	function handleAdminTokhang(targetId: string) {
 		const name =
 			gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
+		if (isProtected(targetId, name)) return;
 		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Tokhang: ${name}`);
 		const success = gameStore.applyHitman(targetId);
 		if (success) {
@@ -627,11 +642,12 @@
 	}
 
 	// --- COA ---
-	function handleSendAuditToCoa() {
-		const success = gameStore.sendAuditToCoa();
-		if (!success) {
-			toast.error('Could not send audit — no COA player found.');
+	function handleSendAuditToCoa(): boolean {
+		if (peerService.status !== 'connected' || !gameStore.sendAuditToCoa()) {
+			toast.error('Could not send the audit. Try again once you are back online.');
+			return false;
 		}
+		return true;
 	}
 
 	// --- Phase transitions ---
@@ -830,7 +846,7 @@
 			{#if gameStore.phase === 'lobby'}
 				<LobbyView code={code ?? ''} onStart={handleStartGame} onTransfer={handleTransferAdmin} />
 			{:else if roomStore.isAdmin}
-				<ModeratorDesk code={code ?? ''} {actions}>
+				<ModeratorDesk code={code ?? ''} {actions} bind:protectedId>
 					{#snippet players()}
 						<AdminRoleDistributionPanel
 							{isTransferring}

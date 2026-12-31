@@ -336,6 +336,17 @@ function buildBeam(): { mesh: THREE.Mesh; material: THREE.ShaderMaterial } {
 	return { mesh: new THREE.Mesh(geometry, material), material };
 }
 
+/** Frees the geometry and materials of everything under an object. */
+function release(root: THREE.Object3D): void {
+	root.traverse((object) => {
+		const mesh = object as THREE.Mesh;
+		mesh.geometry?.dispose();
+		const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
+		if (Array.isArray(material)) material.forEach((m) => m.dispose());
+		else material?.dispose();
+	});
+}
+
 export function createPalaceScene(
 	canvas: HTMLCanvasElement,
 	options: PalaceSceneOptions
@@ -383,7 +394,9 @@ export function createPalaceScene(
 	scene.add(estate);
 
 	let redWindow: THREE.MeshStandardMaterial | null = null;
+	let disposed = false;
 	const palaceReady = loadPalace().then(({ group, redWindow: red }) => {
+		if (disposed) return release(group);
 		group.scale.setScalar(PALACE_SCALE);
 		group.position.y = 0.2;
 		estate.add(group);
@@ -401,6 +414,7 @@ export function createPalaceScene(
 	let titleLitAt = Infinity;
 	const titleReady = showTitle
 		? loadTitle().then(({ group, materials }) => {
+				if (disposed) return release(group);
 				title = group;
 				titleMaterials = materials;
 				scene.add(group);
@@ -408,6 +422,7 @@ export function createPalaceScene(
 		: Promise.resolve();
 
 	const ready = Promise.all([palaceReady, titleReady]).then(() => {
+		if (disposed) return;
 		titleLitAt = clock.getElapsedTime();
 		resize();
 	});
@@ -668,16 +683,11 @@ export function createPalaceScene(
 			pointer.set(x, y);
 		},
 		dispose() {
+			disposed = true;
 			renderer.setAnimationLoop(null);
 			observer.disconnect();
 			document.removeEventListener('visibilitychange', handleVisibility);
-			scene.traverse((object) => {
-				const mesh = object as THREE.Mesh;
-				mesh.geometry?.dispose();
-				const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
-				if (Array.isArray(material)) material.forEach((m) => m.dispose());
-				else material?.dispose();
-			});
+			release(scene);
 			composer.dispose();
 			renderer.dispose();
 		}

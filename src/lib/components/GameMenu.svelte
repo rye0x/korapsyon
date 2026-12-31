@@ -181,6 +181,7 @@
 	function activate(panel: Panel): void {
 		playSelect();
 		if (panel.run) panel.run();
+		else if (panel.href === RULES_URL) location.assign(RULES_URL);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
 		else if (panel.href) goto(panel.href);
 	}

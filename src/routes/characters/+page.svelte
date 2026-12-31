@@ -2,7 +2,13 @@
 	import CardCollection, { type CollectionCard } from '$lib/components/CardCollection.svelte';
 	import { ROLE_ART } from '$lib/card-art';
 	import { ROLES, PRESIDENT_INFO } from '$lib/stores/game-data';
-	import type { RoleType } from '$lib/types/game';
+	import type { RoleAlignment, RoleType } from '$lib/types/game';
+
+	const SIDE: Record<RoleAlignment, string> = {
+		good: 'Good side.',
+		corrupt: 'Corrupt side.',
+		neutral: 'Neutral.'
+	};
 
 	const cards: CollectionCard[] = [
 		...(Object.keys(ROLE_ART) as RoleType[]).map((type) => ({
@@ -10,10 +16,14 @@
 			...ROLES[type]
 		})),
 		{ id: 'president', ...PRESIDENT_INFO }
-	].map(({ id, name, description, abilities }) => ({
+	].map(({ id, name, description, abilities, ...rest }) => ({
 		id,
 		name,
-		rules: [description, ...abilities].join(' ')
+		rules: [
+			'alignment' in rest ? SIDE[rest.alignment] : 'Elected from the table.',
+			description,
+			...abilities
+		].join(' ')
 	}));
 </script>
 

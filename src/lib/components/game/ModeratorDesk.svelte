@@ -7,7 +7,8 @@
 		enterDay: () => void;
 		announceKaban: () => void;
 		advanceYear: () => void;
-		sendAudit: () => void;
+		/** False when it could not be sent. */
+		sendAudit: () => boolean;
 		steal: (amount: number) => void;
 		skipSteal: () => void;
 		silenceCoa: () => void;
@@ -44,13 +45,15 @@
 	interface Props {
 		code: string;
 		actions: ModeratorActions;
+		/** Whom the Lawyer protects, for actions taken outside the guide. */
+		protectedId?: string | null;
 		/** The side views, by tab name. */
 		players: Snippet;
 		log: Snippet;
 		room: Snippet;
 	}
 
-	let { code, actions, players, log, room }: Props = $props();
+	let { code, actions, protectedId = $bindable(null), players, log, room }: Props = $props();
 
 	const TABS = [
 		{ id: 'guide', label: 'Guide' },
@@ -67,6 +70,9 @@
 	const guide = untrack(() => createRoundGuide(code, gameStore.trackers.year));
 	const year = $derived(gameStore.trackers.year);
 	$effect(() => guide.syncYear(year));
+	$effect(() => {
+		protectedId = guide.protectedId;
+	});
 
 	const step = $derived(guide.current);
 	const project = $derived(gameStore.project);
@@ -445,8 +451,7 @@
 						size="lg"
 						variant="outline"
 						onclick={() => {
-							actions.sendAudit();
-							guide.auditSent = true;
+							guide.auditSent = actions.sendAudit();
 						}}>Send last year's audit</Button
 					>
 				{/if}

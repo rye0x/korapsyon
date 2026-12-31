@@ -30,7 +30,7 @@
 	/>
 	<div>
 		<h1
-			class="text-6xl font-black break-words uppercase sm:text-8xl {isPassed
+			class="text-6xl font-black break-words uppercase xl:text-8xl {isPassed
 				? 'text-good'
 				: 'text-corrupt'}"
 		>

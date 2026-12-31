@@ -105,6 +105,7 @@ export function createCardStage(canvas: HTMLCanvasElement, options: CardStageOpt
 	let visible = true;
 	/** Rises with each show(), so a slow load for an earlier pack is dropped. */
 	let ticket = 0;
+	let disposed = false;
 	const pointer = new THREE.Vector2();
 	const lean = new THREE.Vector2();
 
@@ -138,6 +139,8 @@ export function createCardStage(canvas: HTMLCanvasElement, options: CardStageOpt
 		if (!field) {
 			field = loadTexture(url);
 			fields.set(url, field);
+			// Forget a failed download, so the next visit tries again.
+			field.catch(() => fields.delete(url));
 		}
 		return field;
 	}
@@ -154,6 +157,8 @@ export function createCardStage(canvas: HTMLCanvasElement, options: CardStageOpt
 			slot.model = model;
 			model.group.visible = false;
 			scene.add(model.group);
+			// It was turned over while it was still loading.
+			if (flipped && slots[focused] === slot) askRules(slot);
 		} finally {
 			slot.loading = false;
 		}
@@ -265,7 +270,7 @@ export function createCardStage(canvas: HTMLCanvasElement, options: CardStageOpt
 		slot.model
 			.showRules()
 			.then(() => {
-				if (still) draw(0);
+				if (still && !disposed) draw(0);
 			})
 			.catch(() => (slot.rulesAsked = false));
 	}
@@ -333,12 +338,12 @@ export function createCardStage(canvas: HTMLCanvasElement, options: CardStageOpt
 		now += dt;
 		const near = phase === 'browse' || (phase === 'opening' && now - openedAt > PACK_DROPS);
 		closeness = follow(closeness, near ? 1 : 0, 4, dt);
+		reading = follow(reading, flipped ? 1 : 0, 6, dt);
 		camera.position.z = THREE.MathUtils.lerp(
 			distanceFor(PACK_VIEW),
 			THREE.MathUtils.lerp(distanceFor(CARD_VIEW), distanceFor(READ_VIEW), reading),
 			closeness
 		);
-		reading = follow(reading, flipped ? 1 : 0, 6, dt);
 		lean.x = follow(lean.x, pointer.x, 7, dt);
 		lean.y = follow(lean.y, pointer.y, 7, dt);
 		if (!drag) spinFromDrag = follow(spinFromDrag, 0, 9, dt);
@@ -537,6 +542,7 @@ export function createCardStage(canvas: HTMLCanvasElement, options: CardStageOpt
 		flip,
 		dispose() {
 			ticket++;
+			disposed = true;
 			renderer.setAnimationLoop(null);
 			sizes.disconnect();
 			sight.disconnect();
@@ -547,7 +553,12 @@ export function createCardStage(canvas: HTMLCanvasElement, options: CardStageOpt
 			canvas.removeEventListener('pointercancel', handleUp);
 			canvas.removeEventListener('pointerleave', handleLeave);
 			clear();
-			for (const field of fields.values()) field.then((texture) => texture.dispose());
+			for (const field of fields.values()) {
+				field.then(
+					(texture) => texture.dispose(),
+					() => {}
+				);
+			}
 			(glow.material as THREE.SpriteMaterial).map?.dispose();
 			glow.material.dispose();
 			environment.dispose();

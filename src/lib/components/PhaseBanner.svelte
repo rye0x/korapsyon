@@ -32,9 +32,7 @@
 {#if banner}
 	<div
 		transition:fade={{ duration: 250 }}
-		class="fixed inset-0 isolate z-50 grid justify-items-center px-6 pt-[22svh] text-center {isNight
-			? 'text-bone'
-			: 'text-ink'}"
+		class="fixed inset-0 isolate z-50 grid justify-items-center px-6 pt-[22svh] text-center text-bone"
 		role="status"
 	>
 		<SkyBackdrop {isNight} />

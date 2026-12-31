@@ -217,7 +217,9 @@
 
 	.event {
 		display: grid;
-		align-content: center;
+		align-content: safe center;
+		overflow-y: auto;
+		scrollbar-width: none;
 		justify-items: center;
 		min-height: 0;
 		text-align: center;

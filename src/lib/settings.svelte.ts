@@ -23,8 +23,12 @@ const state = $state<Settings>(load());
 /** Saves the settings and applies the motion choice to the page. */
 function apply(): void {
 	if (!browser) return;
-	localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 	document.documentElement.dataset.motion = state.reduceMotion ? 'reduce' : 'system';
+	try {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+	} catch {
+		// Storage is full or blocked: the choice still holds until the page closes.
+	}
 }
 
 export const settings = {

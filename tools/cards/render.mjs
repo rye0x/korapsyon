@@ -357,5 +357,7 @@ const jobs = [
 console.log(jobs.length, 'jobs');
 await Promise.all(Array.from({ length: 4 }, () => shoot(jobs)));
 await browser.close();
-if (!only) writeFileSync(`${out}/layout.json`, JSON.stringify(layout, null, 1));
+// A partial render updates its own cards and keeps the rest.
+const before = only ? JSON.parse(readFileSync(`${out}/layout.json`, 'utf8')) : {};
+writeFileSync(`${out}/layout.json`, JSON.stringify({ ...before, ...layout }, null, 1));
 console.log(Object.keys(layout).length, 'cards');

@@ -51,9 +51,12 @@ function poll(): void {
 }
 
 if (browser) {
-	addEventListener('gamepadconnected', () => {
+	const start = () => {
 		if (!frame) frame = requestAnimationFrame(poll);
-	});
+	};
+	addEventListener('gamepadconnected', start);
+	// A controller may have been connected before this page loaded the module.
+	if (navigator.getGamepads?.().some((pad) => pad !== null)) start();
 }
 
 export const gamepad = {

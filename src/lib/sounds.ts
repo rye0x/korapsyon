@@ -74,7 +74,7 @@ interface Knock {
 /** One strike of wood on wood: a falling low body, a hollow mid and a tiny click. */
 function knock(k: Knock, at = 0) {
 	const ac = audio();
-	if (!ac || !master || !room || !noise || !settings.sound) return;
+	if (!ac || !master || !room || !noise || !settings.sound || settings.volume <= 0) return;
 	const t = ac.currentTime + 0.005 + at;
 	const pitch = jitter(0.04);
 
@@ -160,7 +160,7 @@ export function playGavel() {
 /** A stretch of filtered noise that sweeps between two pitches: foil, paper, cloth. */
 function rustle(from: number, to: number, seconds: number, gain: number, grain = 0) {
 	const ac = audio();
-	if (!ac || !master || !room || !noise || !settings.sound) return;
+	if (!ac || !master || !room || !noise || !settings.sound || settings.volume <= 0) return;
 	const t = ac.currentTime + 0.005;
 	const source = ac.createBufferSource();
 	source.buffer = noise;

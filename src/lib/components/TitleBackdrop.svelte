@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { settings } from '$lib/settings.svelte';
 	import type { PalaceScene } from '$lib/three/palace-scene';
 
 	interface Props {
@@ -9,30 +9,35 @@
 
 	let { title = false }: Props = $props();
 
-	let canvas: HTMLCanvasElement;
+	let canvas = $state<HTMLCanvasElement>();
 	let failed = $state(false);
 	let ready = $state(false);
 
-	// three.js is loaded only here, so the game screens never pay for it.
-	onMount(() => {
+	// three.js is loaded only here, so the game screens never pay for it. The motion
+	// setting replaces the canvas, and with it the scene.
+	$effect(() => {
+		const surface = canvas;
+		if (!surface) return;
 		let scene: PalaceScene | undefined;
 		let cancelled = false;
-		const still =
-			matchMedia('(prefers-reduced-motion: reduce)').matches ||
-			document.documentElement.dataset.motion === 'reduce';
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches || settings.reduceMotion;
+		failed = false;
+		ready = false;
 		const lowPower =
 			matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4;
 
-		import('$lib/three/palace-scene').then(({ createPalaceScene }) => {
-			if (cancelled) return;
-			try {
-				scene = createPalaceScene(canvas, { still, lowPower, title });
-				scene.ready.then(() => (ready = !cancelled)).catch(() => (failed = true));
-			} catch {
-				// No WebGL: the dark gradient stays, with the title as plain text.
-				failed = true;
-			}
-		});
+		import('$lib/three/palace-scene')
+			.then(({ createPalaceScene }) => {
+				if (cancelled) return;
+				scene = createPalaceScene(surface, { still, lowPower, title });
+				return scene.ready.then(() => {
+					if (!cancelled) ready = true;
+				});
+			})
+			.catch(() => {
+				// No WebGL, or a failed download: the dark gradient stays, with the title as plain text.
+				if (!cancelled) failed = true;
+			});
 
 		function handleMove(e: PointerEvent): void {
 			scene?.setPointer(e.clientX / innerWidth - 0.5, e.clientY / innerHeight - 0.5);
@@ -48,7 +53,7 @@
 </script>
 
 <div class="backdrop" aria-hidden="true">
-	<canvas bind:this={canvas} class:ready></canvas>
+	{#key settings.reduceMotion}<canvas bind:this={canvas} class:ready></canvas>{/key}
 	{#if title && failed}<span class="flat-title">Korapsyon</span>{/if}
 	<div class="grain"></div>
 	<div class="vignette"></div>

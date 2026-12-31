@@ -163,6 +163,9 @@
 				return layOut();
 			})
 			.catch(() => {
+				stage?.dispose();
+				stage = undefined;
+				if (cancelled) return;
 				flat = true;
 				opened = true;
 				ready = true;
