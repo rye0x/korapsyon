@@ -7,8 +7,6 @@
 	import { roomStore } from '$lib/stores/room.svelte';
 	import { gameStore } from '$lib/stores/game.svelte';
 	import { wsClient as peerService } from '$lib/services/ws-client.svelte';
-	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
 	import ParticipantsList from '$lib/components/ParticipantsList.svelte';
 	import RoomCodeDisplay from '$lib/components/RoomCodeDisplay.svelte';
 	import GameHeader from '$lib/components/GameHeader.svelte';
@@ -43,7 +41,6 @@
 	import { spectatorStore } from '$lib/stores/spectator.svelte';
 	import type { CinematicOverlay, ProjectCard, CommitteeVote, VoteChoice, ProjectPhase, PlayerGameState, WinResult, CoaReport, RoleType, Role } from '$lib/types/game';
 	import type { SpectatorEvent } from '$lib/services/peer-types';
-	import Gamepad2 from '@lucide/svelte/icons/gamepad-2';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 
 	const code = $derived(page.params.code);
@@ -121,6 +118,21 @@
 		gameStore.phase !== 'lobby' &&
 		(myPlayerState?.status === 'suspended' || myPlayerState?.status === 'eliminated')
 	);
+
+	// The whole page, dialogs included, turns to night with the game.
+	const isNight = $derived(gameStore.phase === 'night');
+
+	$effect(() => {
+		const root = document.documentElement;
+		root.classList.toggle('dark', isNight);
+		document
+			.querySelector('meta[name="theme-color"]')
+			?.setAttribute('content', isNight ? '#0e1f42' : '#f6c945');
+		return () => {
+			root.classList.remove('dark');
+			document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#f6c945');
+		};
+	});
 
 	onMount(() => {
 		roomStore.setGameCallbacks({
@@ -282,6 +294,7 @@
 				spectatorStore.enqueue(event);
 			},
 			onPhaseBanner: (payload: { phase: 'day' | 'night'; year: number }) => {
+				gameStore.setPhase(payload.phase);
 				if (isSpectator) return;
 				showPlayerBanner({ type: 'phase-banner', phase: payload.phase, year: payload.year });
 			},
@@ -591,8 +604,12 @@
 
 	function handleCommitteeConfirm(memberIds: string[]) {
 		showCommitteeSelection = false;
+		const project = gameStore.project.selectedProject;
 		const success = gameStore.setCommittee(memberIds);
-		if (success) {
+		if (success && project) {
+			// The server alerts only the members, so record the committee here. Without
+			// it the moderator cannot count votes or vote on someone's behalf.
+			gameStore.receiveCommitteeAlert(project, memberIds);
 			toast.success('Committee alerted! You may now initiate voting.');
 		} else {
 			toast.error('Failed to set committee.');
@@ -760,7 +777,7 @@
 	}
 </script>
 
-<Toaster position="top-center" />
+{#if !isSpectator}<Toaster position="top-center" />{/if}
 
 <!-- Phase/intro cinematic overlay for admin -->
 {#if !isSpectator && gameStore.cinematicOverlay}
@@ -817,14 +834,17 @@
 	onVote={handleVoteSubmit}
 />
 
-<ProjectResultDialog
-	bind:open={showProjectResult}
-	project={gameStore.project.selectedProject}
-	result={gameStore.project.result}
-	votes={gameStore.project.votes}
-	isAdmin={roomStore.isAdmin}
-	onClose={handleProjectResultClose}
-/>
+<!-- The spectator screen shows the result itself and has no one to close a dialog. -->
+{#if !isSpectator}
+	<ProjectResultDialog
+		bind:open={showProjectResult}
+		project={gameStore.project.selectedProject}
+		result={gameStore.project.result}
+		votes={gameStore.project.votes}
+		isAdmin={roomStore.isAdmin}
+		onClose={handleProjectResultClose}
+	/>
+{/if}
 
 <JailConfirmDialog
 	bind:open={showJailConfirm}
@@ -864,184 +884,137 @@
 	<SpectatorView />
 {:else}
 
-{#if isJailed && myPlayerState && localRole}
-	<JailedScreen
-		playerState={myPlayerState}
-		year={gameStore.trackers.year}
-	/>
-{/if}
-
-{#if !isJailed && localRole?.type === 'coa' && gameStore.coaSilencedThisYear}
-	<SilencedScreen />
-{/if}
-
 {#if isInitializing || roomStore.isReconnecting || isTransferring}
-	<div class="bg-background flex min-h-screen flex-col items-center justify-center gap-4 p-4">
-		<Loader2 class="text-brand-gold-dark h-8 w-8 animate-spin" />
-		<div class="text-center">
-			<h2 class="brand-display text-xl">
+	<div class="flex min-h-dvh flex-col items-center justify-center gap-4 p-4 text-center" role="status">
+		<Loader2 class="size-8 animate-spin" />
+		<div>
+			<h1 class="text-3xl">
 				{#if isTransferring}
-					Transferring admin role…
+					Changing moderator…
 				{:else if roomStore.isReconnecting}
 					Reconnecting to room…
 				{:else}
 					Joining room…
 				{/if}
-			</h2>
-			<p class="brand-label text-muted-foreground mt-2 text-xs">Room · {code}</p>
+			</h1>
+			<p class="figure mt-2 text-xl">{code}</p>
 			{#if roomStore.isReconnecting && !roomStore.isAdmin}
-				<p class="text-muted-foreground/80 mt-2 text-xs italic">Host may be restarting. Retrying automatically…</p>
+				<p class="mt-2">The moderator may be restarting. This retries on its own.</p>
 			{/if}
 		</div>
 	</div>
 {:else}
-	<div class="min-h-screen bg-background">
-		<GameHeader
-			{code}
-			{isCoa}
-			onLeaveRoom={handleLeaveRoom}
-			onViewRole={handleViewRole}
-			onOpenCoaInbox={() => { showCoaInbox = true; }}
+	<GameHeader
+		{code}
+		{isCoa}
+		onLeaveRoom={handleLeaveRoom}
+		onViewRole={handleViewRole}
+		onOpenCoaInbox={() => { showCoaInbox = true; }}
+	/>
+
+	{#snippet playerList()}
+		<ParticipantsList
+			participants={roomStore.participants}
+			localParticipantId={roomStore.localParticipant?.id}
+			isAdmin={roomStore.isAdmin}
+			presidentId={gameStore.presidentId}
+			onKick={(id) => roomStore.kickParticipant(id)}
+			onTransferAdmin={roomStore.isAdmin ? (id) => handleTransferAdmin(id) : undefined}
 		/>
+	{/snippet}
 
-		<main class="container mx-auto px-4 py-4 sm:py-6">
-			<div class="grid gap-6 lg:grid-cols-3">
-				<div class="lg:col-span-2">
-					{#if gameStore.phase === 'lobby'}
-						<Card.Root class="h-full shadow-card">
-							<Card.Header>
-								<Card.Title class="brand-display flex items-center gap-2 text-2xl">
-									<Gamepad2 class="text-brand-gold-dark h-5 w-5" />
-									Game Session
-								</Card.Title>
-								<Card.Description class="italic">
-									{#if roomStore.isAdmin}
-										You are the moderator of this session. You will not receive a role.
-									{:else}
-										You have joined the session. Waiting for the moderator to start the game.
-									{/if}
-								</Card.Description>
-							</Card.Header>
-							<Card.Content>
-								<div class="border-border/40 bg-muted/40 flex min-h-[300px] flex-col items-center justify-center rounded-lg border-2 border-dashed p-8 text-center">
-									<Gamepad2 class="text-muted-foreground/50 mb-4 h-12 w-12" />
-									<h3 class="brand-display text-muted-foreground mb-2 text-xl">
-										Waiting for Players
-									</h3>
-									<p class="text-muted-foreground/75 max-w-sm text-sm italic">
-										The game will begin once the moderator starts it. Make sure all players have joined before starting.
-									</p>
-									</div>
-							</Card.Content>
-						</Card.Root>
-					{:else}
-						<Card.Root class="h-full shadow-card overflow-hidden">
-							<Card.Header class="min-w-0">
-								<Card.Title class="brand-display flex flex-wrap items-center gap-x-2 gap-y-1.5 text-xl sm:text-2xl">
-									<Gamepad2 class="text-brand-gold-dark h-5 w-5 shrink-0" />
-									<span class="min-w-0 break-words">Game in Progress</span>
-									<span class="brand-badge shrink-0">Year {gameStore.trackers.year}</span>
-								</Card.Title>
-								<Card.Description class="break-words">
-									{#if roomStore.isAdmin}
-										{#if gameStore.phase === 'role-reveal'}
-											Players are viewing their assigned roles. You are the moderator.
-										{:else if gameStore.phase === 'day'}
-											Day Phase — session in progress.
-										{:else if gameStore.phase === 'night'}
-											Night Phase — awaiting actions.
-										{:else if gameStore.phase === 'voting'}
-											Voting in progress.
-										{:else if gameStore.phase === 'ended'}
-											Game has ended.
-										{/if}
-									{:else}
-										Round {gameStore.round} · {gameStore.phase}
-									{/if}
-								</Card.Description>
-							</Card.Header>
-							<Card.Content>
-								{#if roomStore.isAdmin}
-									<div class="space-y-4">
-										<AdminTrackerPanel
-											trackers={gameStore.trackers}
-											playerStates={gameStore.playerStates}
-											playerRoles={gameStore.playerRoles}
-											onAnnounceKaban={handleAnnounceKaban}
-											onAdvanceYear={handleAdvanceYear}
-											onSendAudit={handleSendAuditToCoa}
-											onEnterDayPhase={handleEnterDayPhase}
-											onEnterNightPhase={handleEnterNightPhase}
-										/>
-
-										<AdminProjectPanel
-											onInitiateProject={handleInitiateProject}
-											onSelectForPresident={(id) => gameStore.selectProject(id)}
-											onOpenCommitteeSelection={() => { showCommitteeSelection = true; }}
-											onInitiateVoting={handleInitiateVoting}
-											onResendProjectSelection={handleResendProjectSelection}
-											onUndoProjectSelection={handleUndoProjectSelection}
-											onCastVote={(id, vote) => gameStore.adminCastVote(id, vote)}
-										/>
-
-										<AdminNightActionsPanel
-											onAutoJail={handleAdminAutoJail}
-											onTokhang={handleAdminTokhang}
-											onSuhol={handleAdminSuhol}
-											onNakaw={handleNakaw}
-										/>
-
-										<AdminUndoButton onUndo={handleUndo} />
-
-										<AdminAuditLogPanel audits={gameStore.audits} gameLog={gameStore.gameLog} />
-
-										<AdminRoleDistributionPanel
-											{isTransferring}
-											onMakePresident={handleMakePresident}
-											onEndPresidency={handleEndPresidency}
-											onSendMessage={handleOpenSendMessage}
-											onJail={handleOpenJail}
-											onOpenChangeRole={() => { showChangeRole = true; }}
-											onTransferAdmin={handleTransferAdmin}
-											onKick={handleKickFromMain}
-										/>
-									</div>
-								{:else}
-									<PlayerGameView
-										onResumeProjectSelection={() => {
-											showProjectSelection = true;
-										}}
-										onOpenCoaInbox={() => {
-											showCoaInbox = true;
-										}}
-									/>
-								{/if}
-							</Card.Content>
-						</Card.Root>
-					{/if}
+	<main class="mx-auto max-w-7xl px-3 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-6">
+		{#if gameStore.phase === 'lobby'}
+			<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+				<div class="grid gap-4">
+					{#if code}<RoomCodeDisplay {code} showQr={roomStore.isAdmin} />{/if}
+					<GameLobby onStartGame={handleStartGame} />
 				</div>
-
-				<div class="flex flex-col gap-6">
-					{#if roomStore.isAdmin && code}
-						<RoomCodeDisplay {code} />
-					{/if}
-
-					{#if gameStore.phase === 'lobby'}
-						<GameLobby onStartGame={handleStartGame} />
-					{/if}
-
-					<ParticipantsList
-						participants={roomStore.participants}
-						localParticipantId={roomStore.localParticipant?.id}
-						isAdmin={roomStore.isAdmin}
-						presidentId={gameStore.presidentId}
-						onKick={(id) => roomStore.kickParticipant(id)}
-						onTransferAdmin={roomStore.isAdmin ? (id) => handleTransferAdmin(id) : undefined}
-					/>
+				{@render playerList()}
+			</div>
+		{:else if roomStore.isAdmin}
+			<!-- Two columns on desktop. On phones the wrappers dissolve and the order
+			     follows a turn: phase, project, players, special actions, records. -->
+			<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
+				<div class="contents lg:grid lg:gap-4">
+					<div class="order-1">
+						<AdminTrackerPanel
+							phase={gameStore.phase}
+							trackers={gameStore.trackers}
+							playerStates={gameStore.playerStates}
+							playerRoles={gameStore.playerRoles}
+							onAnnounceKaban={handleAnnounceKaban}
+							onAdvanceYear={handleAdvanceYear}
+							onSendAudit={handleSendAuditToCoa}
+							onEnterDayPhase={handleEnterDayPhase}
+							onEnterNightPhase={handleEnterNightPhase}
+						/>
+					</div>
+					<div class="order-2 empty:hidden"><AdminUndoButton onUndo={handleUndo} /></div>
+					<div class="order-5">
+						<AdminNightActionsPanel
+							onAutoJail={handleAdminAutoJail}
+							onTokhang={handleAdminTokhang}
+							onSuhol={handleAdminSuhol}
+							onNakaw={handleNakaw}
+						/>
+					</div>
+				</div>
+				<div class="contents lg:grid lg:gap-4">
+					<div class="order-3">
+						<AdminProjectPanel
+							onInitiateProject={handleInitiateProject}
+							onSelectForPresident={(id) => gameStore.selectProject(id)}
+							onOpenCommitteeSelection={() => { showCommitteeSelection = true; }}
+							onInitiateVoting={handleInitiateVoting}
+							onResendProjectSelection={handleResendProjectSelection}
+							onUndoProjectSelection={handleUndoProjectSelection}
+							onCastVote={(id, vote) => gameStore.adminCastVote(id, vote)}
+						/>
+					</div>
+					<div class="order-4">
+						<AdminRoleDistributionPanel
+							{isTransferring}
+							onMakePresident={handleMakePresident}
+							onEndPresidency={handleEndPresidency}
+							onSendMessage={handleOpenSendMessage}
+							onJail={handleOpenJail}
+							onOpenChangeRole={() => { showChangeRole = true; }}
+							onTransferAdmin={handleTransferAdmin}
+							onKick={handleKickFromMain}
+						/>
+					</div>
+					<div class="order-6">
+						<AdminAuditLogPanel audits={gameStore.audits} gameLog={gameStore.gameLog} />
+					</div>
+					<details class="order-7">
+						<summary class="panel flex min-h-13 cursor-pointer items-center px-4 sm:px-5">
+							<h2 class="text-xl">Room code and connections</h2>
+						</summary>
+						<div class="mt-4 grid gap-4">
+							{#if code}<RoomCodeDisplay {code} />{/if}
+							{@render playerList()}
+						</div>
+					</details>
 				</div>
 			</div>
-		</main>
-	</div>
+		{:else}
+			<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+				{#if isJailed && myPlayerState && localRole}
+					<JailedScreen playerState={myPlayerState} year={gameStore.trackers.year} />
+				{:else}
+					<div>
+						{#if isCoa && gameStore.coaSilencedThisYear}<SilencedScreen />{/if}
+						<PlayerGameView
+							onResumeProjectSelection={() => { showProjectSelection = true; }}
+							onOpenCoaInbox={() => { showCoaInbox = true; }}
+						/>
+					</div>
+				{/if}
+				{@render playerList()}
+			</div>
+		{/if}
+	</main>
 {/if}
 
 {/if}

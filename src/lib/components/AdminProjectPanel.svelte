@@ -1,11 +1,8 @@
 <script lang="ts">
 	import { gameStore } from '$lib/stores/game.svelte';
 	import { roomStore } from '$lib/stores/room.svelte';
+	import { projectArt } from '$lib/card-art';
 	import { Button } from '$lib/components/ui/button';
-	import Briefcase from '@lucide/svelte/icons/briefcase';
-	import Loader2 from '@lucide/svelte/icons/loader-2';
-	import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
-	import Undo2 from '@lucide/svelte/icons/undo-2';
 
 	interface Props {
 		onInitiateProject: () => void;
@@ -27,6 +24,12 @@
 		onCastVote
 	}: Props = $props();
 
+	const project = $derived(gameStore.project);
+	const selected = $derived(project.selectedProject);
+	const overrideChoices = $derived(
+		[project.smallProject, project.largeProject].filter((c) => c != null)
+	);
+
 	function nameFor(id: string): string {
 		return roomStore.participants.find((p) => p.id === id)?.name ?? 'Unknown';
 	}
@@ -39,127 +42,95 @@
 	);
 </script>
 
-<div class="rounded-lg border p-4 space-y-3">
-	<h4 class="font-medium flex items-center gap-2">
-		<Briefcase class="h-4 w-4" />
-		Project Management
-	</h4>
-	{#if gameStore.project.phase === 'idle'}
-		<Button class="w-full gap-2" onclick={onInitiateProject} disabled={!gameStore.presidentId}>
-			<Briefcase class="h-4 w-4" />
-			Start Project Selection
-		</Button>
-		{#if !gameStore.presidentId}
-			<p class="text-xs text-muted-foreground text-center">Assign a President first to start a project.</p>
-		{/if}
-	{:else if gameStore.project.phase === 'president-selecting'}
-		<div class="space-y-2">
-			<Button
-				variant="outline"
-				size="sm"
-				class="w-full gap-2"
-				onclick={onResendProjectSelection}
-			>
-				<RotateCcw class="h-4 w-4" />
-				Re-show Selection to President
-			</Button>
-			<p class="text-xs text-muted-foreground">President is choosing. Override by selecting a project below:</p>
-			{#each [gameStore.project.smallProject, gameStore.project.largeProject].filter(Boolean) as card (card!.id)}
-				<div class="rounded-lg border p-3 space-y-1 text-sm">
-					<div class="flex items-center justify-between gap-2">
-						<span class="font-medium">{card!.name}</span>
-						<span class="text-xs text-muted-foreground capitalize">{card!.size}</span>
-					</div>
-					<div class="text-xs text-muted-foreground flex flex-wrap gap-x-3">
-						<span>Cost: {card!.cost}</span>
-						<span>Kickback: {card!.kickback}</span>
-						<span>Committee: {card!.committeeSize}</span>
-					</div>
-					<Button
-						variant="outline" size="sm"
-						class="w-full mt-1"
-						onclick={() => onSelectForPresident(card!.id)}
-					>
-						Select for President
-					</Button>
-				</div>
-			{/each}
-		</div>
-	{:else if gameStore.project.phase === 'committee-selection'}
-		<div class="space-y-2">
-			<div class="rounded-lg bg-muted/50 p-3 text-sm">
-				<span class="font-medium">{gameStore.project.selectedProject?.name}</span>
-				<span class="text-muted-foreground"> — Committee size: {gameStore.project.selectedProject?.committeeSize}</span>
+<section class="panel space-y-4 p-4 sm:p-5">
+	<h2 class="text-2xl">Project</h2>
+
+	{#if selected && project.phase !== 'president-selecting'}
+		<div class="flex items-center gap-4">
+			<img
+				src={projectArt(selected.name)?.image}
+				alt=""
+				width="800"
+				height="1372"
+				class="h-auto w-16"
+			/>
+			<div>
+				<h3 class="text-xl">{selected.name}</h3>
+				<p>
+					Cost {selected.cost}, kickback {selected.kickback}, committee of {selected.committeeSize}
+				</p>
 			</div>
-			<Button class="w-full gap-2" onclick={onOpenCommitteeSelection}>
-				<Briefcase class="h-4 w-4" />
-				Select Committee Members
-			</Button>
-			<Button variant="outline" size="sm" class="w-full gap-2" onclick={onUndoProjectSelection}>
-				<Undo2 class="h-4 w-4" />
-				Undo · Let President Re-select
-			</Button>
-		</div>
-	{:else if gameStore.project.phase === 'committee-alerted'}
-		<div class="space-y-2">
-			<div class="rounded-lg bg-muted/50 p-3 text-sm">
-				<span class="font-medium">{gameStore.project.selectedProject?.name}</span>
-				<span class="text-muted-foreground"> — Committee alerted ({gameStore.project.committeeIds.length} members)</span>
-			</div>
-			<Button class="w-full gap-2" onclick={onInitiateVoting}>
-				<Briefcase class="h-4 w-4" />
-				Start Voting
-			</Button>
-			<Button variant="outline" size="sm" class="w-full gap-2" onclick={onUndoProjectSelection}>
-				<Undo2 class="h-4 w-4" />
-				Undo · Let President Re-select
-			</Button>
-		</div>
-	{:else if gameStore.project.phase === 'voting'}
-		<div class="space-y-2">
-			<div class="rounded-lg bg-muted/50 p-3 text-sm">
-				<span class="font-medium">{gameStore.project.selectedProject?.name}</span>
-			</div>
-			<div class="flex items-center gap-2 rounded-lg border border-dashed p-3 text-sm text-muted-foreground">
-				<Loader2 class="h-4 w-4 animate-spin" />
-				Votes: {gameStore.project.votes.length} / {gameStore.project.committeeIds.length}
-			</div>
-			{#if pendingVoters.length > 0}
-				<div class="rounded-lg border border-[color:var(--color-brand-gold)]/30 bg-[color:var(--color-brand-gold)]/5 p-3 space-y-2">
-					<p class="text-xs text-muted-foreground">
-						Cast on behalf — fallback for a player who can't vote (technical difficulties):
-					</p>
-					{#each pendingVoters as id (id)}
-						<div class="flex items-center justify-between gap-2">
-							<span class="text-sm truncate">{nameFor(id)}</span>
-							<div class="flex shrink-0 gap-1">
-								<Button
-									variant="outline"
-									size="sm"
-									class="h-7 px-2 text-xs text-emerald-600 hover:text-emerald-600"
-									onclick={() => onCastVote(id, 'support')}
-								>
-									Support
-								</Button>
-								<Button
-									variant="outline"
-									size="sm"
-									class="h-7 px-2 text-xs text-brand-crimson hover:text-brand-crimson"
-									onclick={() => onCastVote(id, 'oppose')}
-								>
-									Oppose
-								</Button>
-							</div>
-						</div>
-					{/each}
-				</div>
-			{/if}
-		</div>
-	{:else if gameStore.project.phase === 'resolved'}
-		<div class="rounded-lg p-3 text-sm text-center {gameStore.project.result === 'success' ? 'bg-emerald-500/10 text-emerald-500' : 'bg-brand-crimson/10 text-brand-crimson'}">
-			<span class="font-semibold">
-				{gameStore.project.selectedProject?.name}: {gameStore.project.result === 'success' ? 'Succeeded' : 'Failed'}
-			</span>
 		</div>
 	{/if}
-</div>
+
+	{#if project.phase === 'idle'}
+		{#if !gameStore.presidentId}
+			<p>Make someone President first, from the player list.</p>
+		{/if}
+		<Button size="lg" class="w-full" onclick={onInitiateProject} disabled={!gameStore.presidentId}>
+			Start project selection
+		</Button>
+	{:else if project.phase === 'president-selecting'}
+		<p role="status">The President is choosing.</p>
+		<Button variant="outline" class="w-full" onclick={onResendProjectSelection}>
+			Show the choices to the President again
+		</Button>
+		{#if overrideChoices.length > 0}
+			<h3 class="text-lg">Or choose for them</h3>
+			<ul class="divide-border divide-y">
+				{#each overrideChoices as card (card.id)}
+					<li class="flex items-center justify-between gap-3 py-2">
+						<div>
+							<p class="brand-label">{card.name}</p>
+							<p class="text-muted-foreground text-sm">
+								Cost {card.cost}, kickback {card.kickback}, committee of {card.committeeSize}
+							</p>
+						</div>
+						<Button variant="outline" onclick={() => onSelectForPresident(card.id)}>Choose</Button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	{:else if project.phase === 'committee-selection'}
+		<Button size="lg" class="w-full" onclick={onOpenCommitteeSelection}>Choose the committee</Button>
+	{:else if project.phase === 'committee-alerted'}
+		<p>Committee: {project.committeeIds.map(nameFor).join(', ')}</p>
+		<Button size="lg" class="w-full" onclick={onInitiateVoting}>Start voting</Button>
+	{:else if project.phase === 'voting'}
+		<p role="status">
+			<span class="figure text-xl">{project.votes.length} of {project.committeeIds.length}</span> votes in
+		</p>
+		{#if pendingVoters.length > 0}
+			<details>
+				<summary class="cursor-pointer py-2 underline underline-offset-4">
+					Vote for someone whose phone is not working
+				</summary>
+				<ul class="divide-border divide-y">
+					{#each pendingVoters as id (id)}
+						<li class="flex items-center justify-between gap-2 py-2">
+							<span class="truncate">{nameFor(id)}</span>
+							<span class="flex shrink-0 gap-2">
+								<Button variant="outline" size="sm" onclick={() => onCastVote(id, 'support')}>
+									Support
+								</Button>
+								<Button variant="outline" size="sm" onclick={() => onCastVote(id, 'oppose')}>
+									Oppose
+								</Button>
+							</span>
+						</li>
+					{/each}
+				</ul>
+			</details>
+		{/if}
+	{:else if project.phase === 'resolved'}
+		<p class="brand-label text-xl {project.result === 'success' ? 'text-good' : 'text-corrupt'}">
+			{project.result === 'success' ? 'Passed' : 'Failed'}
+		</p>
+	{/if}
+
+	{#if project.phase === 'committee-selection' || project.phase === 'committee-alerted'}
+		<Button variant="ghost" class="w-full" onclick={onUndoProjectSelection}>
+			Let the President choose again
+		</Button>
+	{/if}
+</section>

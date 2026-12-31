@@ -67,14 +67,14 @@ async function waitForRoomReady(page: Page) {
 test.describe('Landing page', () => {
 	test('shows title and navigation', async ({ page }) => {
 		await page.goto('/');
-		await expect(page.getByRole('heading', { name: 'Korupsyon' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Play' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'About' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Korapsyon' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Play', exact: true })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Credits' })).toBeVisible();
 	});
 
 	test('Play link navigates to /play', async ({ page }) => {
 		await page.goto('/');
-		await page.getByRole('link', { name: 'Play' }).click();
+		await page.getByRole('link', { name: 'Play', exact: true }).click();
 		await page.waitForURL('**/play');
 		await expect(page.getByRole('button', { name: 'Create Room' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Join Room' })).toBeVisible();
@@ -133,9 +133,8 @@ test.describe('Room creation', () => {
 		expect(code).toMatch(/^[A-Z0-9]{6}$/);
 		await waitForRoomReady(page);
 
-		// Admin badge with Crown icon is visible in header
-		await expect(page.getByText('Admin', { exact: true })).toBeVisible();
-		// Room code is shown in header (monospace)
+		await expect(page.getByText('You are the moderator')).toBeVisible();
+		// Room code is shown in the header
 		await expect(page.getByText(code).first()).toBeVisible();
 	});
 
@@ -144,8 +143,8 @@ test.describe('Room creation', () => {
 		await waitForRoomReady(page);
 
 		// GameLobby card is rendered in the sidebar
-		await expect(page.getByText('Game Lobby')).toBeVisible({ timeout: 15_000 });
-		await expect(page.getByText('Role Distribution')).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Start the game' })).toBeVisible({ timeout: 15_000 });
+		await expect(page.getByRole('heading', { name: 'Roles in this game' })).toBeVisible();
 		// Role counts from the lobby
 		await expect(page.getByText('Good Politicians')).toBeVisible();
 		await expect(page.getByText('Corrupt Politicians')).toBeVisible();

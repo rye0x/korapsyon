@@ -2,7 +2,7 @@
 	import { PRESIDENT_INFO } from '$lib/stores/game.svelte';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
-	import Star from '@lucide/svelte/icons/star';
+	import { PRESIDENT_ART } from '$lib/card-art';
 
 	interface Props {
 		open: boolean;
@@ -18,39 +18,27 @@
 </script>
 
 <Dialog.Root bind:open onOpenChange={(v) => { if (!v) handleClose(); }}>
-	<Dialog.Content class="max-w-md" showCloseButton={false}>
-		<div class="flex flex-col items-center gap-6 py-4">
-			<div class="flex flex-col items-center gap-2 text-center">
-				<div class="flex h-14 w-14 items-center justify-center rounded-full bg-brand-gold/10">
-					<Star class="h-7 w-7 text-brand-gold-dark" />
-				</div>
-				<Dialog.Title class="text-2xl">You Are Now the President</Dialog.Title>
-				<Dialog.Description class="text-sm text-muted-foreground">
-					You have been appointed as President by the moderator.
-				</Dialog.Description>
-			</div>
-
-			<div class="w-full space-y-4 rounded-lg border border-brand-gold/30 bg-brand-gold/5 p-4">
-				<p class="text-sm text-muted-foreground leading-relaxed">
+	<Dialog.Content showCloseButton={false} class="sm:max-w-2xl">
+		<div class="grid gap-5 sm:grid-cols-[minmax(0,15rem)_1fr]">
+			<img
+				src={PRESIDENT_ART}
+				alt=""
+				width="900"
+				height="1260"
+				class="mx-auto h-auto w-full max-w-52 sm:max-w-none"
+			/>
+			<div>
+				<Dialog.Title class="text-3xl">You are the President</Dialog.Title>
+				<Dialog.Description class="text-card-foreground mt-2 text-base">
 					{PRESIDENT_INFO.description}
-				</p>
-
-				<div class="space-y-2">
-					<h4 class="text-sm font-semibold">President Abilities</h4>
-					<ul class="space-y-1.5">
-						{#each PRESIDENT_INFO.abilities as ability}
-							<li class="flex items-start gap-2 text-sm text-muted-foreground">
-								<span class="mt-1.5 h-1.5 w-1.5 rounded-full bg-brand-gold shrink-0"></span>
-								<span>{ability}</span>
-							</li>
-						{/each}
-					</ul>
-				</div>
+				</Dialog.Description>
+				<ul class="mt-4 list-disc space-y-1.5 ps-5">
+					{#each PRESIDENT_INFO.abilities as ability (ability)}
+						<li>{ability}</li>
+					{/each}
+				</ul>
 			</div>
-
-			<Button onclick={handleClose} size="lg" class="w-full">
-				I Understand My Duties
-			</Button>
 		</div>
+		<Button onclick={handleClose} size="lg">Take office</Button>
 	</Dialog.Content>
 </Dialog.Root>

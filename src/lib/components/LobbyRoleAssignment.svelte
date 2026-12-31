@@ -28,36 +28,27 @@
 	}
 </script>
 
-<div class="space-y-3">
-	<!-- Live tally vs the required distribution -->
-	<div class="bg-muted/40 border-border/60 rounded-lg border p-3">
-		<h4 class="brand-label text-foreground mb-2 text-xs">Role Tally</h4>
-		<div class="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-			{#each ROLE_OPTIONS as opt (opt.value)}
-				{@const ok = counts[opt.value] === required[opt.value]}
-				<div class="flex justify-between">
-					<span class="text-muted-foreground">{opt.label}</span>
-					<span class="font-medium {ok ? 'text-emerald-600' : 'text-brand-crimson'}">
-						{counts[opt.value]} / {required[opt.value]}
-					</span>
-				</div>
-			{/each}
-		</div>
-	</div>
+<div class="space-y-4">
+	<dl class="grid gap-x-8 gap-y-1 sm:grid-cols-2">
+		{#each ROLE_OPTIONS as opt (opt.value)}
+			{@const isMatched = counts[opt.value] === required[opt.value]}
+			<div class="flex justify-between gap-3 {isMatched ? '' : 'text-corrupt'}">
+				<dt>{opt.label}</dt>
+				<dd class="figure self-center">{counts[opt.value]} of {required[opt.value]}</dd>
+			</div>
+		{/each}
+	</dl>
 
-	<!-- Per-player role pickers -->
-	<div class="space-y-2">
+	<ul class="divide-border divide-y">
 		{#each players as player (player.id)}
-			{@const isOffline = player.online === false}
-			<div class="flex items-center justify-between gap-2 rounded-lg border p-2">
-				<span class="text-sm truncate flex items-center gap-1.5">
+			<li class="flex items-center justify-between gap-3 py-1.5">
+				<label for="role-{player.id}" class="min-w-0 truncate">
 					{player.name}
-					{#if isOffline}
-						<span class="text-[0.6rem] text-amber-600 brand-label">(reconnecting)</span>
-					{/if}
-				</span>
+					{#if player.online === false}<span class="text-kaban text-sm">(reconnecting)</span>{/if}
+				</label>
 				<select
-					class="border-input bg-background h-8 shrink-0 rounded-md border px-2 text-xs"
+					id="role-{player.id}"
+					class="field w-44 shrink-0"
 					value={assignments[player.id] ?? 'citizen'}
 					onchange={(e) => setRole(player.id, e.currentTarget.value as RoleType)}
 				>
@@ -65,7 +56,7 @@
 						<option value={opt.value}>{opt.label}</option>
 					{/each}
 				</select>
-			</div>
+			</li>
 		{/each}
-	</div>
+	</ul>
 </div>

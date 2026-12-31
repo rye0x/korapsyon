@@ -3,7 +3,6 @@
 	import { Button } from '$lib/components/ui/button';
 	import type { PlayerRole } from '$lib/types/game';
 	import type { RoleType } from '$lib/types/game';
-	import FlaskConical from '@lucide/svelte/icons/flask-conical';
 
 	interface Props {
 		open: boolean;
@@ -41,45 +40,39 @@
 </script>
 
 <Dialog.Root bind:open onOpenChange={(v) => { if (!v) onClose(); }}>
-	<Dialog.Portal>
-		<Dialog.Overlay />
 		<Dialog.Content class="max-w-sm">
 			<Dialog.Header>
-				<Dialog.Title class="flex items-center gap-2 text-brand-gold-dark">
-					<FlaskConical class="h-5 w-5" />
-					Change Player Role
-					<span class="text-xs font-normal text-muted-foreground">(testing only)</span>
-				</Dialog.Title>
+				<Dialog.Title>Change a role</Dialog.Title>
 				<Dialog.Description>
-					Override a player's role for local testing. The player will see their new role card immediately.
+					For testing only. The player sees their new card right away.
 				</Dialog.Description>
 			</Dialog.Header>
 
 			<div class="space-y-3 py-2">
 				<div class="space-y-1">
-					<label class="text-xs font-medium text-muted-foreground" for="change-player">Player</label>
+					<label class="brand-label" for="change-player">Player</label>
 					<select
 						id="change-player"
-						class="w-full rounded-md border bg-background px-3 py-1.5 text-sm"
+						class="field"
 						bind:value={selectedPlayer}
 					>
-						<option value="">— Select player —</option>
-						{#each playerRoles as pr}
+						<option value="">Choose a player</option>
+						{#each playerRoles as pr (pr.participantId)}
 							<option value={pr.participantId}>
-								{pr.participantName} (currently: {pr.role.name})
+								{pr.participantName} ({pr.role.name})
 							</option>
 						{/each}
 					</select>
 				</div>
 
 				<div class="space-y-1">
-					<label class="text-xs font-medium text-muted-foreground" for="change-role">New Role</label>
+					<label class="brand-label" for="change-role">New role</label>
 					<select
 						id="change-role"
-						class="w-full rounded-md border bg-background px-3 py-1.5 text-sm"
+						class="field"
 						bind:value={selectedRole}
 					>
-						{#each ALL_ROLES as r}
+						{#each ALL_ROLES as r (r.value)}
 							<option value={r.value}>{r.label}</option>
 						{/each}
 					</select>
@@ -89,13 +82,11 @@
 			<Dialog.Footer>
 				<Button variant="outline" onclick={onClose}>Cancel</Button>
 				<Button
-					class="bg-brand-gold hover:bg-brand-gold text-white"
 					disabled={!selectedPlayer}
 					onclick={handleApply}
 				>
-					Apply Role Change
+					Change role
 				</Button>
 			</Dialog.Footer>
 		</Dialog.Content>
-	</Dialog.Portal>
 </Dialog.Root>

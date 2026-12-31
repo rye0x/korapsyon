@@ -2,10 +2,6 @@
 	import type { ProjectCard, PlayerRole } from '$lib/types/game';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import { Button } from '$lib/components/ui/button';
-	import Users from '@lucide/svelte/icons/users';
-	import Check from '@lucide/svelte/icons/check';
-	import Coins from '@lucide/svelte/icons/coins';
-	import BadgeDollarSign from '@lucide/svelte/icons/badge-dollar-sign';
 
 	interface Props {
 		open: boolean;
@@ -46,78 +42,38 @@
 </script>
 
 <Dialog.Root bind:open onOpenChange={(v) => { if (!v) handleClose(); }}>
-	<Dialog.Content class="max-w-lg" showCloseButton={false}>
-		<div class="flex flex-col gap-5 py-4">
-			<div class="flex flex-col items-center gap-2 text-center">
-				<div class="flex h-12 w-12 items-center justify-center rounded-full bg-brand-indigo/10">
-					<Users class="h-6 w-6 text-brand-indigo" />
-				</div>
-				<Dialog.Title class="text-2xl">Select Committee</Dialog.Title>
-				<Dialog.Description>
-					Choose <strong>{requiredSize}</strong> member{requiredSize !== 1 ? 's' : ''} for the project committee.
-				</Dialog.Description>
-			</div>
-
-			{#if project}
-				<div class="rounded-lg border bg-muted/30 p-3 text-sm">
-					<div class="font-medium mb-1">{project.name}</div>
-					<div class="flex gap-4 text-muted-foreground">
-						<span class="flex items-center gap-1">
-							<Coins class="h-3.5 w-3.5" />
-							Cost: {project.cost}
-						</span>
-						<span class="flex items-center gap-1">
-							<BadgeDollarSign class="h-3.5 w-3.5" />
-							Kickback: {project.kickback}
-						</span>
-						<span class="flex items-center gap-1">
-							<Users class="h-3.5 w-3.5" />
-							Size: {project.committeeSize}
-						</span>
-					</div>
-				</div>
-			{/if}
-
-			<div class="space-y-1 max-h-64 overflow-y-auto">
-				{#each players as player}
-					{@const isSelected = selectedIds.includes(player.participantId)}
-					{@const isPresident = player.participantId === presidentId}
-					<button
-						class="flex w-full items-center justify-between rounded-lg border p-3 text-sm transition-colors text-left
-							{isSelected ? 'border-primary bg-primary/5' : 'hover:bg-muted/50'}"
-						onclick={() => togglePlayer(player.participantId)}
+	<Dialog.Content showCloseButton={false} class="grid-rows-[auto_minmax(0,1fr)_auto]">
+		<div>
+			<Dialog.Title>Choose the committee</Dialog.Title>
+			<Dialog.Description class="text-card-foreground mt-1 text-base">
+				{project?.name} needs {requiredSize} member{requiredSize === 1 ? '' : 's'}.
+				<span class="figure">{selectedIds.length} of {requiredSize}</span> chosen.
+			</Dialog.Description>
+		</div>
+		<ul class="divide-border min-h-0 divide-y overflow-y-auto overscroll-contain">
+			{#each players as player (player.participantId)}
+				{@const isSelected = selectedIds.includes(player.participantId)}
+				<li>
+					<label
+						class="flex min-h-12 cursor-pointer items-center gap-3 px-1 has-disabled:cursor-default has-disabled:opacity-50"
 					>
-						<div class="flex items-center gap-2">
-							<span class="font-medium">{player.participantName}</span>
-							{#if isPresident}
-								<span class="rounded-full bg-brand-gold/10 px-1.5 py-0.5 text-[10px] font-medium text-brand-gold-dark">
-									President
-								</span>
-							{/if}
-						</div>
-						{#if isSelected}
-							<div class="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
-								<Check class="h-3 w-3" />
-							</div>
-						{:else}
-							<div class="h-5 w-5 rounded-full border-2 border-muted-foreground/30"></div>
-						{/if}
-					</button>
-				{/each}
-			</div>
-
-			<div class="flex items-center justify-between text-sm text-muted-foreground">
-				<span>Selected: {selectedIds.length} / {requiredSize}</span>
-			</div>
-
-			<div class="flex gap-2">
-				<Button variant="outline" class="flex-1" onclick={handleClose}>
-					Cancel
-				</Button>
-				<Button class="flex-1" disabled={!canConfirm} onclick={handleConfirm}>
-					Confirm Committee
-				</Button>
-			</div>
+						<input
+							type="checkbox"
+							class="accent-primary size-5"
+							checked={isSelected}
+							disabled={!isSelected && canConfirm}
+							onchange={() => togglePlayer(player.participantId)}
+						/>
+						<span>
+							{player.participantName}{#if player.participantId === presidentId}, President{/if}
+						</span>
+					</label>
+				</li>
+			{/each}
+		</ul>
+		<div class="grid grid-cols-2 gap-2">
+			<Button variant="outline" onclick={handleClose}>Cancel</Button>
+			<Button disabled={!canConfirm} onclick={handleConfirm}>Confirm</Button>
 		</div>
 	</Dialog.Content>
 </Dialog.Root>

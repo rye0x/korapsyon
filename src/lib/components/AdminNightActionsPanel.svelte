@@ -4,10 +4,6 @@
 	import * as AlertDialog from '$lib/components/ui/alert-dialog';
 	import { BALANCE } from '$lib/types/game';
 	import { onDestroy } from 'svelte';
-	import Moon from '@lucide/svelte/icons/moon';
-	import Shield from '@lucide/svelte/icons/shield';
-	import UserX from '@lucide/svelte/icons/user-x';
-	import Wallet from '@lucide/svelte/icons/wallet';
 
 	interface Props {
 		onAutoJail: (targetId: string) => void;
@@ -87,7 +83,7 @@
 			</AlertDialog.Header>
 			<AlertDialog.Footer>
 				<AlertDialog.Cancel onclick={() => { showTokhangConfirm = false; }}>Cancel</AlertDialog.Cancel>
-				<AlertDialog.Action class="bg-brand-crimson hover:bg-brand-crimson" disabled={tokhangLocked} onclick={handleTokhangConfirm}>
+				<AlertDialog.Action variant="destructive" disabled={tokhangLocked} onclick={handleTokhangConfirm}>
 					Execute Tokhang
 				</AlertDialog.Action>
 			</AlertDialog.Footer>
@@ -101,9 +97,9 @@
 		<AlertDialog.Overlay />
 		<AlertDialog.Content>
 			<AlertDialog.Header>
-				<AlertDialog.Title>Nakaw — Steal from Kaban</AlertDialog.Title>
+				<AlertDialog.Title>Nakaw: steal from the Kaban?</AlertDialog.Title>
 				<AlertDialog.Description>
-					{freeCorruptCount} free Corrupt Politician(s) would steal <strong>{nakawAmount}</strong> from the Kaban ng Bayan ({gameStore.trackers.kabanNgBayan} available). Confirm or skip this night's Nakaw.
+					The {freeCorruptCount} free Corrupt Politicians would steal <strong>{nakawAmount}</strong> from the Kaban ng Bayan ({gameStore.trackers.kabanNgBayan} available). Confirm or skip this night's Nakaw.
 				</AlertDialog.Description>
 			</AlertDialog.Header>
 			<AlertDialog.Footer>
@@ -111,96 +107,93 @@
 					Cancel
 				</Button>
 				<AlertDialog.Cancel onclick={() => { showNakawConfirm = false; onNakaw(false); }}>
-					Skip (No Steal)
+					No steal
 				</AlertDialog.Cancel>
-				<AlertDialog.Action class="bg-brand-indigo hover:bg-brand-indigo" disabled={nakawLocked} onclick={() => { showNakawConfirm = false; onNakaw(true); }}>
-					Confirm Nakaw
+				<AlertDialog.Action disabled={nakawLocked} onclick={() => { showNakawConfirm = false; onNakaw(true); }}>
+					Steal {nakawAmount}
 				</AlertDialog.Action>
 			</AlertDialog.Footer>
 		</AlertDialog.Content>
 	</AlertDialog.Portal>
 </AlertDialog.Root>
 
-<div class="rounded-lg border p-4 space-y-4">
-	<h4 class="font-medium flex items-center gap-2">
-		<Moon class="h-4 w-4 text-brand-indigo" />
-		Night Actions
-	</h4>
+{#snippet target(id: string, label: string, get: () => string, set: (value: string) => void)}
+	<select {id} aria-label={label} class="field min-w-0 flex-1" bind:value={get, set}>
+		<option value="">Choose a player</option>
+		{#each activePlayers as pr (pr.participantId)}
+			<option value={pr.participantId}>{pr.participantName}</option>
+		{/each}
+	</select>
+{/snippet}
 
-	<!-- Nakaw -->
-	<div class="space-y-1.5">
-		<p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Nakaw — Steal from Kaban</p>
-		<p class="text-xs text-muted-foreground">
-			{freeCorruptCount} free Corrupt. Would steal {nakawAmount} from Kaban ({gameStore.trackers.kabanNgBayan} available).
-		</p>
-		<Button
-			variant="outline" size="sm"
-			class="w-full gap-1.5 text-brand-indigo border-brand-indigo/30"
-			disabled={freeCorruptCount === 0}
-			onclick={openNakawConfirm}
-		>
-			<Wallet class="h-4 w-4" />
-			Execute / Skip Nakaw
-		</Button>
-	</div>
+<section class="panel p-4 sm:p-5">
+	<h2 class="text-2xl">Special actions</h2>
 
-	<!-- Auto Jail -->
-	<div class="space-y-1.5">
-		<p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Auto Jail — Good Politician</p>
-		<p class="text-xs text-muted-foreground">Costs {gameStore.autoJailCost} from Public Spending ({gameStore.trackers.publicSpending} available)</p>
-		<div class="flex gap-2">
-			<select bind:value={autoJailTarget} class="flex-1 rounded-md border bg-background px-3 py-1.5 text-sm">
-				<option value="">— Select target —</option>
-				{#each activePlayers as pr (pr.participantId)}
-					<option value={pr.participantId}>{pr.participantName}</option>
-				{/each}
-			</select>
-			<Button
-				variant="outline" size="sm"
-				class="gap-1.5 text-brand-gold-dark border-brand-gold/30 shrink-0"
-				disabled={!autoJailTarget || gameStore.trackers.publicSpending < gameStore.autoJailCost}
-				onclick={handleAutoJail}
-			>
-				<Shield class="h-4 w-4" />
-				Execute
+	<div class="divide-border divide-y">
+		<div class="flex items-center justify-between gap-4 py-4">
+			<div>
+				<h3 class="text-lg">Nakaw</h3>
+				<p class="text-muted-foreground text-sm">
+					Steals {nakawAmount} from the Kaban, 1 for each free Corrupt Politician.
+				</p>
+			</div>
+			<Button variant="outline" class="shrink-0" disabled={freeCorruptCount === 0} onclick={openNakawConfirm}>
+				Resolve
 			</Button>
 		</div>
-	</div>
 
-	<!-- Tokhang -->
-	<div class="space-y-1.5">
-		<p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Tokhang — Corrupt Politician</p>
-		<p class="text-xs text-muted-foreground">Costs {gameStore.hitmanCost} from Corruption Fund ({gameStore.trackers.corruptionFund} available)</p>
-		<div class="flex gap-2">
-			<select bind:value={tokhangTarget} class="flex-1 rounded-md border bg-background px-3 py-1.5 text-sm">
-				<option value="">— Select target —</option>
-				{#each activePlayers as pr (pr.participantId)}
-					<option value={pr.participantId}>{pr.participantName}</option>
-				{/each}
-			</select>
+		<div class="flex items-center justify-between gap-4 py-4">
+			<div>
+				<h3 class="text-lg">Suhol</h3>
+				<p class="text-muted-foreground text-sm">
+					{gameStore.coaSilencedThisYear
+						? 'The COA is already silenced this year.'
+						: `Silences the COA this year. Costs ${BALANCE.SILENCE_COA_COST} from the Corruption Fund.`}
+				</p>
+			</div>
 			<Button
-				variant="outline" size="sm"
-				class="gap-1.5 text-brand-crimson border-brand-crimson/30 shrink-0"
-				disabled={!tokhangTarget || gameStore.trackers.corruptionFund < gameStore.hitmanCost}
-				onclick={handleTokhangRequest}
+				variant="outline"
+				class="shrink-0"
+				disabled={gameStore.trackers.corruptionFund < BALANCE.SILENCE_COA_COST ||
+					gameStore.coaSilencedThisYear}
+				onclick={onSuhol}
 			>
-				<UserX class="h-4 w-4" />
-				Execute
+				Silence
 			</Button>
 		</div>
-	</div>
 
-	<!-- Suhol -->
-	<div class="space-y-1.5">
-		<p class="text-xs font-medium uppercase tracking-wide text-muted-foreground">Suhol — Corrupt Politician</p>
-		<p class="text-xs text-muted-foreground">Costs {BALANCE.SILENCE_COA_COST} from Corruption Fund. Silences COA this round.</p>
-		<Button
-			variant="outline" size="sm"
-			class="w-full gap-1.5 text-brand-crimson border-brand-crimson/30"
-			disabled={gameStore.trackers.corruptionFund < BALANCE.SILENCE_COA_COST || gameStore.coaSilencedThisYear}
-			onclick={onSuhol}
-		>
-			{gameStore.coaSilencedThisYear ? 'COA already silenced this year' : `Suhol COA (costs ${BALANCE.SILENCE_COA_COST})`}
-		</Button>
+		<div class="py-4">
+			<h3 class="text-lg">Tokhang</h3>
+			<p class="text-muted-foreground text-sm">
+				Removes a player for good. Costs {gameStore.hitmanCost} from the Corruption Fund.
+			</p>
+			<div class="mt-2 flex gap-2">
+				{@render target('tokhang-target', 'Tokhang target', () => tokhangTarget, (v) => (tokhangTarget = v))}
+				<Button
+					variant="destructive"
+					disabled={!tokhangTarget || gameStore.trackers.corruptionFund < gameStore.hitmanCost}
+					onclick={handleTokhangRequest}
+				>
+					Eliminate
+				</Button>
+			</div>
+		</div>
+
+		<div class="pt-4">
+			<h3 class="text-lg">Auto Jail</h3>
+			<p class="text-muted-foreground text-sm">
+				Jails a player without a vote. Costs {gameStore.autoJailCost} from Public Spending.
+			</p>
+			<div class="mt-2 flex gap-2">
+				{@render target('jail-target', 'Auto Jail target', () => autoJailTarget, (v) => (autoJailTarget = v))}
+				<Button
+					variant="outline"
+					disabled={!autoJailTarget || gameStore.trackers.publicSpending < gameStore.autoJailCost}
+					onclick={handleAutoJail}
+				>
+					Jail
+				</Button>
+			</div>
+		</div>
 	</div>
-</div>
+</section>

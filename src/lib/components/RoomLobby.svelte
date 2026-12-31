@@ -5,22 +5,47 @@
 	import { roomStore } from '$lib/stores/room.svelte';
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
-	import Eye from '@lucide/svelte/icons/eye';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import { onMount } from 'svelte';
 	import { attachScopedUiSounds } from '$lib/sounds';
 	import HeroMenu, { type HeroMenuItem } from './HeroMenu.svelte';
 
 	let containerEl: HTMLElement;
-	let showCreateDialog = $state(false);
-	let showJoinDialog = $state(false);
-	let showSpectateDialog = $state(false);
+	type EntryMode = 'create' | 'join' | 'spectate';
+
+	/** Field ids are used by the end-to-end tests. */
+	const ENTRY = {
+		create: {
+			title: 'Create a room',
+			description: 'You will be the moderator. You run the game and do not get a role.',
+			submit: 'Create room',
+			nameId: 'create-name',
+			codeId: null
+		},
+		join: {
+			title: 'Join a room',
+			description: 'Ask the moderator for the 6-character room code.',
+			submit: 'Join room',
+			nameId: 'join-name',
+			codeId: 'room-code'
+		},
+		spectate: {
+			title: 'Watch as spectator',
+			description: 'Best on a TV or projector. Each room has one spectator seat.',
+			submit: 'Watch',
+			nameId: 'spectate-name',
+			codeId: 'spectate-code'
+		}
+	} as const;
+
+	let mode = $state<EntryMode>('create');
+	let isDialogOpen = $state(false);
 	let participantName = $state(roomStore.getStoredName() || '');
 	let roomCode = $state('');
 	let error = $state('');
 	let isLoading = $state(false);
 
-	const isAnyDialogOpen = $derived(showCreateDialog || showJoinDialog || showSpectateDialog);
+	const entry = $derived(ENTRY[mode]);
 
 	// A persisted session means an in-progress game this device was part of (it
 	// survives a browser/app kill via localStorage). Offer a one-tap way back so a
@@ -34,285 +59,124 @@
 		goto(`${base}/room/${code}`);
 	}
 
-	function openCreate() {
-		resetDialogState();
-		showCreateDialog = true;
-	}
-	function openJoin() {
-		resetDialogState();
-		showJoinDialog = true;
-	}
-	function openSpectate() {
-		resetDialogState();
-		showSpectateDialog = true;
-	}
-	function backToMenu() {
-		goto(resolve('/'));
+	function openEntry(next: EntryMode) {
+		mode = next;
+		error = '';
+		isDialogOpen = true;
 	}
 
 	const items: HeroMenuItem[] = [
-		{ key: 'create', label: 'Create room', onSelect: openCreate },
-		{ key: 'join', label: 'Join room', onSelect: openJoin },
-		{ key: 'spectate', label: 'Watch as spectator', onSelect: openSpectate },
-		{ key: 'back', label: 'Back to menu', onSelect: backToMenu }
+		{ key: 'join', label: 'Join room', onSelect: () => openEntry('join') },
+		{ key: 'create', label: 'Create room', onSelect: () => openEntry('create') },
+		{ key: 'spectate', label: 'Watch as spectator', onSelect: () => openEntry('spectate') },
+		{ key: 'back', label: 'Back to menu', href: resolve('/') }
 	];
 
 	onMount(() => {
 		const codeParam = page.url.searchParams.get('code');
 		if (codeParam) {
 			roomCode = codeParam.toUpperCase().trim();
-			showJoinDialog = true;
+			openEntry('join');
 		}
 		return attachScopedUiSounds(containerEl);
 	});
 
-	async function handleCreateRoom() {
-		if (!participantName.trim()) {
-			error = 'Please enter your name';
-			return;
-		}
+	function validate(code: string): string {
+		if (!participantName.trim()) return 'Please enter your name';
+		if (mode === 'create') return '';
+		if (!code) return 'Please enter a room code';
+		if (code.length !== 6) return 'Room code must be 6 characters';
+		return '';
+	}
 
-		error = '';
+	/** Returns the code of the room that was entered. */
+	async function enterRoom(name: string, code: string): Promise<string> {
+		if (mode === 'create') return roomStore.createRoom(name);
+		if (mode === 'join') await roomStore.joinRoom(code, name);
+		else await roomStore.joinAsSpectator(code, name);
+		return code;
+	}
+
+	async function handleSubmit(e: SubmitEvent) {
+		e.preventDefault();
+		if (isLoading) return;
+		const code = roomCode.toUpperCase().trim();
+		error = validate(code);
+		if (error) return;
+
 		isLoading = true;
-
 		try {
-			const code = await roomStore.createRoom(participantName.trim());
-			showCreateDialog = false;
+			const enteredCode = await enterRoom(participantName.trim(), code);
+			isDialogOpen = false;
 			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			await goto(`${base}/room/${code}`);
+			await goto(`${base}/room/${enteredCode}`);
 		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to create room';
+			error = err instanceof Error ? err.message : 'Could not enter the room. Try again.';
 		} finally {
 			isLoading = false;
 		}
-	}
-
-	async function handleJoinRoom() {
-		if (!participantName.trim()) {
-			error = 'Please enter your name';
-			return;
-		}
-
-		if (!roomCode.trim()) {
-			error = 'Please enter a room code';
-			return;
-		}
-
-		const normalizedCode = roomCode.toUpperCase().trim();
-
-		if (normalizedCode.length !== 6) {
-			error = 'Room code must be 6 characters';
-			return;
-		}
-
-		error = '';
-		isLoading = true;
-
-		try {
-			await roomStore.joinRoom(normalizedCode, participantName.trim());
-			showJoinDialog = false;
-			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			await goto(`${base}/room/${normalizedCode}`);
-		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to join room';
-		} finally {
-			isLoading = false;
-		}
-	}
-
-	async function handleJoinAsSpectator() {
-		if (!participantName.trim()) {
-			error = 'Please enter your name';
-			return;
-		}
-		if (!roomCode.trim()) {
-			error = 'Please enter a room code';
-			return;
-		}
-
-		const normalizedCode = roomCode.toUpperCase().trim();
-		if (normalizedCode.length !== 6) {
-			error = 'Room code must be 6 characters';
-			return;
-		}
-
-		error = '';
-		isLoading = true;
-
-		try {
-			await roomStore.joinAsSpectator(normalizedCode, participantName.trim());
-			showSpectateDialog = false;
-			// eslint-disable-next-line svelte/no-navigation-without-resolve
-			await goto(`${base}/room/${normalizedCode}`);
-		} catch (err) {
-			error = err instanceof Error ? err.message : 'Failed to join as spectator';
-		} finally {
-			isLoading = false;
-		}
-	}
-
-	function resetDialogState() {
-		error = '';
-		isLoading = false;
 	}
 </script>
 
-<div bind:this={containerEl} class="contents">
+<div bind:this={containerEl}>
 	{#if activeSession}
-		<div class="mb-3 flex flex-col items-center gap-2">
-			<Button onclick={rejoinActiveGame} class="brand-label gap-2">
-				Rejoin game · {activeSession.code}
-			</Button>
-			<p class="text-muted-foreground text-xs italic">You have an active game — tap to return.</p>
+		<div class="panel mb-4 p-4">
+			<p class="mb-3">You are still in a game.</p>
+			<Button onclick={rejoinActiveGame} class="w-full">Rejoin room {activeSession.code}</Button>
 		</div>
 	{/if}
 
-	<HeroMenu {items} blockKeys={isAnyDialogOpen} />
+	<HeroMenu {items} blockKeys={isDialogOpen} />
 
-	<Dialog.Root bind:open={showCreateDialog}>
+	<Dialog.Root bind:open={isDialogOpen}>
 		<Dialog.Content>
-			<Dialog.Header>
-				<Dialog.Title>Create a New Room</Dialog.Title>
-				<Dialog.Description>
-					Enter your name to create a room. You'll be the administrator of this session.
-				</Dialog.Description>
+			<Dialog.Header class="pe-10 text-start">
+				<Dialog.Title>{entry.title}</Dialog.Title>
+				<Dialog.Description>{entry.description}</Dialog.Description>
 			</Dialog.Header>
-			<div class="flex flex-col gap-4 py-4">
-				<div class="flex flex-col gap-2">
-					<label for="create-name" class="text-sm font-medium">Your Name</label>
+			<form class="grid gap-4" onsubmit={handleSubmit} novalidate>
+				<div class="grid gap-1.5">
+					<label for={entry.nameId} class="brand-label">Your name</label>
 					<input
-						id="create-name"
+						id={entry.nameId}
 						type="text"
+						class="field"
 						bind:value={participantName}
-						placeholder="Enter your name"
-						class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-						onkeydown={(e) => e.key === 'Enter' && handleCreateRoom()}
+						autocomplete="nickname"
+						maxlength={32}
+						aria-invalid={error.includes('name')}
+						aria-describedby="entry-error"
 					/>
 				</div>
-				{#if error}
-					<p class="text-sm text-destructive">{error}</p>
+				{#if entry.codeId}
+					<div class="grid gap-1.5">
+						<label for={entry.codeId} class="brand-label">Room code</label>
+						<input
+							id={entry.codeId}
+							type="text"
+							class="field figure text-2xl tracking-[0.15em] uppercase"
+							bind:value={roomCode}
+							maxlength={6}
+							autocomplete="off"
+							autocapitalize="characters"
+							autocorrect="off"
+							spellcheck="false"
+							enterkeyhint="go"
+							aria-invalid={error.toLowerCase().includes('code')}
+							aria-describedby="entry-error"
+						/>
+					</div>
 				{/if}
-			</div>
-			<Dialog.Footer>
-				<Button variant="outline" onclick={() => (showCreateDialog = false)} disabled={isLoading}>
-					Cancel
-				</Button>
-				<Button onclick={handleCreateRoom} disabled={isLoading}>
+				<p id="entry-error" class="text-corrupt empty:hidden" role="alert">{error}</p>
+				<Button type="submit" size="lg" disabled={isLoading}>
 					{#if isLoading}
-						<Loader2 class="h-4 w-4 animate-spin" />
-						Connecting...
+						<Loader2 class="animate-spin" />
+						Connecting…
 					{:else}
-						Create Room
+						{entry.submit}
 					{/if}
 				</Button>
-			</Dialog.Footer>
-		</Dialog.Content>
-	</Dialog.Root>
-
-	<Dialog.Root bind:open={showJoinDialog}>
-		<Dialog.Content>
-			<Dialog.Header>
-				<Dialog.Title>Join a Room</Dialog.Title>
-				<Dialog.Description>
-					Enter the room code shared by the administrator to join the session.
-				</Dialog.Description>
-			</Dialog.Header>
-			<div class="flex flex-col gap-4 py-4">
-				<div class="flex flex-col gap-2">
-					<label for="join-name" class="text-sm font-medium">Your Name</label>
-					<input
-						id="join-name"
-						type="text"
-						bind:value={participantName}
-						placeholder="Enter your name"
-						class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-					/>
-				</div>
-				<div class="flex flex-col gap-2">
-					<label for="room-code" class="text-sm font-medium">Room Code</label>
-					<input
-						id="room-code"
-						type="text"
-						bind:value={roomCode}
-						placeholder="e.g., ABC123"
-						maxlength={6}
-						class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono uppercase tracking-widest ring-offset-background placeholder:text-muted-foreground placeholder:font-sans placeholder:tracking-normal placeholder:normal-case focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-						onkeydown={(e) => e.key === 'Enter' && handleJoinRoom()}
-					/>
-				</div>
-				{#if error}
-					<p class="text-sm text-destructive">{error}</p>
-				{/if}
-			</div>
-			<Dialog.Footer>
-				<Button variant="outline" onclick={() => (showJoinDialog = false)} disabled={isLoading}>
-					Cancel
-				</Button>
-				<Button onclick={handleJoinRoom} disabled={isLoading}>
-					{#if isLoading}
-						<Loader2 class="h-4 w-4 animate-spin" />
-						Connecting...
-					{:else}
-						Join Room
-					{/if}
-				</Button>
-			</Dialog.Footer>
-		</Dialog.Content>
-	</Dialog.Root>
-
-	<Dialog.Root bind:open={showSpectateDialog}>
-		<Dialog.Content>
-			<Dialog.Header>
-				<Dialog.Title>Watch as Spectator</Dialog.Title>
-				<Dialog.Description>
-					Enter your name and the room code to observe the game. Only 1 spectator is allowed per room.
-				</Dialog.Description>
-			</Dialog.Header>
-			<div class="flex flex-col gap-4 py-4">
-				<div class="flex flex-col gap-2">
-					<label for="spectate-name" class="text-sm font-medium">Your Name</label>
-					<input
-						id="spectate-name"
-						type="text"
-						bind:value={participantName}
-						placeholder="Enter your name"
-						class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-					/>
-				</div>
-				<div class="flex flex-col gap-2">
-					<label for="spectate-code" class="text-sm font-medium">Room Code</label>
-					<input
-						id="spectate-code"
-						type="text"
-						bind:value={roomCode}
-						placeholder="e.g., ABC123"
-						maxlength={6}
-						class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono uppercase tracking-widest ring-offset-background placeholder:text-muted-foreground placeholder:font-sans placeholder:tracking-normal placeholder:normal-case focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-						onkeydown={(e) => e.key === 'Enter' && handleJoinAsSpectator()}
-					/>
-				</div>
-				{#if error}
-					<p class="text-sm text-destructive">{error}</p>
-				{/if}
-			</div>
-			<Dialog.Footer>
-				<Button variant="outline" onclick={() => (showSpectateDialog = false)} disabled={isLoading}>
-					Cancel
-				</Button>
-				<Button
-					class="gap-2 bg-[color:var(--color-brand-crimson)] text-[color:var(--color-brand-parchment)] hover:bg-[color:var(--color-brand-crimson)]/90"
-					onclick={handleJoinAsSpectator}
-					disabled={isLoading}
-				>
-					{#if isLoading}
-						<Loader2 class="h-4 w-4 animate-spin" />
-						Connecting...
-					{:else}
-						<Eye class="h-4 w-4" />
-						Watch
-					{/if}
-				</Button>
-			</Dialog.Footer>
+			</form>
 		</Dialog.Content>
 	</Dialog.Root>
 </div>

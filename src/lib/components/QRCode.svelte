@@ -29,7 +29,7 @@
 </script>
 
 {#if dataUrl}
-	<img src={dataUrl} alt="Scan to join" width={size} height={size} class="rounded-md" />
+	<img src={dataUrl} alt="Scan to join" width={size} height={size} class="h-auto max-w-full" />
 {:else}
 	<div class="animate-pulse rounded-md bg-muted" style="width: {size}px; height: {size}px;"></div>
 {/if}

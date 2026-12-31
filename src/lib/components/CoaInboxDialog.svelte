@@ -1,7 +1,7 @@
 <script lang="ts">
 	import * as Dialog from '$lib/components/ui/dialog';
+	import { Button } from '$lib/components/ui/button';
 	import type { CoaReport } from '$lib/types/game';
-	import FileText from '@lucide/svelte/icons/file-text';
 
 	interface Props {
 		open: boolean;
@@ -26,71 +26,46 @@
 </script>
 
 <Dialog.Root bind:open onOpenChange={(v) => { if (!v) onClose(); }}>
-	<Dialog.Portal>
-		<Dialog.Overlay />
-		<Dialog.Content class="max-w-lg">
-			<Dialog.Header>
-				<Dialog.Title class="flex items-center gap-2">
-					<FileText class="h-5 w-5 text-brand-indigo" />
-					COA Inbox — Audit Reports
-				</Dialog.Title>
-				<Dialog.Description>
-					Financial intelligence received from the Moderator.
-				</Dialog.Description>
-			</Dialog.Header>
+	<Dialog.Content>
+		<Dialog.Header class="pe-10 text-start">
+			<Dialog.Title>Audit reports</Dialog.Title>
+			<Dialog.Description>Only you can see these.</Dialog.Description>
+		</Dialog.Header>
 
-			{#if inbox.length === 0}
-				<div class="py-8 text-center text-muted-foreground text-sm">
-					No audit reports received yet.
+		{#if inbox.length === 0}
+			<p>No reports yet. The moderator sends one after a project is decided.</p>
+		{:else}
+			<div class="flex flex-wrap gap-2">
+				{#each sorted as report (report.year)}
+					<Button
+						size="sm"
+						variant={selectedYear === report.year ? 'secondary' : 'outline'}
+						aria-pressed={selectedYear === report.year}
+						onclick={() => (selectedYear = report.year)}
+					>
+						Year {report.year}
+					</Button>
+				{/each}
+			</div>
+
+			{#if selectedReport}
+				<div>
+					<h3 class="text-xl">{selectedReport.projectName}</h3>
+					<p
+						class="brand-label mt-1 text-lg {selectedReport.kickbackOccurred
+							? 'text-corrupt'
+							: 'text-good'}"
+					>
+						{selectedReport.kickbackOccurred ? 'A kickback was taken' : 'No kickback'}
+					</p>
+					{#if selectedReport.silenced}
+						<p class="mt-3">
+							This report is accurate, but you were silenced. You cannot speak during Discussion this
+							year.
+						</p>
+					{/if}
 				</div>
-			{:else}
-				<!-- Year tabs -->
-				<div class="flex gap-1 flex-wrap mb-3">
-					{#each sorted as report (report.year)}
-						<button
-							class="rounded px-2 py-1 text-xs border transition-colors {selectedYear === report.year ? 'bg-primary text-primary-foreground border-primary' : 'hover:bg-muted border-transparent'}"
-							onclick={() => { selectedYear = report.year; }}
-						>
-							Year {report.year}
-						</button>
-					{/each}
-				</div>
-
-				{#if selectedReport}
-					<div class="space-y-3 text-sm">
-						<h3 class="font-semibold">Year {selectedReport.year} Audit Report</h3>
-
-						{#if selectedReport.silenced}
-							<div class="rounded-lg border border-brand-crimson/30 bg-brand-crimson/10 p-3 text-xs text-brand-crimson">
-								<p class="font-semibold">⚠ You have been silenced (Suhol) this round.</p>
-								<p class="mt-1 text-muted-foreground">
-									The audit below is accurate, but you cannot speak or discuss during the public
-									Discussion phase this year.
-								</p>
-							</div>
-						{/if}
-
-						<div class="rounded-lg border p-3 space-y-1">
-							<p class="font-medium">Project: {selectedReport.projectName}</p>
-							<p class="text-xs flex items-center gap-1 mt-1">
-								Kickback:
-								{#if selectedReport.kickbackOccurred}
-									<span class="text-brand-crimson font-semibold">YES — Corruption detected</span>
-								{:else}
-									<span class="text-emerald-600 font-semibold">NO</span>
-								{/if}
-							</p>
-						</div>
-					</div>
-				{/if}
 			{/if}
-
-			<Dialog.Footer>
-				<button
-					class="rounded-md border px-4 py-2 text-sm hover:bg-muted transition-colors"
-					onclick={onClose}
-				>Close</button>
-			</Dialog.Footer>
-		</Dialog.Content>
-	</Dialog.Portal>
+		{/if}
+	</Dialog.Content>
 </Dialog.Root>
