@@ -53,7 +53,7 @@ Good reaches the spending target (24) in roughly the same window. The race is tu
 
 ## The Kickback Decision
 
-When a Corrupt Politician sits on a committee, the kickback comes if the project succeeds — vote any way. The choice is about steering the project, not protecting the kickback:
+When a Corrupt Politician sits on a committee, the kickback comes only if the project succeeds, and one Oppose vote stops it:
 
-- **Vote Support:** push the project toward success. Kickback is collected if it passes.
-- **Vote Oppose:** push the project toward failure. If the project still passes (other committee members carried it), the kickback is still collected. If it fails, neither side gains.
+- **Vote Support:** let the project through. The kickback is collected if everyone else supports it too.
+- **Vote Oppose:** stop the project. Neither side gains.

@@ -78,15 +78,15 @@ Cost or Value is the same number. It is pulled from the Kaban ng Bayan on succes
 
 Each chosen committee member casts a secret vote of **Support** or **Oppose**.
 
-- **Majority Support** (more than half) means the project succeeds.
-- **Tie or majority Oppose** means the project fails.
+- **Every member votes Support:** the project succeeds.
+- **Any member votes Oppose:** the project fails. One Oppose vote is enough.
 
 | Committee size | Votes needed to succeed |
 |---|---|
 | 1 | 1 |
-| 3 | 2 |
-| 5 | 3 |
-| 7 | 4 |
+| 3 | 3 |
+| 5 | 5 |
+| 7 | 7 |
 
 ## Resolution
 

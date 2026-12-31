@@ -45,7 +45,7 @@ Election: B elected President (serves Years 1 and 2).
 
 Governance: B picks the Large Project (cost 5, kickback 4, committee 5). Selects: A, C, G, I, J.
 
-Votes: A Support, C Support, G Support, I Support, J Oppose. 4 of 5, so it **succeeds**.
+Votes: A Support, C Support, G Support, I Support, J Support. 5 of 5, so it **succeeds**.
 - A is a Good Politician on the committee, so Public Spending = **5**.
 - C is a Corrupt Politician on the committee, so Corruption Fund += 4 = **7**.
 - COA report saved: `Project: [Year 1 large] · Kickback: Yes`.
