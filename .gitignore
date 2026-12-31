@@ -45,3 +45,6 @@ docs/.vitepress/dist
 docs/.vitepress/cache
 docs/node_modules
 static/docs
+
+# Python
+__pycache__/

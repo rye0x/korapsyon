@@ -157,6 +157,46 @@ export function playGavel() {
 	knock({ ...strike, gain: 0.6 }, 0.16);
 }
 
+/** A stretch of filtered noise that sweeps between two pitches: foil, paper, cloth. */
+function rustle(from: number, to: number, seconds: number, gain: number, grain = 0) {
+	const ac = audio();
+	if (!ac || !master || !room || !noise || !settings.sound) return;
+	const t = ac.currentTime + 0.005;
+	const source = ac.createBufferSource();
+	source.buffer = noise;
+	source.loop = true;
+	const band = ac.createBiquadFilter();
+	band.type = 'bandpass';
+	band.Q.value = 0.9;
+	band.frequency.setValueAtTime(from * jitter(0.06), t);
+	band.frequency.exponentialRampToValueAtTime(to, t + seconds);
+	const level = ac.createGain();
+	const peak = gain * settings.volume;
+	level.gain.setValueAtTime(0.0001, t);
+	level.gain.exponentialRampToValueAtTime(peak, t + 0.02);
+	// Foil gives way in little snaps, not one smooth hiss.
+	for (let i = 1; i <= grain; i++) {
+		const at = t + 0.02 + (seconds * 0.8 * i) / grain;
+		level.gain.linearRampToValueAtTime(peak * (0.25 + Math.random() * 0.9), at);
+	}
+	level.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+	source.connect(band).connect(level).connect(master);
+	level.connect(room);
+	source.start(t);
+	source.stop(t + seconds + 0.02);
+}
+
+/** Tearing a foil pack open. */
+export function playTear() {
+	rustle(2200, 5200, 0.42, 0.5, 22);
+	knock({ from: 170, to: 80, body: 0.18, wood: 700, click: 1900, gain: 0.35, space: 0.4 }, 0.36);
+}
+
+/** A card sliding or turning over. */
+export function playCard() {
+	rustle(900, 2600, 0.11, 0.28);
+}
+
 function findInteractive(target: EventTarget | null): HTMLElement | null {
 	if (!(target instanceof Element)) return null;
 	const el = target.closest<HTMLElement>(INTERACTIVE_SELECTOR);

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { base, resolve } from '$app/paths';
+	import { base } from '$app/paths';
 	import { page } from '$app/state';
 	import { roomStore } from '$lib/stores/room.svelte';
 	import { Button } from '$lib/components/ui/button';
@@ -146,7 +146,7 @@
 	<title>Play | Korapsyon</title>
 </svelte:head>
 
-<HeroLayout title="Play" back={resolve('/')}>
+<HeroLayout title="Play">
 	<HeroMenu {items} bind:focused blockKeys={isDialogOpen} autofocus label="Play" />
 </HeroLayout>
 

@@ -50,8 +50,8 @@
 			<img
 				src={projectArt(selected.name)?.image}
 				alt=""
-				width="800"
-				height="1372"
+				width="900"
+				height="1260"
 				class="h-auto w-16"
 			/>
 			<div>

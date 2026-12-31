@@ -1,0 +1,292 @@
+{
+	"agricultural-modernization-program": {
+		"theme": "agriculture",
+		"figure": [
+			41,
+			102,
+			818,
+			715
+		],
+		"split": 821
+	},
+	"barangay-health-kits": {
+		"theme": "health",
+		"figure": [
+			111,
+			102,
+			678,
+			768
+		],
+		"split": 874
+	},
+	"citizen": {
+		"theme": "good",
+		"figure": [
+			25,
+			229,
+			850,
+			753
+		],
+		"split": 880
+	},
+	"coa": {
+		"theme": "good",
+		"figure": [
+			25,
+			265,
+			850,
+			663
+		],
+		"split": 826
+	},
+	"corrupt-politician": {
+		"theme": "corrupt",
+		"figure": [
+			25,
+			144,
+			850,
+			677
+		],
+		"split": 720
+	},
+	"crop-insurance": {
+		"theme": "agriculture",
+		"figure": [
+			64,
+			102,
+			772,
+			750
+		],
+		"split": 856
+	},
+	"digital-gadget-procurement": {
+		"theme": "education",
+		"figure": [
+			88,
+			102,
+			723,
+			694
+		],
+		"split": 800
+	},
+	"drainage-system": {
+		"theme": "infrastructure",
+		"figure": [
+			35,
+			116,
+			830,
+			722
+		],
+		"split": 856
+	},
+	"e-library": {
+		"theme": "education",
+		"figure": [
+			35,
+			150,
+			830,
+			653
+		],
+		"split": 856
+	},
+	"emergency-response-system": {
+		"theme": "health",
+		"figure": [
+			35,
+			152,
+			830,
+			593
+		],
+		"split": 800
+	},
+	"farm-to-market-roads": {
+		"theme": "agriculture",
+		"figure": [
+			35,
+			108,
+			830,
+			681
+		],
+		"split": 800
+	},
+	"fertilizer-subsidy": {
+		"theme": "agriculture",
+		"figure": [
+			157,
+			102,
+			586,
+			754
+		],
+		"split": 860
+	},
+	"flood-control-system": {
+		"theme": "infrastructure",
+		"figure": [
+			110,
+			102,
+			680,
+			694
+		],
+		"split": 800
+	},
+	"good-politician": {
+		"theme": "good",
+		"figure": [
+			25,
+			251,
+			850,
+			699
+		],
+		"split": 848
+	},
+	"hospital-equipment-upgrade": {
+		"theme": "health",
+		"figure": [
+			63,
+			102,
+			774,
+			694
+		],
+		"split": 800
+	},
+	"lawyer": {
+		"theme": "good",
+		"figure": [
+			25,
+			189,
+			850,
+			685
+		],
+		"split": 772
+	},
+	"national-irrigation-system": {
+		"theme": "infrastructure",
+		"figure": [
+			113,
+			102,
+			674,
+			694
+		],
+		"split": 800
+	},
+	"ombudsperson": {
+		"theme": "good",
+		"figure": [
+			25,
+			271,
+			850,
+			712
+		],
+		"split": 880
+	},
+	"president": {
+		"theme": "president",
+		"figure": [
+			25,
+			98,
+			850,
+			735
+		],
+		"split": 731
+	},
+	"public-hospital-expansion": {
+		"theme": "health",
+		"figure": [
+			99,
+			102,
+			701,
+			694
+		],
+		"split": 800
+	},
+	"railway-feasibility-study": {
+		"theme": "infrastructure",
+		"figure": [
+			98,
+			102,
+			703,
+			694
+		],
+		"split": 800
+	},
+	"regional-medical-center": {
+		"theme": "health",
+		"figure": [
+			162,
+			102,
+			575,
+			694
+		],
+		"split": 800
+	},
+	"school-renovation": {
+		"theme": "education",
+		"figure": [
+			51,
+			102,
+			798,
+			757
+		],
+		"split": 863
+	},
+	"school-supplies-distribution": {
+		"theme": "education",
+		"figure": [
+			151,
+			102,
+			599,
+			694
+		],
+		"split": 800
+	},
+	"sidewalk-improvement": {
+		"theme": "infrastructure",
+		"figure": [
+			91,
+			102,
+			719,
+			694
+		],
+		"split": 800
+	},
+	"state-university-dormitory": {
+		"theme": "education",
+		"figure": [
+			99,
+			102,
+			703,
+			694
+		],
+		"split": 800
+	},
+	"streetlight-installation": {
+		"theme": "infrastructure",
+		"figure": [
+			93,
+			102,
+			714,
+			694
+		],
+		"split": 800
+	},
+	"teacher-training-program": {
+		"theme": "education",
+		"figure": [
+			210,
+			102,
+			481,
+			694
+		],
+		"split": 800
+	},
+	"vaccination-drive": {
+		"theme": "health",
+		"figure": [
+			171,
+			102,
+			558,
+			754
+		],
+		"split": 860
+	}
+}

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import HeroLayout from '$lib/components/HeroLayout.svelte';
 	import { settings } from '$lib/settings.svelte';
 	import { playSelect } from '$lib/sounds';
@@ -39,7 +38,7 @@
 	</div>
 {/snippet}
 
-<HeroLayout title="Settings" back={resolve('/')}>
+<HeroLayout title="Settings">
 	<div class="rows">
 		{@render toggle(
 			'sound',

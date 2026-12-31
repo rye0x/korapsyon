@@ -25,8 +25,8 @@
 				<img
 					src={projectArt(project.name)?.image}
 					alt=""
-					width="800"
-					height="1372"
+					width="900"
+					height="1260"
 					class="h-auto w-28 shrink-0 self-start"
 				/>
 				<div>
