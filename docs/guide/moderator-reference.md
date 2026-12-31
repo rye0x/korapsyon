@@ -234,12 +234,12 @@ End the Year:
 
 When the committee vote ends:
 
-- **Success** (majority Support).
+- **Success** (every vote is Support).
   - Pull the project cost from the Kaban ng Bayan privately.
   - If a Good Politician was on the committee (regardless of vote), raise Public Spending by the cost.
   - If a Corrupt Politician was on the committee (regardless of vote), add the kickback to the Corruption Fund and flag next Year's audit `Kickback: Yes`.
   - Say: *"The project succeeds."*
-- **Failure** (tie or majority Oppose).
+- **Failure** (one Oppose vote is enough).
   - Nothing changes.
   - Save the audit as `Kickback: No`.
   - Say: *"The project has failed."*
@@ -280,9 +280,9 @@ When the committee vote ends:
 | Size | Support needed |
 |---|---|
 | 1 | 1 |
-| 3 | 2 |
-| 5 | 3 |
-| 7 | 4 |
+| 3 | 3 |
+| 5 | 5 |
+| 7 | 7 |
 
 **Ability costs:**
 

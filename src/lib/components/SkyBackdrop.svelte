@@ -1,21 +1,30 @@
 <script lang="ts">
-	import day from '$lib/assets/skyline.webp';
-	import night from '$lib/assets/skyline-night.webp';
+	import palace from '$lib/assets/palace-still.webp';
+	import TitleBackdrop from './TitleBackdrop.svelte';
 
 	interface Props {
 		isNight: boolean;
+		/** The moving 3D scene, for a TV. Phones and the moderator get a still of it. */
+		live?: boolean;
 	}
 
-	let { isNight }: Props = $props();
+	let { isNight, live = false }: Props = $props();
 </script>
 
-<div class="sky" aria-hidden="true">
-	<img src={day} alt="" />
-	<img src={night} alt="" class:off={!isNight} />
+<!-- The palace behind every game screen: a storm at night, cold grey light by day. -->
+<div class="sky" class:day={!isNight} aria-hidden="true">
+	<div class="scene">
+		{#if live}<TitleBackdrop />{:else}<img src={palace} alt="" />{/if}
+	</div>
+	<div class="morning"></div>
+	<div class="shade"></div>
 </div>
 
 <style>
 	.sky,
+	.scene,
+	.morning,
+	.shade,
 	img {
 		position: absolute;
 		inset: 0;
@@ -23,17 +32,48 @@
 
 	.sky {
 		z-index: -1;
+		overflow: hidden;
+		background: #05080a;
+	}
+
+	.scene {
+		filter: brightness(0.8);
+		transition: filter 1200ms ease;
 	}
 
 	img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		object-position: center bottom;
-		transition: opacity 600ms ease;
+		object-position: 47% 0%;
 	}
 
-	.off {
+	.day .scene {
+		filter: brightness(1.7) saturate(0.35) contrast(0.85);
+	}
+
+	/* Flat light through cloud: enough to say "morning" without turning the room white. */
+	.morning {
+		background: linear-gradient(
+			180deg,
+			rgb(176 190 200 / 0.5),
+			rgb(120 134 144 / 0.22) 45%,
+			transparent 75%
+		);
 		opacity: 0;
+		transition: opacity 1200ms ease;
+	}
+
+	.day .morning {
+		opacity: 1;
+	}
+
+	.shade {
+		background: linear-gradient(
+			180deg,
+			rgb(4 6 8 / 0.35),
+			rgb(4 6 8 / 0.62) 55%,
+			rgb(4 6 8 / 0.86)
+		);
 	}
 </style>

@@ -193,6 +193,10 @@ function createRoomStore() {
 	}
 
 	function handleAdminParticipantJoin(participant: Participant): void {
+		// Our own announcement, echoed back after a reload. The moderator has no role, so the
+		// check for late arrivals below would throw them out of their own game.
+		if (participant.id === state.localParticipant?.id) return;
+
 		if (participant.isSpectator) {
 			const existingSpectator = state.participants.find(
 				(p) => p.isSpectator && p.id !== participant.id

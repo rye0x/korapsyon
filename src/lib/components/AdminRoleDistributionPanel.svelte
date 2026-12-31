@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { gameStore } from '$lib/stores/game.svelte';
+	import { roomStore } from '$lib/stores/room.svelte';
+	import PlayerPlate from '$lib/components/game/PlayerPlate.svelte';
 	import * as Popover from '$lib/components/ui/popover';
 	import MoreVertical from '@lucide/svelte/icons/more-vertical';
 
@@ -36,7 +38,7 @@
 {#snippet action(label: string, onclick: () => void, tone = '', disabled = false)}
 	<button
 		type="button"
-		class="hover:bg-accent min-h-11 w-full rounded-md px-3 text-start disabled:opacity-50 {tone}"
+		class="min-h-11 w-full rounded-md px-3 text-start hover:bg-accent disabled:opacity-50 {tone}"
 		{disabled}
 		onclick={() => withClose(onclick)}
 	>
@@ -44,22 +46,28 @@
 	</button>
 {/snippet}
 
-<section class="panel p-4 sm:p-5">
-	<h2 class="mb-2 text-2xl">Players and roles</h2>
-	<ul class="grid gap-x-8 sm:grid-cols-2">
-		{#each gameStore.playerRoles as { participantId, participantName, role } (participantId)}
-			{@const ps = gameStore.playerStates[participantId]}
-			{@const isPresident = participantId === gameStore.presidentId}
-			<li class="border-border flex min-h-14 items-center justify-between gap-2 border-b py-1">
-				<div class="min-w-0">
-					<p class="brand-label truncate {ps?.status === 'eliminated' ? 'line-through' : ''}">
-						{participantName}
-					</p>
-					<p class="text-sm {role.alignment === 'corrupt' ? 'text-corrupt' : 'text-muted-foreground'}">
-						{role.name}{#if isPresident}, President{/if}{#if ps?.status === 'suspended'}, in jail for {ps.jailYearsRemaining}
-							more{:else if ps?.status === 'eliminated'}, out{:else if ps?.strikes > 0}, 1 strike{/if}
-					</p>
-				</div>
+<ul class="roster" aria-label="Players and roles">
+	{#each gameStore.playerRoles as { participantId, participantName, role } (participantId)}
+		{@const ps = gameStore.playerStates[participantId]}
+		{@const isPresident = participantId === gameStore.presidentId}
+		{@const isOffline =
+			roomStore.participants.find((p) => p.id === participantId)?.online === false}
+		<li>
+			<PlayerPlate
+				name={participantName}
+				role={role.type}
+				state={isOffline ? 'offline' : (ps?.status ?? 'active')}
+				note={[
+					role.name,
+					isPresident ? 'President' : '',
+					ps?.status === 'suspended' ? `in jail for ${ps.jailYearsRemaining} more` : '',
+					ps?.status === 'eliminated' ? 'out' : '',
+					ps?.status === 'active' && ps.strikes > 0 ? '1 strike' : '',
+					isOffline ? 'reconnecting' : ''
+				]
+					.filter(Boolean)
+					.join(', ')}
+			>
 				{#if ps?.status !== 'eliminated'}
 					<Popover.Root
 						bind:open={
@@ -68,12 +76,12 @@
 						}
 					>
 						<Popover.Trigger
-							class="hover:bg-accent flex size-11 shrink-0 items-center justify-center rounded-md"
+							class="flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-accent"
 							aria-label="Actions for {participantName}"
 						>
 							<MoreVertical class="size-5" />
 						</Popover.Trigger>
-						<Popover.Content class="border-outline w-56 border-2 p-1.5 shadow-none" align="end">
+						<Popover.Content class="w-56 border border-outline p-1.5 shadow-none" align="end">
 							{#if isPresident}
 								{@render action('End presidency', onEndPresidency)}
 							{:else}
@@ -97,7 +105,14 @@
 						</Popover.Content>
 					</Popover.Root>
 				{/if}
-			</li>
-		{/each}
-	</ul>
-</section>
+			</PlayerPlate>
+		</li>
+	{/each}
+</ul>
+
+<style>
+	.roster {
+		display: grid;
+		gap: 0.35rem;
+	}
+</style>

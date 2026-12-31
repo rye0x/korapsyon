@@ -1,47 +1,72 @@
 <script lang="ts">
 	import { roomStore } from '$lib/stores/room.svelte';
 	import { gameStore } from '$lib/stores/game.svelte';
-	import { Button } from '$lib/components/ui/button';
 	import ConnectionStatus from '$lib/components/ConnectionStatus.svelte';
 	import LogOut from '@lucide/svelte/icons/log-out';
 
 	interface Props {
 		code: string | undefined;
-		isCoa: boolean;
 		onLeaveRoom: () => void;
-		onViewRole: () => void;
-		onOpenCoaInbox: () => void;
 	}
 
-	let { code, isCoa, onLeaveRoom, onViewRole, onOpenCoaInbox }: Props = $props();
+	let { code, onLeaveRoom }: Props = $props();
+
+	const isInGame = $derived(gameStore.phase !== 'lobby');
 </script>
 
-<header class="bg-background border-outline sticky top-0 z-10 border-b-2 pt-[env(safe-area-inset-top)]">
-	<div
-		class="mx-auto flex min-h-15 max-w-7xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-1.5 sm:px-5"
-	>
-		<div class="min-w-0">
-			<div class="flex items-center gap-2">
-				<span class="figure text-xl tracking-wide">{code}</span>
-				<ConnectionStatus status={roomStore.connectionStatus} />
-			</div>
-			<p class="truncate text-sm">
-				{#if gameStore.phase !== 'lobby' && gameStore.trackers.year > 0}Year {gameStore.trackers.year}{#if gameStore.presidentName},
-						President {gameStore.presidentName}{/if}{:else if roomStore.isAdmin}You are the moderator{:else}Lobby{/if}
-			</p>
-		</div>
-		<div class="ms-auto flex items-center gap-2">
-			{#if gameStore.phase !== 'lobby' && gameStore.localRole && !roomStore.isAdmin}
-				<Button onclick={onViewRole}>My card</Button>
-			{/if}
-			{#if isCoa && gameStore.coaInbox.length > 0}
-				<Button variant="outline" onclick={onOpenCoaInbox}>
-					Audits ({gameStore.coaInbox.length})
-				</Button>
-			{/if}
-			<Button variant="ghost" size="icon" aria-label="Leave room" title="Leave room" onclick={onLeaveRoom}>
-				<LogOut />
-			</Button>
-		</div>
-	</div>
+<!-- One thin line: where you are, and the way out, far from the thumb. -->
+<header>
+	<p class="where">
+		<b>{code}</b>
+		<span>
+			{#if !isInGame}{roomStore.isAdmin ? 'You are the moderator' : 'Lobby'}
+			{:else if !roomStore.isAdmin}Year {gameStore.trackers.year}{['day', 'night'].includes(
+					gameStore.phase
+				)
+					? `, ${gameStore.phase}`
+					: ''}{/if}
+		</span>
+		<ConnectionStatus status={roomStore.connectionStatus} />
+	</p>
+	<button type="button" aria-label="Leave room" title="Leave room" onclick={onLeaveRoom}>
+		<LogOut class="size-5" />
+	</button>
 </header>
+
+<style>
+	header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+	}
+
+	.where {
+		display: flex;
+		align-items: baseline;
+		gap: 0.75rem;
+		min-width: 0;
+	}
+
+	b {
+		font-family: var(--font-display);
+		font-size: 1.375rem;
+		font-weight: 800;
+		letter-spacing: 0.06em;
+	}
+
+	button {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		margin-right: -0.5rem;
+		border-radius: 0.3rem;
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		button:hover {
+			background: rgb(233 226 211 / 0.14);
+		}
+	}
+</style>

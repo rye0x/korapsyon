@@ -14,6 +14,12 @@ import { test, expect, type Page } from 'playwright/test';
  * (scoped to the visible Card containing the landing copy) and waiting for
  * the dialog to become visible before returning.
  */
+/** The home page opens on a "Press any key" screen once per session. */
+async function pressStart(page: Page) {
+	await page.goto('/');
+	await page.getByRole('button', { name: /press any key|tap to start/i }).click();
+}
+
 async function openCreateDialog(page: Page) {
 	// Wait for Svelte hydration to finish attaching event handlers. The button
 	// is visible from SSR almost instantly, but clicks before hydration are no-ops.
@@ -31,7 +37,6 @@ async function openJoinDialog(page: Page) {
 	await trigger.click();
 	await expect(page.locator('#join-name')).toBeVisible();
 }
-
 
 /**
  * Create a room as admin and wait for the room page to load.
@@ -66,18 +71,18 @@ async function waitForRoomReady(page: Page) {
 
 test.describe('Landing page', () => {
 	test('shows title and navigation', async ({ page }) => {
-		await page.goto('/');
+		await pressStart(page);
 		await expect(page.getByRole('heading', { name: 'Korapsyon' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Play', exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Join room' }).first()).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Characters' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Credits' })).toBeVisible();
 	});
 
-	test('Play link navigates to /play', async ({ page }) => {
-		await page.goto('/');
-		await page.getByRole('link', { name: 'Play', exact: true }).click();
-		await page.waitForURL('**/play');
-		await expect(page.getByRole('button', { name: 'Create Room' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Join Room' })).toBeVisible();
+	test('/play opens the menu without the start screen', async ({ page }) => {
+		await page.goto('/play');
+		await expect(page.getByRole('button', { name: /press any key|tap to start/i })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Create Room' }).first()).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Join Room' }).first()).toBeVisible();
 	});
 });
 
@@ -143,7 +148,9 @@ test.describe('Room creation', () => {
 		await waitForRoomReady(page);
 
 		// GameLobby card is rendered in the sidebar
-		await expect(page.getByRole('heading', { name: 'Start the game' })).toBeVisible({ timeout: 15_000 });
+		await expect(page.getByRole('heading', { name: 'Start the game' })).toBeVisible({
+			timeout: 15_000
+		});
 		await expect(page.getByRole('heading', { name: 'Roles in this game' })).toBeVisible();
 		// Role counts from the lobby
 		await expect(page.getByText('Good Politicians')).toBeVisible();
@@ -192,5 +199,59 @@ test.describe('Room navigation', () => {
 
 		await page.getByRole('button', { name: /Leave/ }).first().click();
 		await page.waitForURL(/\/(play)?$/, { timeout: 10_000 });
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Reconnecting
+// ---------------------------------------------------------------------------
+
+test.describe('Moderator reload', () => {
+	test.slow();
+
+	test('reloading during a game keeps the moderator in the room', async ({ page, context }) => {
+		let gameServer = '';
+		page.on('websocket', (socket) => {
+			if (socket.url().includes('/parties/')) gameServer = socket.url().split('?')[0];
+		});
+		const code = await createRoom(page, 'ReloadTester');
+		await waitForRoomReady(page);
+		expect(gameServer).toContain(code);
+
+		// Thirteen real connections, because the server refuses to start with fewer.
+		const table = await context.newPage();
+		await table.goto('/settings');
+		await table.evaluate(
+			({ url, roomCode }) => {
+				for (let i = 1; i <= 13; i++) {
+					const socket = new WebSocket(url);
+					socket.onopen = () =>
+						socket.send(
+							JSON.stringify({
+								kind: 'join',
+								payload: {
+									roomCode,
+									displayName: `Seat ${i}`,
+									persistedParticipantId: crypto.randomUUID()
+								}
+							})
+						);
+				}
+			},
+			{ url: gameServer, roomCode: code }
+		);
+
+		const start = page.getByRole('button', { name: /Start Game/i });
+		await expect(start).toBeEnabled({ timeout: 15_000 });
+		await start.click();
+		const step = page.getByRole('heading', { name: 'Meet the roles' });
+		await expect(step).toBeVisible({ timeout: 15_000 });
+
+		await page.reload();
+		await expect(step).toBeVisible({ timeout: 15_000 });
+		// The removal used to arrive a moment after the game had come back.
+		await page.waitForTimeout(3_000);
+		await expect(page).toHaveURL(new RegExp(`/room/${code}$`));
+		await expect(step).toBeVisible();
 	});
 });

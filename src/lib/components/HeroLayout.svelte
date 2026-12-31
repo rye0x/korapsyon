@@ -1,96 +1,65 @@
 <script lang="ts">
-	import skyline from '$lib/assets/skyline.webp';
-	import eye from '$lib/assets/eye.webp';
 	import type { Snippet } from 'svelte';
+	import GameBar from './GameBar.svelte';
+	import PageHeader from './PageHeader.svelte';
+	import TitleBackdrop from './TitleBackdrop.svelte';
 
 	interface Props {
+		title: string;
 		children?: Snippet;
-		aside?: Snippet;
 	}
 
-	let { children, aside }: Props = $props();
-
-	const VERSION = 'v1.2';
+	let { title, children }: Props = $props();
 </script>
 
-<main class:has-aside={aside} style:background-image="url({skyline})">
+<!-- A menu screen over the live palace scene, such as Settings. -->
+<main class="screen">
+	<div class="scene"><TitleBackdrop /></div>
 	<div class="column">
-		<h1 class="wordmark" aria-label="Korapsyon">
-			<span aria-hidden="true">K</span><img src={eye} alt="" width="400" height="400" /><span
-				aria-hidden="true">rapsyon</span
-			>
-		</h1>
-		<p class="tagline">
-			A social deduction game for 13 to 16 players. Fund the nation, or rob it without getting
-			caught.
-		</p>
+		<PageHeader {title} />
 		{@render children?.()}
 	</div>
-
-	{@render aside?.()}
-
-	<span class="version">{VERSION}</span>
+	<GameBar />
 </main>
 
 <style>
-	main {
+	.screen {
+		--title-font: var(--font-display);
 		position: relative;
+		isolation: isolate;
 		display: grid;
-		align-items: center;
+		grid-template-rows: 1fr auto;
 		min-height: 100svh;
-		padding: max(1.5rem, env(safe-area-inset-top)) clamp(1.25rem, 6vw, 6rem)
-			max(3rem, env(safe-area-inset-bottom));
-		background: #fbc13f center bottom / cover no-repeat;
+		background: #05080a;
+		color: var(--bone);
+	}
+
+	.scene {
+		position: absolute;
+		inset: 0;
+		z-index: -1;
 		overflow: hidden;
 	}
 
-	.column {
-		width: 100%;
-		max-width: 27rem;
-		margin-inline: auto;
-	}
-
-	.wordmark {
-		display: flex;
-		align-items: center;
-		margin: 0;
-		color: var(--night);
-		font-size: clamp(3.25rem, 17.5vw, 5.75rem);
-		font-weight: 800;
-		letter-spacing: -0.045em;
-		line-height: 1;
-	}
-
-	.wordmark img {
-		width: 0.64em;
-		height: 0.64em;
-		margin: -0.06em 0.045em 0 0.02em;
-	}
-
-	.tagline {
-		margin: 0.25rem 0 1.75rem;
-		color: var(--night);
-		font-size: 1.125rem;
-		line-height: 1.45;
-		text-wrap: pretty;
-	}
-
-	.version {
+	/* A shadow on the left keeps the menu readable without boxing it in. */
+	.scene::after {
+		content: '';
 		position: absolute;
-		right: 1.25rem;
-		bottom: max(0.75rem, env(safe-area-inset-bottom));
-		color: var(--cream);
-		font-size: 0.875rem;
+		inset: 0;
+		background: linear-gradient(90deg, rgb(2 4 5 / 0.85), rgb(2 4 5 / 0.55) 32%, transparent 60%);
 	}
 
-	@media (min-width: 1024px) {
-		main.has-aside {
-			grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
-			gap: clamp(2rem, 6vw, 7rem);
-		}
+	.column {
+		display: grid;
+		align-content: center;
+		gap: 2rem;
+		width: min(100%, 37rem);
+		padding: 3rem clamp(1.25rem, 3.5vw, 3.5rem);
+	}
 
-		.column {
-			margin-inline: 0;
+	@media (max-width: 640px) {
+		.scene::after {
+			background: rgb(2 4 5 / 0.55);
 		}
 	}
 </style>

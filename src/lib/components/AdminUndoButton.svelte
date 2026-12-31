@@ -14,7 +14,9 @@
 	let tick = $state(0);
 
 	onMount(() => {
-		const timer = setInterval(() => { tick++; }, 1000);
+		const timer = setInterval(() => {
+			tick++;
+		}, 1000);
 		return () => clearInterval(timer);
 	});
 
@@ -23,11 +25,7 @@
 </script>
 
 {#if canUndo}
-	<Button
-		variant="outline"
-		class="w-full"
-		onclick={onUndo}
-	>
+	<Button variant="outline" size="lg" class="min-w-0 shrink" onclick={onUndo}>
 		<RotateCcw class="h-4 w-4" />
 		Undo: {label}
 	</Button>

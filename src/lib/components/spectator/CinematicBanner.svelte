@@ -4,7 +4,8 @@
 	import { fade } from 'svelte/transition';
 
 	interface Props {
-		event: Extract<SpectatorEvent,
+		event: Extract<
+			SpectatorEvent,
 			| { type: 'governance' }
 			| { type: 'decision' }
 			| { type: 'political-move' }
@@ -44,7 +45,9 @@
 </script>
 
 <div in:fade={{ duration: 250 }} class="max-w-5xl p-6 text-center">
-	<p class="brand-label text-2xl {isAlarming ? 'text-corrupt' : 'text-kaban'}">{LABEL[event.type]}</p>
-	<h1 class="mt-2 text-4xl font-extrabold tracking-tight sm:text-6xl">{message}</h1>
+	<p class="brand-label text-2xl {isAlarming ? 'text-corrupt' : 'text-kaban'}">
+		{LABEL[event.type]}
+	</p>
+	<h1 class="mt-2 text-4xl font-black uppercase sm:text-7xl">{message}</h1>
 	<p class="mt-5 text-xl sm:text-2xl">“{flavor}”</p>
 </div>
