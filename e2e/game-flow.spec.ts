@@ -38,7 +38,6 @@ async function openJoinDialog(page: Page) {
 	await expect(page.locator('#join-name')).toBeVisible();
 }
 
-
 /**
  * Create a room as admin and wait for the room page to load.
  * Returns the generated 6-character room code.
@@ -149,7 +148,9 @@ test.describe('Room creation', () => {
 		await waitForRoomReady(page);
 
 		// GameLobby card is rendered in the sidebar
-		await expect(page.getByRole('heading', { name: 'Start the game' })).toBeVisible({ timeout: 15_000 });
+		await expect(page.getByRole('heading', { name: 'Start the game' })).toBeVisible({
+			timeout: 15_000
+		});
 		await expect(page.getByRole('heading', { name: 'Roles in this game' })).toBeVisible();
 		// Role counts from the lobby
 		await expect(page.getByText('Good Politicians')).toBeVisible();
@@ -198,5 +199,59 @@ test.describe('Room navigation', () => {
 
 		await page.getByRole('button', { name: /Leave/ }).first().click();
 		await page.waitForURL(/\/(play)?$/, { timeout: 10_000 });
+	});
+});
+
+// ---------------------------------------------------------------------------
+// Reconnecting
+// ---------------------------------------------------------------------------
+
+test.describe('Moderator reload', () => {
+	test.slow();
+
+	test('reloading during a game keeps the moderator in the room', async ({ page, context }) => {
+		let gameServer = '';
+		page.on('websocket', (socket) => {
+			if (socket.url().includes('/parties/')) gameServer = socket.url().split('?')[0];
+		});
+		const code = await createRoom(page, 'ReloadTester');
+		await waitForRoomReady(page);
+		expect(gameServer).toContain(code);
+
+		// Thirteen real connections, because the server refuses to start with fewer.
+		const table = await context.newPage();
+		await table.goto('/settings');
+		await table.evaluate(
+			({ url, roomCode }) => {
+				for (let i = 1; i <= 13; i++) {
+					const socket = new WebSocket(url);
+					socket.onopen = () =>
+						socket.send(
+							JSON.stringify({
+								kind: 'join',
+								payload: {
+									roomCode,
+									displayName: `Seat ${i}`,
+									persistedParticipantId: crypto.randomUUID()
+								}
+							})
+						);
+				}
+			},
+			{ url: gameServer, roomCode: code }
+		);
+
+		const start = page.getByRole('button', { name: /Start Game/i });
+		await expect(start).toBeEnabled({ timeout: 15_000 });
+		await start.click();
+		const step = page.getByRole('heading', { name: 'Meet the roles' });
+		await expect(step).toBeVisible({ timeout: 15_000 });
+
+		await page.reload();
+		await expect(step).toBeVisible({ timeout: 15_000 });
+		// The removal used to arrive a moment after the game had come back.
+		await page.waitForTimeout(3_000);
+		await expect(page).toHaveURL(new RegExp(`/room/${code}$`));
+		await expect(step).toBeVisible();
 	});
 });
