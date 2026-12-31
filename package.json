@@ -16,11 +16,12 @@
 		"test": "npm run test:unit -- --run",
 		"test:e2e": "playwright test",
 		"test:e2e:ui": "playwright test --ui",
-		"party:dev": "partykit dev",
-		"party:deploy": "partykit deploy",
-		"party:deploy:staging": "partykit deploy --name korapsyon-staging --var CORS_ORIGIN=https://staging.playkorapsyon.com"
+		"party:dev": "wrangler dev",
+		"party:check": "tsc -p party/tsconfig.json",
+		"party:deploy": "wrangler deploy"
 	},
 	"devDependencies": {
+		"@cloudflare/workers-types": "5.20261223.1",
 		"@eslint/compat": "^2.0.2",
 		"@eslint/js": "^9.39.2",
 		"@internationalized/date": "^3.12.0",
@@ -60,7 +61,8 @@
 		"vite": "^7.3.1",
 		"vitepress": "^1.6.4",
 		"vitest": "^4.1.0",
-		"vitest-browser-svelte": "^2.0.2"
+		"vitest-browser-svelte": "^2.0.2",
+		"wrangler": "4.177.0"
 	},
 	"pnpm": {
 		"onlyBuiltDependencies": [
@@ -70,6 +72,7 @@
 	"dependencies": {
 		"@vercel/analytics": "^2.0.1",
 		"motion": "^12.38.0",
+		"partyserver": "0.5.10",
 		"partysocket": "^1.1.4",
 		"qrcode": "^1.5.4"
 	}

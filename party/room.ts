@@ -1,4 +1,4 @@
-import type * as Party from 'partykit/server';
+import type { Connection } from 'partyserver';
 import type {
 	ParticipantInfo,
 	PeerMessage,
@@ -16,7 +16,7 @@ const RECLAIM_TTL_MS = 30 * 60 * 1000;
 interface ParticipantRecord {
 	info: ParticipantInfo;
 	reclaimToken: string;
-	conn: Party.Connection | null;
+	conn: Connection | null;
 	disconnectedAt: number | null;
 }
 
@@ -34,13 +34,8 @@ export interface RoomSnapshot {
 }
 
 /**
- * One game room. On PartyKit there is exactly **one Room per party instance**
- * (the party id is the room code), so there is no RoomRegistry, no
- * server-side code generation, and no idle-eviction timer — an empty party is
- * evicted by the platform (Durable Object hibernation).
- *
- * Sockets are PartyKit `Connection`s instead of `ws.WebSocket`, but every
- * public method keeps the same shape the game engine/commands rely on.
+ * One game room. There is exactly **one Room per Durable Object** (its name is
+ * the room code), so there is no RoomRegistry and no idle-eviction timer.
  */
 export class Room {
 	readonly code: string;
@@ -49,7 +44,11 @@ export class Room {
 	/** Authoritative game state. Mutated by game-engine functions via game-commands. */
 	readonly game: GameState = createInitialGameState();
 
-	constructor(code: string) {
+	/** `onTimerChange` saves the room after a timer (not a message) changes it. */
+	constructor(
+		code: string,
+		readonly onTimerChange: () => void
+	) {
 		this.code = code;
 	}
 
@@ -85,7 +84,7 @@ export class Room {
 		return this.participants.get(id)?.info;
 	}
 
-	getSocket(id: string): Party.Connection | null {
+	getSocket(id: string): Connection | null {
 		return this.participants.get(id)?.conn ?? null;
 	}
 
@@ -102,7 +101,7 @@ export class Room {
 		isAdmin: boolean;
 		isSpectator?: boolean;
 		participantId?: string;
-		conn: Party.Connection;
+		conn: Connection;
 	}): { participantId: string; reclaimToken: string; info: ParticipantInfo } {
 		const id = input.participantId ?? crypto.randomUUID();
 		// If this id is already the room's admin, re-adding it (e.g. a rejoin that
@@ -134,7 +133,7 @@ export class Room {
 		participantId: string,
 		reclaimToken: string,
 		displayName: string,
-		conn: Party.Connection
+		conn: Connection
 	): ParticipantInfo | null {
 		const rec = this.participants.get(participantId);
 		if (!rec || rec.reclaimToken !== reclaimToken) return null;
@@ -150,7 +149,7 @@ export class Room {
 		) {
 			return null;
 		}
-		if (rec.conn && rec.conn !== conn) {
+		if (rec.conn && rec.conn.id !== conn.id) {
 			try {
 				rec.conn.close(4000, 'Reclaimed by another socket');
 			} catch {
@@ -164,10 +163,10 @@ export class Room {
 		return rec.info;
 	}
 
-	markDisconnected(participantId: string, conn: Party.Connection): void {
+	markDisconnected(participantId: string, conn: Connection): void {
 		const rec = this.participants.get(participantId);
 		if (!rec) return;
-		if (rec.conn !== conn) return;
+		if (rec.conn?.id !== conn.id) return;
 		rec.conn = null;
 		rec.disconnectedAt = Date.now();
 		rec.info.online = false;
@@ -299,6 +298,15 @@ export class Room {
 		}
 		this.adminId = snapshot.adminId;
 		Object.assign(this.game, snapshot.game);
+	}
+
+	/** Reconnect a restored seat to a socket that stayed open during hibernation. */
+	reattach(participantId: string, conn: Connection): void {
+		const rec = this.participants.get(participantId);
+		if (!rec) return;
+		rec.conn = conn;
+		rec.disconnectedAt = null;
+		rec.info.online = true;
 	}
 
 	/** True if this participant id belongs to the current game (a player role or

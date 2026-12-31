@@ -2,6 +2,8 @@ import { defineConfig } from 'vitepress';
 
 // https://vitepress.dev/reference/site-config
 export default defineConfig({
+	// Internal design notes, not part of the public docs site.
+	srcExclude: ['realtime-architecture.md'],
 	title: 'Korapsyon',
 	description: 'How to play Korapsyon — rules, roles, and mechanics.',
 	srcDir: '.',

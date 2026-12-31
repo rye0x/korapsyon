@@ -245,6 +245,7 @@ function enterPhase(room: Room, phase: 'day' | 'night'): void {
 	emitSpectator(room, { type: 'phase-banner', phase, year });
 	setTimeout(() => {
 		room.game.phase = phase;
+		room.onTimerChange();
 	}, PHASE_BANNER_MS);
 }
 

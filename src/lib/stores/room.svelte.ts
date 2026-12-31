@@ -193,6 +193,10 @@ function createRoomStore() {
 	}
 
 	function handleAdminParticipantJoin(participant: Participant): void {
+		// Our own join comes back to us on every (re)connect. The moderator has no
+		// player role, so treating it as a newcomer mid-game would kick ourselves.
+		if (participant.id === state.localParticipant?.id) return;
+
 		if (participant.isSpectator) {
 			const existingSpectator = state.participants.find(
 				(p) => p.isSpectator && p.id !== participant.id

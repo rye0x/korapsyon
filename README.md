@@ -8,13 +8,13 @@ The app runs the full table flow on each player's phone: lobby and room codes, r
 
 - **[SvelteKit](https://svelte.dev/docs/kit)** with Svelte 5
 - **[Tailwind CSS v4](https://tailwindcss.com/)** with `bits-ui` and `tailwind-variants` for components
-- **[PartyKit](https://www.partykit.io/)** runs the authoritative realtime game server (one party = one game room, on Cloudflare's edge); the frontend connects over WebSockets with **[partysocket](https://www.npmjs.com/package/partysocket)**
+- **[Cloudflare Durable Objects](https://developers.cloudflare.com/durable-objects/)** with **[partyserver](https://www.npmjs.com/package/partyserver)** run the authoritative game server (one object = one room); the frontend connects over WebSockets with **[partysocket](https://www.npmjs.com/package/partysocket)**
 - **[QRCode](https://www.npmjs.com/package/qrcode)** for join links
 - **[VitePress](https://vitepress.dev/)** for the rules and moderator docs (in `docs/`)
-- **[Vercel](https://vercel.com/)** hosts the SvelteKit frontend; **PartyKit** hosts the server
+- **[Vercel](https://vercel.com/)** hosts the SvelteKit frontend; **Cloudflare** hosts the server
 
 > The game is **server-authoritative**: all state (roles, trackers, voting,
-> jail, COA audits) lives and mutates on the PartyKit server in `party/`, not in
+> jail, COA audits) lives and mutates on the game server in `party/`, not in
 > any player's browser. Clients send commands and render what the server
 > broadcasts back. (This replaced an earlier peer-to-peer/WebRTC prototype.)
 
@@ -39,33 +39,18 @@ pnpm build
 
 Preview the production build with `pnpm preview`.
 
-## Realtime server (PartyKit)
+## Realtime server
 
 The game server lives in `party/` and is deployed separately from the frontend.
-For local development run it alongside the SvelteKit dev server:
+Run both for local development:
 
 ```sh
-pnpm party:dev    # PartyKit server on http://127.0.0.1:1999
-pnpm dev          # SvelteKit frontend on http://localhost:5173
+pnpm party:dev    # game server on http://127.0.0.1:2073
+pnpm dev          # SvelteKit frontend
 ```
 
-Point the frontend at the server with a repo-root `.env`:
-
-```
-VITE_PARTYKIT_HOST=127.0.0.1:1999
-```
-
-Deploy the server (requires `npx partykit login` once):
-
-```sh
-pnpm party:deploy:staging   # → korapsyon-staging.<user>.partykit.dev
-pnpm party:deploy           # production → korapsyon.<user>.partykit.dev
-```
-
-The Vercel frontend then points at the deployed host via the `VITE_PARTYKIT_HOST`
-environment variable (Preview → staging host, Production → prod host). Full
-deploy walkthrough: **[deployment-setup.md](deployment-setup.md)**. Background on
-why PartyKit: **[partykit-migration.md](partykit-migration.md)**.
+Deploying: **[deployment-setup.md](deployment-setup.md)**. Design and reasons:
+**[docs/realtime-architecture.md](docs/realtime-architecture.md)**.
 
 > Local testing tip: two tabs in the *same* browser share `localStorage`, so the
 > second one reclaims the first's seat (correct for real play — one device, one
@@ -94,12 +79,12 @@ The entry point for players is [`docs/index.md`](docs/index.md).
 ## Project Structure
 
 Folder-only breakdown of the repo (config files at the root — `package.json`,
-`svelte.config.js`, `vite.config.ts`, `partykit.json`, `tsconfig.json`, etc. —
+`svelte.config.js`, `vite.config.ts`, `wrangler.jsonc`, `tsconfig.json`, etc. —
 are omitted for clarity):
 
 ```
 korapsyon/
-├── party/                      # PartyKit realtime server (deployed to PartyKit, NOT Vercel)
+├── party/                      # Game server (deployed to Cloudflare, NOT Vercel)
 ├── shared/                     # wire protocol + game types — imported by BOTH frontend & server
 ├── src/                        # SvelteKit frontend (deployed to Vercel)
 │   ├── lib/
