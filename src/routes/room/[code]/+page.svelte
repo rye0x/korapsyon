@@ -604,6 +604,10 @@
 
 	function handleCommitteeConfirm(memberIds: string[]) {
 		showCommitteeSelection = false;
+		if (peerService.status !== 'connected') {
+			toast.error('Not connected. Choose the committee again once you are back online.');
+			return;
+		}
 		const project = gameStore.project.selectedProject;
 		const success = gameStore.setCommittee(memberIds);
 		if (success && project) {

@@ -17,18 +17,18 @@
 
 <div
 	in:fade={{ duration: 250 }}
-	class="grid items-center gap-6 p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-10"
+	class="grid items-center gap-6 p-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-10 lg:grid-cols-1 lg:gap-6 xl:grid-cols-[auto_minmax(0,1fr)]"
 >
 	<img
 		src={projectArt(projectName)?.image}
 		alt=""
 		width="800"
 		height="1372"
-		class="mx-auto h-auto max-h-[52vh] w-auto max-w-[45vw] {isPassed ? '' : 'grayscale'}"
+		class="mx-auto h-auto max-h-[52vh] w-auto max-w-[45vw] lg:max-h-[32vh] xl:max-h-[52vh] {isPassed ? '' : 'grayscale'}"
 	/>
 	<div>
 		<h1
-			class="text-5xl font-extrabold tracking-tight sm:text-7xl {isPassed
+			class="text-5xl font-extrabold tracking-tight break-words sm:text-6xl {isPassed
 				? 'text-good'
 				: 'text-corrupt'}"
 		>

@@ -306,6 +306,7 @@ function createGameStore() {
 
 	function changePlayerRole(participantId: string, newRoleType: RoleType): boolean {
 		if (!roomStore.isAdmin) return false;
+		if (wsClient.status !== 'connected') return false;
 		wsClient.sendGameCommand({ kind: 'admin-change-role', participantId, newRoleType });
 		// The server tells only the affected player, so keep the moderator's list in step.
 		state.playerRoles = state.playerRoles.map((pr) =>

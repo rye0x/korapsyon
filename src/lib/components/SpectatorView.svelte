@@ -127,7 +127,7 @@
 			>
 				<!-- Phase and year titles stay short so the skyline shows below them. -->
 				<div
-					class="flex min-h-0 items-center justify-center overflow-y-auto {activeEvent
+					class="flex min-h-0 items-center-safe justify-center overflow-y-auto {activeEvent
 						? 'panel'
 						: ''} {isTitle ? 'mb-auto' : 'flex-1'}"
 				>

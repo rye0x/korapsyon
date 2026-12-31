@@ -17,7 +17,9 @@
 </script>
 
 <header class="bg-background border-outline sticky top-0 z-10 border-b-2 pt-[env(safe-area-inset-top)]">
-	<div class="mx-auto flex min-h-15 max-w-7xl items-center justify-between gap-2 px-3 sm:px-5">
+	<div
+		class="mx-auto flex min-h-15 max-w-7xl flex-wrap items-center justify-between gap-x-2 gap-y-1 px-3 py-1.5 sm:px-5"
+	>
 		<div class="min-w-0">
 			<div class="flex items-center gap-2">
 				<span class="figure text-xl tracking-wide">{code}</span>
@@ -28,7 +30,7 @@
 						President {gameStore.presidentName}{/if}{:else if roomStore.isAdmin}You are the moderator{:else}Lobby{/if}
 			</p>
 		</div>
-		<div class="flex shrink-0 items-center gap-2">
+		<div class="ms-auto flex items-center gap-2">
 			{#if gameStore.phase !== 'lobby' && gameStore.localRole && !roomStore.isAdmin}
 				<Button onclick={onViewRole}>My card</Button>
 			{/if}

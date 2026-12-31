@@ -26,7 +26,8 @@
 		class="bg-muted mt-1.5 overflow-hidden rounded-sm {large ? 'h-4' : 'h-3'}"
 		role="progressbar"
 		aria-label={label}
-		aria-valuenow={value}
+		aria-valuenow={Math.min(Math.max(value, 0), target)}
+		aria-valuetext="{value} of {target}"
 		aria-valuemin={0}
 		aria-valuemax={target}
 	>
