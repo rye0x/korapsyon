@@ -1,15 +1,15 @@
 import type { RoleType } from '$lib/types/game';
-import goodPolitician from '$lib/assets/cards/characters/good-politician.webp';
-import badPolitician from '$lib/assets/cards/characters/bad-politician.webp';
-import lawyer from '$lib/assets/cards/characters/lawyer.webp';
-import ombudsperson from '$lib/assets/cards/characters/ombudsperson.webp';
-import coa from '$lib/assets/cards/characters/coa.webp';
-import citizen from '$lib/assets/cards/characters/citizen.webp';
-import president from '$lib/assets/cards/characters/president.webp';
-import agriculture from '$lib/assets/cards/categories/agriculture.webp';
-import education from '$lib/assets/cards/categories/education.webp';
-import health from '$lib/assets/cards/categories/health.webp';
-import infrastructure from '$lib/assets/cards/categories/infrastructure.webp';
+import goodPolitician from '$lib/assets/cards-ivory/characters/good-politician.webp';
+import badPolitician from '$lib/assets/cards-ivory/characters/bad-politician.webp';
+import lawyer from '$lib/assets/cards-ivory/characters/lawyer.webp';
+import ombudsperson from '$lib/assets/cards-ivory/characters/ombudsperson.webp';
+import coa from '$lib/assets/cards-ivory/characters/coa.webp';
+import citizen from '$lib/assets/cards-ivory/characters/citizen.webp';
+import president from '$lib/assets/cards-ivory/characters/president.webp';
+import agriculture from '$lib/assets/cards-ivory/categories/agriculture.webp';
+import education from '$lib/assets/cards-ivory/categories/education.webp';
+import health from '$lib/assets/cards-ivory/categories/health.webp';
+import infrastructure from '$lib/assets/cards-ivory/categories/infrastructure.webp';
 
 export const ROLE_ART: Record<RoleType, string> = {
 	'good-politician': goodPolitician,
@@ -30,7 +30,7 @@ interface ProjectArt {
 	image: string;
 }
 
-const projectFiles = import.meta.glob<string>('./assets/cards/projects/*.webp', {
+const projectFiles = import.meta.glob<string>('./assets/cards-ivory/projects/*.webp', {
 	eager: true,
 	query: '?url',
 	import: 'default'

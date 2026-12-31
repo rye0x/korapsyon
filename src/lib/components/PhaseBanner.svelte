@@ -33,8 +33,8 @@
 	<div
 		transition:fade={{ duration: 250 }}
 		class="fixed inset-0 isolate z-50 grid justify-items-center px-6 pt-[22svh] text-center {isNight
-			? 'text-sun'
-			: 'text-night'}"
+			? 'text-bone'
+			: 'text-ink'}"
 		role="status"
 	>
 		<SkyBackdrop {isNight} />
@@ -42,7 +42,7 @@
 			<h1 class="text-[clamp(3.25rem,14vw,9rem)] leading-[0.95] font-extrabold tracking-tight">
 				{banner.title}
 			</h1>
-			<p class="mt-4 text-xl sm:text-3xl {isNight ? 'text-cream' : ''}">{banner.detail}</p>
+			<p class="mt-4 text-xl opacity-90 sm:text-3xl">{banner.detail}</p>
 		</div>
 	</div>
 {/if}

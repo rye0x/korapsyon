@@ -6,6 +6,7 @@
 	import { SMALL_PROJECTS, LARGE_PROJECTS } from '$lib/stores/project-data';
 	import type { ProjectCard } from '$lib/types/game';
 	import { attachScopedUiSounds } from '$lib/sounds';
+	import { tilt } from '$lib/actions/tilt';
 
 	interface IllustratedProject extends ProjectCard {
 		category: ProjectCategory;
@@ -72,7 +73,9 @@
 				{#each sector.projects as project (project.id)}
 					<li>
 						<button type="button" class="art-card" onclick={() => openProject(project)}>
-							<img src={project.image} alt="" width="800" height="1372" loading="lazy" />
+							<span class="card-face" use:tilt
+								><img src={project.image} alt="" width="800" height="1372" loading="lazy" /></span
+							>
 							<span class="name">{project.name}</span>
 							<span class="note">{project.size === 'small' ? 'Small' : 'Big'} project</span>
 						</button>
@@ -86,13 +89,15 @@
 <Dialog.Root bind:open={isOpen}>
 	<Dialog.Content class="sm:max-w-2xl">
 		<div class="grid gap-5 sm:grid-cols-[minmax(0,16rem)_1fr] sm:gap-7">
-			<img
-				src={selected.image}
-				alt="{selected.name} card"
-				width="800"
-				height="1372"
-				class="mx-auto h-auto w-full max-w-52 sm:max-w-none"
-			/>
+			<span class="card-face mx-auto w-full max-w-52 sm:max-w-none" use:tilt>
+				<img
+					src={selected.image}
+					alt="{selected.name} card"
+					width="800"
+					height="1372"
+					class="h-auto w-full"
+				/>
+			</span>
 			<div>
 				<Dialog.Title class="pe-8 text-3xl">{selected.name}</Dialog.Title>
 				<Dialog.Description class="mt-1 text-base">
@@ -102,7 +107,10 @@
 				<dl class="mt-5 grid gap-4">
 					<div>
 						<dt class="brand-label">Cost: {selected.cost} million</dt>
-						<dd>Added to Public Spending if the project passes with a good politician on the committee.</dd>
+						<dd>
+							Added to Public Spending if the project passes with a good politician on the
+							committee.
+						</dd>
 					</div>
 					<div>
 						<dt class="brand-label">Committee: {selected.committeeSize}</dt>
@@ -110,7 +118,10 @@
 					</div>
 					<div>
 						<dt class="brand-label">Kickback: {selected.kickback} million</dt>
-						<dd>Goes to the Corruption Fund if the project passes with a corrupt politician on the committee.</dd>
+						<dd>
+							Goes to the Corruption Fund if the project passes with a corrupt politician on the
+							committee.
+						</dd>
 					</div>
 				</dl>
 			</div>

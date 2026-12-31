@@ -4,70 +4,72 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Colours are sampled from the card art. The default theme is Day (amber sky);
- * `.dark` is Night (navy ruins). The room page switches between them by phase.
+ * Korapsyon is a government thriller. Night is the storm over the palace: near
+ * black, bone text and blood red. Day is a case file: paper, ink and the same red.
+ * The room page switches between them by phase; menus and info pages are Night.
  */
 :root {
-	--sun: #f6c945;
-	--ink: #1c1611;
-	--night: #0e1f42;
-	--cream: #fbf0cf;
+	--paper: #e8e2d5;
+	--ink: #13161a;
+	--night: #0a0e12;
+	--bone: #e9e2d3;
+	--blood: #c8202a;
 
-	--background: var(--sun);
+	--background: var(--paper);
 	--foreground: var(--ink);
-	--card: #fdf3d0;
+	--card: #f3efe6;
 	--card-foreground: var(--ink);
-	--popover: #fdf3d0;
+	--popover: #f3efe6;
 	--popover-foreground: var(--ink);
-	--primary: #1f3a93;
+	--primary: #b3181f;
 	--primary-foreground: #ffffff;
 	--secondary: var(--ink);
-	--secondary-foreground: var(--cream);
-	--muted: #f5e4a8;
-	--muted-foreground: #5a4726;
-	--accent: #f0d67c;
+	--secondary-foreground: var(--bone);
+	--muted: #dcd5c6;
+	--muted-foreground: #4d5250;
+	--accent: #d8d0c0;
 	--accent-foreground: var(--ink);
-	--destructive: #a51d08;
-	--border: rgb(28 22 17 / 0.22);
-	--input: rgb(28 22 17 / 0.55);
-	--ring: #1f3a93;
-	--outline: var(--ink);
+	--destructive: #a3141b;
+	--border: rgb(19 22 26 / 0.18);
+	--input: rgb(19 22 26 / 0.45);
+	--ring: #b3181f;
+	--outline: rgb(19 22 26 / 0.7);
 
 	/* Game meaning: the cards print Good in blue and Bad in red. */
-	--good: #1f3a93;
-	--corrupt: #a51d08;
-	--kaban: #7a4e00;
-	--success: #1c6341;
+	--good: #23466e;
+	--corrupt: #a3141b;
+	--kaban: #7a5a1c;
+	--success: #1f5c3f;
 
-	--radius: 0.5rem;
+	--radius: 0.375rem;
 	--ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .dark {
 	--background: var(--night);
-	--foreground: var(--cream);
-	--card: #172d5c;
-	--card-foreground: var(--cream);
-	--popover: #172d5c;
-	--popover-foreground: var(--cream);
-	--primary: #f3c62f;
-	--primary-foreground: var(--ink);
-	--secondary: var(--cream);
+	--foreground: var(--bone);
+	--card: #121920;
+	--card-foreground: var(--bone);
+	--popover: #141c23;
+	--popover-foreground: var(--bone);
+	--primary: var(--blood);
+	--primary-foreground: #ffffff;
+	--secondary: var(--bone);
 	--secondary-foreground: var(--night);
-	--muted: #21396e;
-	--muted-foreground: #c3cce6;
-	--accent: #2b4680;
-	--accent-foreground: var(--cream);
-	--destructive: #c22c14;
-	--border: rgb(251 240 207 / 0.2);
-	--input: rgb(251 240 207 / 0.5);
-	--ring: #f3c62f;
-	--outline: rgb(243 198 47 / 0.6);
+	--muted: #1a232b;
+	--muted-foreground: #9aa5a3;
+	--accent: #1f2a33;
+	--accent-foreground: var(--bone);
+	--destructive: #d23a3a;
+	--border: rgb(233 226 211 / 0.14);
+	--input: rgb(233 226 211 / 0.38);
+	--ring: #e5484f;
+	--outline: rgb(233 226 211 / 0.3);
 
-	--good: #a9c3ff;
-	--corrupt: #ff9d88;
-	--kaban: #f6d15a;
-	--success: #86dcae;
+	--good: #8fb3dc;
+	--corrupt: #ff7a74;
+	--kaban: #d6b46e;
+	--success: #7fd1a6;
 }
 
 @theme inline {
@@ -96,17 +98,18 @@
 	--color-ring: var(--ring);
 	--color-outline: var(--outline);
 
-	--color-sun: var(--sun);
+	--color-paper: var(--paper);
 	--color-ink: var(--ink);
 	--color-night: var(--night);
-	--color-cream: var(--cream);
+	--color-bone: var(--bone);
+	--color-blood: var(--blood);
 	--color-good: var(--good);
 	--color-corrupt: var(--corrupt);
 	--color-kaban: var(--kaban);
 	--color-success: var(--success);
 
-	--font-display: 'League Spartan', 'Century Gothic', 'Trebuchet MS', sans-serif;
-	--font-body: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', Verdana, sans-serif;
+	--font-display: 'Big Shoulders', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+	--font-body: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 	--font-sans: var(--font-body);
 }
 
@@ -127,12 +130,20 @@
 		color-scheme: dark;
 	}
 
+	/* Night pages sit under the same storm: a cold glow from above, falling to black. */
+	html.dark body {
+		background-image: radial-gradient(
+			120% 70% at 70% -10%,
+			#1b252e 0%,
+			#0d1318 45%,
+			var(--night) 75%
+		);
+		background-attachment: fixed;
+	}
+
 	body {
 		@apply bg-background text-foreground;
-		/* Faint banig weave, the mat behind every card. */
-		background-image:
-			repeating-linear-gradient(45deg, rgb(28 22 17 / 0.022) 0 6px, transparent 6px 12px),
-			repeating-linear-gradient(-45deg, rgb(28 22 17 / 0.022) 0 6px, transparent 6px 12px);
+		min-height: 100svh;
 		font-family: var(--font-body);
 		line-height: 1.5;
 		-webkit-font-smoothing: antialiased;
@@ -143,8 +154,9 @@
 	h3,
 	h4 {
 		font-family: var(--font-display);
-		font-weight: 700;
-		line-height: 1.1;
+		font-weight: 800;
+		line-height: 1;
+		letter-spacing: 0.01em;
 		text-wrap: balance;
 	}
 
@@ -171,34 +183,34 @@
 	}
 
 	::selection {
-		background: var(--ink);
-		color: var(--sun);
+		background: var(--primary);
+		color: var(--primary-foreground);
 	}
 }
 
 @layer components {
 	.brand-display {
 		font-family: var(--font-display);
-		font-weight: 700;
+		font-weight: 800;
 		line-height: 1.1;
 	}
 
 	.brand-label {
-		font-family: var(--font-display);
+		font-family: var(--font-body);
 		font-weight: 600;
 	}
 
 	/* Counters and room codes: digits keep their width as they change. */
 	.figure {
 		font-family: var(--font-display);
-		font-weight: 700;
+		font-weight: 800;
 		font-variant-numeric: tabular-nums lining-nums;
 		line-height: 1;
 	}
 
 	/* Solid outline taken from the inked border on the project cards. */
 	.panel {
-		border: 2px solid var(--outline);
+		border: 1px solid var(--outline);
 		border-radius: var(--radius-xl);
 		background: var(--card);
 		color: var(--card-foreground);
@@ -208,7 +220,7 @@
 		width: 100%;
 		min-height: 2.75rem;
 		padding: 0.5rem 0.75rem;
-		border: 2px solid var(--input);
+		border: 1px solid var(--input);
 		border-radius: var(--radius-md);
 		background: var(--card);
 		color: var(--card-foreground);
@@ -236,27 +248,51 @@
 		transition: transform 200ms var(--ease-out-strong);
 	}
 
-	.art-card img {
+	.art-card img,
+	.card-face img {
+		display: block;
 		width: 100%;
 		height: auto;
-		margin-bottom: 0.625rem;
+	}
+
+	/* A printed card: slightly rounded, lifted off the table, tilts toward the pointer. */
+	.card-face {
+		position: relative;
+		display: block;
+		overflow: hidden;
+		border-radius: 0.6rem;
+		box-shadow:
+			0 1px 0 rgb(255 255 255 / 0.08) inset,
+			0 18px 36px rgb(0 0 0 / 0.45);
+		will-change: transform;
+	}
+
+	.art-card .card-face {
+		margin-bottom: 0.75rem;
+	}
+
+	.card-glare {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		mix-blend-mode: soft-light;
+		pointer-events: none;
 	}
 
 	.art-card .name {
 		font-family: var(--font-display);
-		font-size: 1.1875rem;
-		font-weight: 700;
-		line-height: 1.15;
+		font-size: 1.5rem;
+		font-weight: 800;
+		line-height: 1.05;
 	}
 
 	.art-card:active {
 		transform: scale(0.98);
 	}
 
-	@media (hover: hover) and (pointer: fine) {
-		.art-card:hover {
-			transform: translateY(-4px);
-		}
+	.art-card .note {
+		color: var(--muted-foreground);
+		font-size: 0.9375rem;
 	}
 
 	.field::placeholder {
@@ -266,6 +302,14 @@
 	.field[aria-invalid='true'] {
 		border-color: var(--corrupt);
 	}
+}
+
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+	animation-duration: 1ms !important;
+	animation-iteration-count: 1 !important;
+	transition-duration: 1ms !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

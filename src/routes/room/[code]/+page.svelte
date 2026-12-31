@@ -127,10 +127,10 @@
 		root.classList.toggle('dark', isNight);
 		document
 			.querySelector('meta[name="theme-color"]')
-			?.setAttribute('content', isNight ? '#0e1f42' : '#f6c945');
+			?.setAttribute('content', isNight ? '#0a0e12' : '#e8e2d5');
 		return () => {
 			root.classList.remove('dark');
-			document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#f6c945');
+			document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#e8e2d5');
 		};
 	});
 

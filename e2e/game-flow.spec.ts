@@ -14,6 +14,12 @@ import { test, expect, type Page } from 'playwright/test';
  * (scoped to the visible Card containing the landing copy) and waiting for
  * the dialog to become visible before returning.
  */
+/** The home page opens on a "Press any key" screen once per session. */
+async function pressStart(page: Page) {
+	await page.goto('/');
+	await page.getByRole('button', { name: /press any key|tap to start/i }).click();
+}
+
 async function openCreateDialog(page: Page) {
 	// Wait for Svelte hydration to finish attaching event handlers. The button
 	// is visible from SSR almost instantly, but clicks before hydration are no-ops.
@@ -66,18 +72,18 @@ async function waitForRoomReady(page: Page) {
 
 test.describe('Landing page', () => {
 	test('shows title and navigation', async ({ page }) => {
-		await page.goto('/');
+		await pressStart(page);
 		await expect(page.getByRole('heading', { name: 'Korapsyon' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Play', exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Join room' }).first()).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Characters' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'Credits' })).toBeVisible();
 	});
 
-	test('Play link navigates to /play', async ({ page }) => {
-		await page.goto('/');
-		await page.getByRole('link', { name: 'Play', exact: true }).click();
-		await page.waitForURL('**/play');
-		await expect(page.getByRole('button', { name: 'Create Room' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Join Room' })).toBeVisible();
+	test('/play opens the menu without the start screen', async ({ page }) => {
+		await page.goto('/play');
+		await expect(page.getByRole('button', { name: /press any key|tap to start/i })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Create Room' }).first()).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Join Room' }).first()).toBeVisible();
 	});
 });
 

@@ -6,6 +6,7 @@
 	import { ROLES, PRESIDENT_INFO } from '$lib/stores/game-data';
 	import type { RoleAlignment, RoleType } from '$lib/types/game';
 	import { attachScopedUiSounds } from '$lib/sounds';
+	import { tilt } from '$lib/actions/tilt';
 
 	interface Character {
 		name: string;
@@ -56,13 +57,18 @@
 </svelte:head>
 
 <main bind:this={containerEl} class="page">
-	<PageHeader title="Characters" intro="Everyone gets one role in secret. The President is elected during the game." />
+	<PageHeader
+		title="Characters"
+		intro="Everyone gets one role in secret. The President is elected during the game."
+	/>
 
 	<ul class="card-grid" style:--card-min="16rem">
 		{#each CHARACTERS as character (character.name)}
 			<li>
 				<button type="button" class="art-card" onclick={() => openCharacter(character)}>
-					<img src={character.image} alt="" width="900" height="1260" />
+					<span class="card-face" use:tilt
+						><img src={character.image} alt="" width="900" height="1260" /></span
+					>
 					<span class="name">{character.name}</span>
 					<span class="note">{character.side}</span>
 				</button>
@@ -74,17 +80,19 @@
 <Dialog.Root bind:open={isOpen}>
 	<Dialog.Content class="sm:max-w-3xl">
 		<div class="grid gap-5 sm:grid-cols-[minmax(0,18rem)_1fr] sm:gap-7">
-			<img
-				src={selected.image}
-				alt="{selected.name} card"
-				width="900"
-				height="1260"
-				class="mx-auto h-auto w-full max-w-60 sm:max-w-none"
-			/>
+			<span class="card-face mx-auto w-full max-w-60 sm:max-w-none" use:tilt>
+				<img
+					src={selected.image}
+					alt="{selected.name} card"
+					width="900"
+					height="1260"
+					class="h-auto w-full"
+				/>
+			</span>
 			<div>
 				<Dialog.Title class="pe-8 text-3xl">{selected.name}</Dialog.Title>
-				<p class="text-muted-foreground mt-1">{selected.side}</p>
-				<Dialog.Description class="text-card-foreground mt-4 text-base">
+				<p class="mt-1 text-muted-foreground">{selected.side}</p>
+				<Dialog.Description class="mt-4 text-base text-card-foreground">
 					{selected.description}
 				</Dialog.Description>
 				<h3 class="mt-5 mb-2 text-lg">Abilities</h3>

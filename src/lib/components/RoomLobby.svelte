@@ -7,10 +7,9 @@
 	import * as Dialog from '$lib/components/ui/dialog';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 	import { onMount } from 'svelte';
-	import { attachScopedUiSounds } from '$lib/sounds';
+	import HeroLayout from './HeroLayout.svelte';
 	import HeroMenu, { type HeroMenuItem } from './HeroMenu.svelte';
 
-	let containerEl: HTMLElement;
 	type EntryMode = 'create' | 'join' | 'spectate';
 
 	/** Field ids are used by the end-to-end tests. */
@@ -31,7 +30,7 @@
 		},
 		spectate: {
 			title: 'Watch as spectator',
-			description: 'Best on a TV or projector. Each room has one spectator seat.',
+			description: 'Put the game on a TV or projector. Each room has one spectator seat.',
 			submit: 'Watch',
 			nameId: 'spectate-name',
 			codeId: 'spectate-code'
@@ -65,12 +64,38 @@
 		isDialogOpen = true;
 	}
 
-	const items: HeroMenuItem[] = [
-		{ key: 'join', label: 'Join room', onSelect: () => openEntry('join') },
-		{ key: 'create', label: 'Create room', onSelect: () => openEntry('create') },
-		{ key: 'spectate', label: 'Watch as spectator', onSelect: () => openEntry('spectate') },
-		{ key: 'back', label: 'Back to menu', href: resolve('/') }
-	];
+	let focused = $state(0);
+
+	const items: HeroMenuItem[] = $derived([
+		...(activeSession
+			? [
+					{
+						key: 'rejoin',
+						label: `Rejoin room ${activeSession.code}`,
+						description: 'Your game is still going. Jump back in where you left off.',
+						onSelect: rejoinActiveGame
+					}
+				]
+			: []),
+		{
+			key: 'join',
+			label: 'Join room',
+			description: 'Ask the moderator for the 6-character room code.',
+			onSelect: () => openEntry('join')
+		},
+		{
+			key: 'create',
+			label: 'Create room',
+			description: 'Run the game as the moderator. You get no role, and you see every card.',
+			onSelect: () => openEntry('create')
+		},
+		{
+			key: 'spectate',
+			label: 'Watch on a TV',
+			description: 'Put the game on a TV or projector so the whole table can follow it.',
+			onSelect: () => openEntry('spectate')
+		}
+	]);
 
 	onMount(() => {
 		const codeParam = page.url.searchParams.get('code');
@@ -78,7 +103,6 @@
 			roomCode = codeParam.toUpperCase().trim();
 			openEntry('join');
 		}
-		return attachScopedUiSounds(containerEl);
 	});
 
 	function validate(code: string): string {
@@ -118,65 +142,62 @@
 	}
 </script>
 
-<div bind:this={containerEl}>
-	{#if activeSession}
-		<div class="panel mb-4 p-4">
-			<p class="mb-3">You are still in a game.</p>
-			<Button onclick={rejoinActiveGame} class="w-full">Rejoin room {activeSession.code}</Button>
-		</div>
-	{/if}
+<svelte:head>
+	<title>Play | Korapsyon</title>
+</svelte:head>
 
-	<HeroMenu {items} blockKeys={isDialogOpen} />
+<HeroLayout title="Play" back={resolve('/')}>
+	<HeroMenu {items} bind:focused blockKeys={isDialogOpen} autofocus label="Play" />
+</HeroLayout>
 
-	<Dialog.Root bind:open={isDialogOpen}>
-		<Dialog.Content>
-			<Dialog.Header class="pe-10 text-start">
-				<Dialog.Title>{entry.title}</Dialog.Title>
-				<Dialog.Description>{entry.description}</Dialog.Description>
-			</Dialog.Header>
-			<form class="grid gap-4" onsubmit={handleSubmit} novalidate>
+<Dialog.Root bind:open={isDialogOpen}>
+	<Dialog.Content>
+		<Dialog.Header class="pe-10 text-start">
+			<Dialog.Title>{entry.title}</Dialog.Title>
+			<Dialog.Description>{entry.description}</Dialog.Description>
+		</Dialog.Header>
+		<form class="grid gap-4" onsubmit={handleSubmit} novalidate>
+			<div class="grid gap-1.5">
+				<label for={entry.nameId} class="brand-label">Your name</label>
+				<input
+					id={entry.nameId}
+					type="text"
+					class="field"
+					bind:value={participantName}
+					autocomplete="nickname"
+					maxlength={32}
+					aria-invalid={error.includes('name')}
+					aria-describedby="entry-error"
+				/>
+			</div>
+			{#if entry.codeId}
 				<div class="grid gap-1.5">
-					<label for={entry.nameId} class="brand-label">Your name</label>
+					<label for={entry.codeId} class="brand-label">Room code</label>
 					<input
-						id={entry.nameId}
+						id={entry.codeId}
 						type="text"
-						class="field"
-						bind:value={participantName}
-						autocomplete="nickname"
-						maxlength={32}
-						aria-invalid={error.includes('name')}
+						class="field figure text-2xl tracking-[0.15em] uppercase"
+						bind:value={roomCode}
+						maxlength={6}
+						autocomplete="off"
+						autocapitalize="characters"
+						autocorrect="off"
+						spellcheck="false"
+						enterkeyhint="go"
+						aria-invalid={error.toLowerCase().includes('code')}
 						aria-describedby="entry-error"
 					/>
 				</div>
-				{#if entry.codeId}
-					<div class="grid gap-1.5">
-						<label for={entry.codeId} class="brand-label">Room code</label>
-						<input
-							id={entry.codeId}
-							type="text"
-							class="field figure text-2xl tracking-[0.15em] uppercase"
-							bind:value={roomCode}
-							maxlength={6}
-							autocomplete="off"
-							autocapitalize="characters"
-							autocorrect="off"
-							spellcheck="false"
-							enterkeyhint="go"
-							aria-invalid={error.toLowerCase().includes('code')}
-							aria-describedby="entry-error"
-						/>
-					</div>
+			{/if}
+			<p id="entry-error" class="text-corrupt empty:hidden" role="alert">{error}</p>
+			<Button type="submit" size="lg" disabled={isLoading}>
+				{#if isLoading}
+					<Loader2 class="animate-spin" />
+					Connecting…
+				{:else}
+					{entry.submit}
 				{/if}
-				<p id="entry-error" class="text-corrupt empty:hidden" role="alert">{error}</p>
-				<Button type="submit" size="lg" disabled={isLoading}>
-					{#if isLoading}
-						<Loader2 class="animate-spin" />
-						Connecting…
-					{:else}
-						{entry.submit}
-					{/if}
-				</Button>
-			</form>
-		</Dialog.Content>
-	</Dialog.Root>
-</div>
+			</Button>
+		</form>
+	</Dialog.Content>
+</Dialog.Root>
