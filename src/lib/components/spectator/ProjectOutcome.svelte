@@ -22,13 +22,15 @@
 	<img
 		src={projectArt(projectName)?.image}
 		alt=""
-		width="800"
-		height="1372"
-		class="mx-auto h-auto max-h-[52vh] w-auto max-w-[45vw] lg:max-h-[32vh] xl:max-h-[52vh] {isPassed ? '' : 'grayscale'}"
+		width="900"
+		height="1260"
+		class="mx-auto h-auto max-h-[52vh] w-auto max-w-[45vw] lg:max-h-[32vh] xl:max-h-[52vh] {isPassed
+			? ''
+			: 'grayscale'}"
 	/>
 	<div>
 		<h1
-			class="text-5xl font-extrabold tracking-tight break-words sm:text-6xl {isPassed
+			class="text-6xl font-black break-words uppercase sm:text-8xl {isPassed
 				? 'text-good'
 				: 'text-corrupt'}"
 		>
@@ -36,7 +38,7 @@
 		</h1>
 		<p class="brand-label mt-1 text-2xl sm:text-3xl">{projectName}</p>
 		<p class="mt-2 text-xl">Halaga {cost}, kickback {kickback}</p>
-		<ul class="divide-border mt-4 max-w-md divide-y text-lg">
+		<ul class="mt-4 max-w-md divide-y divide-border text-lg">
 			{#each votes as v, i (i)}
 				<li class="flex justify-between gap-6 py-1">
 					<span>{v.name}</span>

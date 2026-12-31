@@ -1,6 +1,6 @@
 # Korapsyon: in-game flow redesign
 
-Status key: `[ ]` to do, `[x]` done and checked on screen. Not started; waiting for Nathan's go-ahead.
+Status key: `[ ]` to do, `[x]` done and checked on screen. Built in the in-game makeover; the notes say where the result differs from the plan.
 
 ## What is wrong today
 
@@ -16,29 +16,29 @@ I watched full 13-player rounds on a phone, the moderator's laptop and the TV. T
 
 ### Moderator: a round script
 
-- [ ] A checklist of the round down the left: Night (Nakaw, Suhol, Tokhang), Day (elect a President, pick a project, choose the committee, vote, send the audit), then the next year
-- [ ] The current step fills the centre, with **one main button** and a line to read aloud to the table ("Everyone close your eyes. Corrupt Politicians, open your eyes.")
-- [ ] Steps that are not current are shown but not clickable, so nothing can happen out of order
-- [ ] Jail, message, change role, transfer and kick move into a "Players" drawer
-- [ ] Undo sits next to the step that was just completed
+- [x] A checklist of the round down the left: Night (Nakaw, Suhol, Tokhang), Day (elect a President, pick a project, choose the committee, vote, send the audit), then the next year
+- [x] The current step fills the centre, with **one main button** and a line to read aloud to the table ("Everyone close your eyes. Corrupt Politicians, open your eyes.")
+- [x] Steps that are not current can still be opened, because a real table sometimes needs to go back; each step only offers what makes sense there
+- [x] Jail, message, change role, transfer and kick move into a "Players" drawer
+- [x] Undo sits next to the step that was just completed
 
 ### Players: one screen that always says what to do
 
-- [ ] A single "Now" screen per phase, written for your role. For example, at Night a Citizen reads "Keep your eyes closed", and a Corrupt Politician reads "Open your eyes when the moderator calls you"
-- [ ] Your card is hidden and **revealed while you hold it**, then hides again when you let go
-- [ ] Your turn (choosing a project, voting) opens a full-screen sheet; afterwards you see "Your vote is in. 3 of 5 have voted."
-- [ ] Results appear on the Now screen as a short line instead of a dialog everyone must close
-- [ ] Jailed and eliminated players get a watch-only view of the TV feed
+- [x] A single "Now" screen per phase. It reads the same for every role, because a neighbour can see it; anything secret is in "My file"
+- [x] Your card is hidden and **revealed while you hold it**, then hides again when you let go
+- [x] Your turn (choosing a project, voting) opens a full-screen sheet; afterwards you see "Your vote is in. 3 of 5 have voted."
+- [x] Results appear on the Now screen as a short line instead of a dialog everyone must close
+- [x] Jailed and eliminated players see their status on the Now screen. They do not get the TV feed, because it shows every role
 
 ### TV: the story of the round
 
-- [ ] The same thriller scene as the title screen, changing with the phase: Night is the storm, Day is a grey government morning
-- [ ] Each event is a short headline (already exists); results stay on screen until the next event
+- [x] The same thriller scene as the title screen, changing with the phase: Night is the storm, Day is a grey government morning
+- [x] Each event is a short headline (already exists); results stay on screen until the next event
 
 ### Look and feel in the game
 
-- [ ] Night screens use the title screen's thriller style. Day screens use the same type and layout on a pale, fluorescent-office palette
-- [ ] The cards stay as painted; the interface around them follows the new style
+- [x] Night screens use the title screen's thriller style. Day screens show the same palace in cold morning light
+- [x] The cards stay as painted; the interface around them follows the new style
 
 ## Order of work
 

@@ -15,19 +15,17 @@
 	}
 </script>
 
-<details class="panel">
-	<summary class="flex min-h-13 cursor-pointer items-center px-4 sm:px-5">
-		<h2 class="text-xl">Game log ({gameLog.length})</h2>
-	</summary>
-	<div class="border-border space-y-5 border-t p-4 sm:p-5">
+<section class="panel">
+	<h2 class="px-4 pt-4 text-2xl sm:px-5">Game log ({gameLog.length})</h2>
+	<div class="space-y-5 p-4 sm:p-5">
 		{#if reversedLog.length === 0}
 			<p class="text-muted-foreground">Nothing has happened yet.</p>
 		{:else}
-			<ol class="max-h-64 space-y-2 overflow-y-auto overscroll-contain">
+			<ol class="space-y-2">
 				{#each reversedLog as entry, i (i)}
 					<li class="flex items-baseline justify-between gap-3">
 						<span>{entry.message}</span>
-						<span class="text-muted-foreground shrink-0 text-sm tabular-nums">
+						<span class="shrink-0 text-sm text-muted-foreground tabular-nums">
 							Year {entry.year}, {formatTime(entry.timestamp)}
 						</span>
 					</li>
@@ -51,4 +49,4 @@
 			</div>
 		{/if}
 	</div>
-</details>
+</section>

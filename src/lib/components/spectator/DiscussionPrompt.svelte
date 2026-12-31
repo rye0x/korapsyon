@@ -19,7 +19,7 @@
 
 	<h1
 		in:fly={{ y: 8, duration: 350, delay: 80 }}
-		class="brand-display max-w-6xl text-balance text-4xl uppercase leading-tight sm:text-6xl md:text-7xl"
+		class="brand-display max-w-6xl text-4xl leading-tight text-balance uppercase sm:text-6xl md:text-7xl"
 		style="color: var(--color-good);"
 	>
 		Maaari na ninyong pag-usapan ang mga nangyayari sa ating Bayan.

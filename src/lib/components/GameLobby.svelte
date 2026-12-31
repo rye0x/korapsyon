@@ -47,9 +47,7 @@
 	let roleMode = $state<'random' | 'manual'>('random');
 	let assignments = $state<Record<string, RoleType>>({});
 
-	const players = $derived(
-		roomStore.participants.filter((p) => !p.isAdmin && !p.isSpectator)
-	);
+	const players = $derived(roomStore.participants.filter((p) => !p.isAdmin && !p.isSpectator));
 	const anyOffline = $derived(players.some((p) => p.online === false));
 	const required = $derived(getRoleDistribution(playerCount));
 
@@ -110,8 +108,11 @@
 		// First entry into manual mode → seed a balanced default. Later roster
 		// changes → reconcile but preserve existing picks.
 		if (Object.keys(assignments).length === 0) seedAssignments();
-		else if (players.some((p) => assignments[p.id] == null) ||
-			Object.keys(assignments).length !== players.length) reconcileAssignments();
+		else if (
+			players.some((p) => assignments[p.id] == null) ||
+			Object.keys(assignments).length !== players.length
+		)
+			reconcileAssignments();
 	});
 
 	const statusMessage = $derived.by(() => {
@@ -139,22 +140,11 @@
 
 <section class="panel space-y-5 p-4 sm:p-5">
 	<div>
-		<h2 class="text-2xl">{isAdmin ? 'Start the game' : "You're in"}</h2>
+		<h2 class="text-4xl font-black uppercase">{isAdmin ? 'Start the game' : "You're in"}</h2>
 		<p class="mt-1 {canStart ? 'text-success' : ''}" role="status">
 			<span class="figure text-xl">{playerCount}</span>
 			joined. {statusMessage}{#if !isAdmin && canStart}. Waiting for the moderator{/if}.
 		</p>
-		<!-- One seat per required player, so an empty chair is easy to count. -->
-		<div class="mt-3 flex gap-1" aria-hidden="true">
-			{#each { length: Math.max(MIN_PLAYERS, Math.min(playerCount, MAX_PLAYERS)) }, i (i)}
-				<span
-					class="border-outline h-6 flex-1 rounded-sm border-2 transition-colors duration-200 {i <
-					playerCount
-						? 'bg-primary'
-						: ''}"
-				></span>
-			{/each}
-		</div>
 	</div>
 
 	{#if isAdmin}

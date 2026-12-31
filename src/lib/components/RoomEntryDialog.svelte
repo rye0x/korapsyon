@@ -38,7 +38,8 @@
 		},
 		spectate: {
 			title: 'Watch on a TV',
-			description: 'Put the game on a TV or projector. Each room has one spectator seat.',
+			description:
+				'For an audience only: it shows every role and vote. Each room has one spectator seat.',
 			submit: 'Watch',
 			nameId: 'spectate-name',
 			codeId: 'spectate-code'

@@ -98,7 +98,8 @@
 			key: 'spectate',
 			label: 'Watch on TV',
 			name: 'Watch on a TV',
-			description: 'Put the game on a TV or projector so the whole table can follow the vote.',
+			description:
+				'A big-screen view for an audience. It shows every role and vote, so keep it out of the players’ sight.',
 			art: spectateArt,
 			tone: 'blue',
 			area: 'tv',

@@ -216,6 +216,36 @@
 		color: var(--card-foreground);
 	}
 
+	/* The one main action of a game screen, in the slant of the menus. */
+	.big-action {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.6rem;
+		min-height: 3.5rem;
+		padding: 0.35rem 1.75rem;
+		border-radius: 0.35rem;
+		background: var(--bone);
+		color: #0a0e12;
+		font-family: var(--font-display);
+		font-size: 1.5rem;
+		font-weight: 900;
+		line-height: 1.05;
+		transform: skewX(-7deg);
+		box-shadow: 0 4px 0 var(--blood);
+		transition: transform 160ms var(--ease-out-strong);
+	}
+
+	.big-action:not(:disabled):active {
+		transform: skewX(-7deg) scale(0.97);
+	}
+
+	.big-action:disabled {
+		background: #2a343c;
+		color: rgb(233 226 211 / 0.75);
+		box-shadow: none;
+	}
+
 	.field {
 		width: 100%;
 		min-height: 2.75rem;

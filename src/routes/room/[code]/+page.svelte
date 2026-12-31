@@ -7,26 +7,14 @@
 	import { roomStore } from '$lib/stores/room.svelte';
 	import { gameStore } from '$lib/stores/game.svelte';
 	import { wsClient as peerService } from '$lib/services/ws-client.svelte';
-	import ParticipantsList from '$lib/components/ParticipantsList.svelte';
 	import RoomCodeDisplay from '$lib/components/RoomCodeDisplay.svelte';
 	import GameHeader from '$lib/components/GameHeader.svelte';
-	import AdminProjectPanel from '$lib/components/AdminProjectPanel.svelte';
-	import AdminNightActionsPanel from '$lib/components/AdminNightActionsPanel.svelte';
 	import AdminRoleDistributionPanel from '$lib/components/AdminRoleDistributionPanel.svelte';
-	import PlayerGameView from '$lib/components/PlayerGameView.svelte';
-	import GameLobby from '$lib/components/GameLobby.svelte';
-	import RoleRevealDialog from '$lib/components/RoleRevealDialog.svelte';
 	import SendMessageDialog from '$lib/components/SendMessageDialog.svelte';
 	import IncomingMessageDialog from '$lib/components/IncomingMessageDialog.svelte';
 	import PresidentRevealDialog from '$lib/components/PresidentRevealDialog.svelte';
 	import ProjectSelectionDialog from '$lib/components/ProjectSelectionDialog.svelte';
-	import CommitteeSelectionDialog from '$lib/components/CommitteeSelectionDialog.svelte';
-	import CommitteeVoteDialog from '$lib/components/CommitteeVoteDialog.svelte';
-	import ProjectResultDialog from '$lib/components/ProjectResultDialog.svelte';
-	import AdminTrackerPanel from '$lib/components/AdminTrackerPanel.svelte';
 	import JailConfirmDialog from '$lib/components/JailConfirmDialog.svelte';
-	import CoaInboxDialog from '$lib/components/CoaInboxDialog.svelte';
-	import AdminUndoButton from '$lib/components/AdminUndoButton.svelte';
 	import AdminAuditLogPanel from '$lib/components/AdminAuditLogPanel.svelte';
 	import { snapshotStore } from '$lib/stores/game-snapshots.svelte';
 	import WinDialog from '$lib/components/WinDialog.svelte';
@@ -34,18 +22,31 @@
 	import { toast } from 'svelte-sonner';
 	import ChangeRoleDialog from '$lib/components/ChangeRoleDialog.svelte';
 	import AdminTransferDialog from '$lib/components/AdminTransferDialog.svelte';
-	import JailedScreen from '$lib/components/JailedScreen.svelte';
-	import SilencedScreen from '$lib/components/SilencedScreen.svelte';
 	import SpectatorView from '$lib/components/SpectatorView.svelte';
 	import PhaseBanner from '$lib/components/PhaseBanner.svelte';
+	import SkyBackdrop from '$lib/components/SkyBackdrop.svelte';
+	import LobbyView from '$lib/components/game/LobbyView.svelte';
+	import ModeratorDesk, { type ModeratorActions } from '$lib/components/game/ModeratorDesk.svelte';
+	import PlayerTable from '$lib/components/game/PlayerTable.svelte';
+	import PrivateFile from '$lib/components/game/PrivateFile.svelte';
 	import { spectatorStore } from '$lib/stores/spectator.svelte';
-	import type { CinematicOverlay, ProjectCard, CommitteeVote, VoteChoice, ProjectPhase, PlayerGameState, WinResult, CoaReport, RoleType, Role } from '$lib/types/game';
+	import type {
+		CinematicOverlay,
+		ProjectCard,
+		CommitteeVote,
+		VoteChoice,
+		ProjectPhase,
+		PlayerGameState,
+		WinResult,
+		CoaReport,
+		RoleType,
+		Role
+	} from '$lib/types/game';
 	import type { SpectatorEvent } from '$lib/services/peer-types';
 	import Loader2 from '@lucide/svelte/icons/loader-2';
 
 	const code = $derived(page.params.code);
 	let isInitializing = $state(true);
-	let showRoleDialog = $state(false);
 	let showSendMessageDialog = $state(false);
 	let sendMessageTargetId = $state('');
 	let sendMessageTargetName = $state('');
@@ -54,15 +55,15 @@
 
 	// Project system state
 	let showProjectSelection = $state(false);
-	let showCommitteeSelection = $state(false);
-	let showCommitteeVote = $state(false);
-	let showProjectResult = $state(false);
+	/** The project this player has voted on. The server does not echo their own vote. */
+	let votedKey = $state<string | null>(null);
 
 	// New feature state
 	let showJailConfirm = $state(false);
 	let jailTargetId = $state('');
 	let jailTargetName = $state('');
-	let showCoaInbox = $state(false);
+	let showFile = $state(false);
+	let fileNews = $state(false);
 	let showWin = $state(false);
 	let showChangeRole = $state(false);
 	let showTransferDialog = $state(false);
@@ -70,13 +71,8 @@
 	let transferTargetName = $state('');
 	let isTransferring = $state(false);
 
-	// Some dialogs are driven open by persistent game state (a resolved project, a
-	// win). A naive "force open from state" effect re-opens them on every reactive
-	// tick, so closing them (X / Continue / Esc / overlay) just re-opens instantly
-	// and feels like a dead button. We auto-open each one ONCE per distinct state
-	// (tracked by key below); after that the user can close it for good. A new
-	// result — or a fresh page mount / reconnect — opens it again.
-	let shownResultKey = $state<string | null>(null);
+	// The win screen opens itself once per win. After that the user can close it for good;
+	// a new win, or a fresh page, opens it again.
 	let winShown = $state(false);
 	let projectSelectionAutoOpened = $state(false);
 
@@ -87,51 +83,34 @@
 	function showPlayerBanner(overlay: CinematicOverlay, durationMs = 5000): void {
 		if (bannerClearTimer) clearTimeout(bannerClearTimer);
 		playerBannerOverlay = overlay;
-		bannerClearTimer = setTimeout(() => { playerBannerOverlay = null; }, durationMs);
+		bannerClearTimer = setTimeout(() => {
+			playerBannerOverlay = null;
+		}, durationMs);
 	}
 
 	const isSpectator = $derived(roomStore.localParticipant?.isSpectator === true);
 
 	const isLocalPresident = $derived(
-		gameStore.presidentId != null &&
-		gameStore.presidentId === roomStore.localParticipant?.id
+		gameStore.presidentId != null && gameStore.presidentId === roomStore.localParticipant?.id
 	);
 
 	const localId = $derived(roomStore.localParticipant?.id ?? '');
 	const localRole = $derived(gameStore.localRole);
 	const isCoa = $derived(localRole?.type === 'coa');
 
-	// Identity of the currently-resolved project result, so a dismissed result
-	// stays dismissed but a new one re-opens the dialog. Null when not resolved.
-	const resultKey = $derived(
-		gameStore.project.phase === 'resolved' && gameStore.project.result
-			? `${gameStore.trackers.year}:${gameStore.project.selectedProject?.id ?? ''}:${gameStore.project.result}`
-			: null
+	const projectKey = $derived(
+		`${gameStore.trackers.year}:${gameStore.project.selectedProject?.id ?? ''}:${gameStore.project.committeeIds.join()}`
 	);
 	// Whether the local player has already cast their committee vote this round.
 	const hasVotedLocally = $derived(
-		gameStore.project.votes.some((v) => v.participantId === localId)
+		votedKey === projectKey || gameStore.project.votes.some((v) => v.participantId === localId)
 	);
-	const myPlayerState = $derived(localId ? gameStore.playerStates[localId] : null);
-	const isJailed = $derived(
-		!roomStore.isAdmin &&
-		gameStore.phase !== 'lobby' &&
-		(myPlayerState?.status === 'suspended' || myPlayerState?.status === 'eliminated')
-	);
-
-	// The whole page, dialogs included, turns to night with the game.
-	const isNight = $derived(gameStore.phase === 'night');
+	// The storm from the title screen lasts until the first morning.
+	const isNight = $derived(gameStore.phase !== 'day');
 
 	$effect(() => {
-		const root = document.documentElement;
-		root.classList.toggle('dark', isNight);
-		document
-			.querySelector('meta[name="theme-color"]')
-			?.setAttribute('content', isNight ? '#0a0e12' : '#e8e2d5');
-		return () => {
-			root.classList.remove('dark');
-			document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#e8e2d5');
-		};
+		document.documentElement.classList.add('dark');
+		document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0a0e12');
 	});
 
 	onMount(() => {
@@ -144,12 +123,6 @@
 			},
 			onPresidentUpdate: (presidentId) => {
 				gameStore.receivePresidentUpdate(presidentId);
-				if (presidentId) {
-					const name = roomStore.participants.find((p) => p.id === presidentId)?.name;
-					toast.info(`${name ?? 'A player'} is now the President`);
-				} else {
-					toast.info('The presidency has ended');
-				}
 			},
 			onAdminMessage: (message) => {
 				gameStore.receiveAdminMessage(message);
@@ -165,21 +138,12 @@
 			},
 			onProjectSelected: (payload) => {
 				gameStore.receiveProjectSelected(payload.project as ProjectCard);
-				if (roomStore.isAdmin) {
-					showCommitteeSelection = true;
-					toast.info('President has selected a project. Choose the committee.');
-				}
 			},
 			onCommitteeAlert: (payload) => {
-				gameStore.receiveCommitteeAlert(
-					payload.project as ProjectCard,
-					payload.committeeIds
-				);
-				toast.info('You have been selected for a project committee!');
+				gameStore.receiveCommitteeAlert(payload.project as ProjectCard, payload.committeeIds);
 			},
 			onVoteRequest: (payload) => {
 				gameStore.receiveVoteRequest(payload.project as ProjectCard);
-				showCommitteeVote = true;
 			},
 			onVoteSubmitted: (payload) => {
 				gameStore.receiveVoteSubmitted({
@@ -187,7 +151,6 @@
 					participantName: payload.participantName,
 					vote: payload.vote as VoteChoice
 				});
-				toast.info(`${payload.participantName} has voted`);
 			},
 			onProjectResolved: (payload) => {
 				gameStore.receiveProjectResolved(
@@ -195,7 +158,6 @@
 					payload.result as 'success' | 'failure',
 					payload.votes as CommitteeVote[]
 				);
-				showProjectResult = true;
 			},
 			onProjectPhaseUpdate: (payload) => {
 				gameStore.receiveProjectPhaseUpdate(payload.phase as ProjectPhase);
@@ -208,7 +170,11 @@
 				gameStore.receiveTrackerUpdate(raw as Parameters<typeof gameStore.receiveTrackerUpdate>[0]);
 			},
 			onPlayerJailed: (raw: unknown) => {
-				const p = raw as { participantId: string; playerStates: Record<string, PlayerGameState>; reason: string };
+				const p = raw as {
+					participantId: string;
+					playerStates: Record<string, PlayerGameState>;
+					reason: string;
+				};
 				gameStore.receivePlayerJailed(p.participantId, p.playerStates);
 				if (roomStore.isAdmin) {
 					const pr = gameStore.playerRoles.find((r) => r.participantId === p.participantId);
@@ -228,8 +194,8 @@
 			onCoaAudit: (raw: unknown) => {
 				const p = raw as { report: CoaReport };
 				gameStore.receiveCoaAudit(p.report);
-				showCoaInbox = true;
-				toast.info('New audit report received from Moderator!');
+				gameStore.closeCoaInbox();
+				fileNews = true;
 			},
 			onKabanAnnouncement: (raw: unknown) => {
 				const p = raw as { kabanNgBayan: number };
@@ -241,17 +207,25 @@
 				showWin = true;
 			},
 			onYearAdvanced: (raw: unknown) => {
-				const p = raw as { year: number; kabanNgBayan: number; playerStates: Record<string, PlayerGameState> };
+				const p = raw as {
+					year: number;
+					kabanNgBayan: number;
+					playerStates: Record<string, PlayerGameState>;
+				};
 				gameStore.receiveYearAdvanced(p.year, p.kabanNgBayan, p.playerStates);
 				toast.info(`Year ${p.year} has begun`);
 			},
 			onCoaSilenced: (_raw: unknown) => {
 				gameStore.receiveCoaSilenced();
+				if (isCoa) fileNews = true;
 			},
 			onRoleChanged: (raw: unknown) => {
 				const p = raw as { role: Role };
 				gameStore.receiveRoleChanged(p.role);
-				toast.info(`Your role has been changed to: ${p.role.name}`);
+				if (!roomStore.isAdmin) {
+					fileNews = true;
+					toast.info('Your role has changed. Look at your card.');
+				}
 			},
 			onAdminTransfer: (raw: unknown) => {
 				if (isSpectator) return;
@@ -281,7 +255,10 @@
 			},
 			onSpectatorSync: (raw: unknown) => {
 				if (!isSpectator) return;
-				const p = raw as { gameState: import('$lib/types/game').ExportedGameState; lastEvent?: SpectatorEvent };
+				const p = raw as {
+					gameState: import('$lib/types/game').ExportedGameState;
+					lastEvent?: SpectatorEvent;
+				};
 				if (p.gameState && p.gameState.phase !== 'lobby') {
 					gameStore.importGameState(p.gameState);
 				}
@@ -298,8 +275,12 @@
 				if (isSpectator) return;
 				showPlayerBanner({ type: 'phase-banner', phase: payload.phase, year: payload.year });
 			},
-			onIntroSlide: (_payload: unknown) => { /* players don't see team reveal */ },
-			onIntroCountdown: (_payload: unknown) => { /* players don't see intro countdown */ }
+			onIntroSlide: (_payload: unknown) => {
+				/* players don't see team reveal */
+			},
+			onIntroCountdown: (_payload: unknown) => {
+				/* players don't see intro countdown */
+			}
 		});
 
 		roomStore.setGameStateGetter(() => {
@@ -345,7 +326,9 @@
 		const onUnload = () => {
 			try {
 				peerService.disconnectSignaling();
-			} catch { /* best effort during unload */ }
+			} catch {
+				/* best effort during unload */
+			}
 		};
 		window.addEventListener('beforeunload', onUnload);
 		window.addEventListener('pagehide', onUnload);
@@ -372,13 +355,17 @@
 		const onBeforeUnload = () => {
 			try {
 				peerService.destroy();
-			} catch { /* best effort during unload */ }
+			} catch {
+				/* best effort during unload */
+			}
 		};
 		const onPageHide = (event: PageTransitionEvent) => {
 			if (event.persisted) return;
 			try {
 				peerService.destroy();
-			} catch { /* best effort during unload */ }
+			} catch {
+				/* best effort during unload */
+			}
 		};
 		window.addEventListener('beforeunload', onBeforeUnload);
 		window.addEventListener('pagehide', onPageHide);
@@ -386,12 +373,6 @@
 			window.removeEventListener('beforeunload', onBeforeUnload);
 			window.removeEventListener('pagehide', onPageHide);
 		};
-	});
-
-	$effect(() => {
-		if (gameStore.showRoleReveal) {
-			showRoleDialog = true;
-		}
 	});
 
 	$effect(() => {
@@ -407,26 +388,12 @@
 	});
 
 	$effect(() => {
-		// Auto-open once per distinct result; after that, respect the user closing it.
-		if (resultKey && resultKey !== shownResultKey) {
-			showProjectResult = true;
-			shownResultKey = resultKey;
-		}
-	});
-
-	$effect(() => {
 		if (gameStore.winCondition && !winShown) {
 			showWin = true;
 			winShown = true;
 		} else if (!gameStore.winCondition) {
 			// Win cleared (new game / reset) — allow it to show again next time.
 			winShown = false;
-		}
-	});
-
-	$effect(() => {
-		if (gameStore.showCoaInbox && isCoa) {
-			showCoaInbox = true;
 		}
 	});
 
@@ -443,14 +410,6 @@
 		} else {
 			if (phase !== 'president-selecting') showProjectSelection = false;
 			projectSelectionAutoOpened = false;
-		}
-		if (phase === 'voting' && !roomStore.isAdmin && gameStore.project.selectedProject) {
-			// Don't re-open the vote dialog once this player has already voted —
-			// the phase stays 'voting' until everyone votes, which would otherwise
-			// trap the voter behind a dialog they can't dismiss.
-			if (gameStore.project.committeeIds.includes(localId) && !hasVotedLocally) {
-				showCommitteeVote = true;
-			}
 		}
 	});
 
@@ -482,9 +441,7 @@
 		});
 	}
 
-	function handleStartGame(
-		roleAssignments?: Array<{ participantId: string; roleType: RoleType }>
-	) {
+	function handleStartGame(roleAssignments?: Array<{ participantId: string; roleType: RoleType }>) {
 		const success = gameStore.startGame(roleAssignments);
 		if (success) {
 			toast.success('Game started! Roles have been assigned.');
@@ -493,19 +450,8 @@
 		}
 	}
 
-	function handleCloseRoleReveal() {
-		showRoleDialog = false;
-		gameStore.closeRoleReveal();
-	}
-
-	function handleViewRole() {
-		showRoleDialog = true;
-	}
-
 	function handleMakePresident(participantId: string) {
 		gameStore.setPresident(participantId);
-		const name = roomStore.participants.find((p) => p.id === participantId)?.name;
-		toast.success(`${name ?? 'Player'} is now the President`);
 	}
 
 	function handleEndPresidency() {
@@ -531,16 +477,20 @@
 
 	function handleConfirmJail() {
 		showJailConfirm = false;
-		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Jail: ${jailTargetName}`);
-		const success = gameStore.jailPlayer(jailTargetId);
+		jail(jailTargetId, jailTargetName);
+	}
+
+	function jail(targetId: string, targetName: string) {
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Jail: ${targetName}`);
+		const success = gameStore.jailPlayer(targetId);
 		if (success) {
-			const ps = gameStore.playerStates[jailTargetId];
+			const ps = gameStore.playerStates[targetId];
 			if (ps?.status === 'eliminated') {
-				gameStore.logAction(`${jailTargetName} permanently eliminated`, 'jail');
-				toast.error(`${jailTargetName} has been permanently eliminated!`);
+				gameStore.logAction(`${targetName} permanently eliminated`, 'jail');
+				toast.error(`${targetName} has been permanently eliminated!`);
 			} else {
-				gameStore.logAction(`${jailTargetName} jailed (Strike ${ps?.strikes ?? 1})`, 'jail');
-				toast.warning(`${jailTargetName} has been jailed (Strike ${ps?.strikes ?? 1})`);
+				gameStore.logAction(`${targetName} jailed (Strike ${ps?.strikes ?? 1})`, 'jail');
+				toast.warning(`${targetName} has been jailed (Strike ${ps?.strikes ?? 1})`);
 			}
 		} else {
 			snapshotStore.popLatest();
@@ -571,9 +521,7 @@
 			return;
 		}
 		const success = gameStore.initiateProjectSelection();
-		if (success) {
-			toast.success('Project cards sent to the President.');
-		} else {
+		if (!success) {
 			toast.error('Could not initiate project selection.');
 		}
 	}
@@ -581,7 +529,6 @@
 	function handleProjectSelect(projectId: string) {
 		showProjectSelection = false;
 		gameStore.selectProject(projectId);
-		toast.success('Project selected! Waiting for moderator to assign committee.');
 	}
 
 	function handleResendProjectSelection() {
@@ -603,7 +550,6 @@
 	}
 
 	function handleCommitteeConfirm(memberIds: string[]) {
-		showCommitteeSelection = false;
 		if (peerService.status !== 'connected') {
 			toast.error('Not connected. Choose the committee again once you are back online.');
 			return;
@@ -614,7 +560,6 @@
 			// The server alerts only the members, so record the committee here. Without
 			// it the moderator cannot count votes or vote on someone's behalf.
 			gameStore.receiveCommitteeAlert(project, memberIds);
-			toast.success('Committee alerted! You may now initiate voting.');
 		} else {
 			toast.error('Failed to set committee.');
 		}
@@ -622,29 +567,20 @@
 
 	function handleInitiateVoting() {
 		const success = gameStore.initiateVoting();
-		if (success) {
-			toast.success('Voting has started for committee members.');
-		} else {
+		if (!success) {
 			toast.error('Could not start voting.');
 		}
 	}
 
 	function handleVoteSubmit(vote: VoteChoice) {
-		showCommitteeVote = false;
+		votedKey = projectKey;
 		gameStore.submitVote(vote);
-		toast.success('Your vote has been submitted.');
-	}
-
-	function handleProjectResultClose() {
-		showProjectResult = false;
-		if (roomStore.isAdmin) {
-			gameStore.resetProject();
-		}
 	}
 
 	// --- Admin ability execution ---
 	function handleAdminAutoJail(targetId: string) {
-		const name = gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
+		const name =
+			gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
 		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Auto Jail: ${name}`);
 		const success = gameStore.executeAutoJail(targetId);
 		if (success) {
@@ -657,7 +593,8 @@
 	}
 
 	function handleAdminTokhang(targetId: string) {
-		const name = gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
+		const name =
+			gameStore.playerRoles.find((r) => r.participantId === targetId)?.participantName ?? 'Player';
 		snapshotStore.takeSnapshot(gameStore.exportGameState(), `Tokhang: ${name}`);
 		const success = gameStore.applyHitman(targetId);
 		if (success) {
@@ -669,33 +606,30 @@
 		}
 	}
 
-	function handleNakaw(confirmed: boolean) {
-		if (confirmed) {
-			snapshotStore.takeSnapshot(gameStore.exportGameState(), 'Nakaw');
-			gameStore.executeNakaw(true);
-			gameStore.logAction(`Nakaw: ${gameStore.state.stealThisYear} stolen from Kaban`, 'steal');
-			toast.success(`Nakaw executed — ${gameStore.state.stealThisYear} stolen from Kaban.`);
-		} else {
-			gameStore.executeNakaw(false);
-			toast.info('Nakaw skipped for this year.');
-		}
+	// The new totals arrive from the server later, so the amount is passed in.
+	function handleNakaw(amount: number) {
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), 'Nakaw');
+		gameStore.executeNakaw(true);
+		gameStore.logAction(`Nakaw: ${amount} stolen from Kaban`, 'steal');
+		toast.success(`${amount} stolen from the Kaban.`);
 	}
 
 	function handleAdminSuhol() {
+		snapshotStore.takeSnapshot(gameStore.exportGameState(), 'Suhol');
 		const success = gameStore.applySilenceCoa();
 		if (success) {
-			toast.warning('COA silenced via Suhol.');
+			gameStore.logAction('Suhol: the COA is silenced', 'ability');
+			toast.warning('The COA is silenced this year.');
 		} else {
-			toast.error('Suhol failed — not enough Corruption Fund.');
+			snapshotStore.popLatest();
+			toast.error('Suhol failed. The Corruption Fund is too low.');
 		}
 	}
 
 	// --- COA ---
 	function handleSendAuditToCoa() {
 		const success = gameStore.sendAuditToCoa();
-		if (success) {
-			toast.success('Audit report sent to COA.');
-		} else {
+		if (!success) {
 			toast.error('Could not send audit — no COA player found.');
 		}
 	}
@@ -703,12 +637,10 @@
 	// --- Phase transitions ---
 	function handleEnterDayPhase() {
 		gameStore.enterDayPhase();
-		toast.info('Day Phase beginning…');
 	}
 
 	function handleEnterNightPhase() {
 		gameStore.enterNightPhase();
-		toast.info('Night Phase beginning…');
 	}
 
 	// --- Year advancement ---
@@ -745,7 +677,9 @@
 		showChangeRole = false;
 		const success = gameStore.changePlayerRole(participantId, roleType);
 		if (success) {
-			const name = gameStore.playerRoles.find((r) => r.participantId === participantId)?.participantName ?? 'Player';
+			const name =
+				gameStore.playerRoles.find((r) => r.participantId === participantId)?.participantName ??
+				'Player';
 			toast.success(`Role changed for ${name}`);
 		} else {
 			toast.error('Failed to change role.');
@@ -779,246 +713,181 @@
 			toast.error('Admin transfer failed.');
 		}
 	}
+
+	const actions: ModeratorActions = {
+		enterNight: handleEnterNightPhase,
+		enterDay: handleEnterDayPhase,
+		announceKaban: handleAnnounceKaban,
+		advanceYear: handleAdvanceYear,
+		sendAudit: handleSendAuditToCoa,
+		steal: handleNakaw,
+		skipSteal: () => gameStore.logAction('Nakaw: no steal this year', 'steal'),
+		silenceCoa: handleAdminSuhol,
+		tokhang: handleAdminTokhang,
+		autoJail: handleAdminAutoJail,
+		jail,
+		makePresident: handleMakePresident,
+		startProject: handleInitiateProject,
+		chooseForPresident: (id) => gameStore.selectProject(id),
+		resendProject: handleResendProjectSelection,
+		undoProject: handleUndoProjectSelection,
+		setCommittee: handleCommitteeConfirm,
+		startVoting: handleInitiateVoting,
+		castVote: (id, vote) => gameStore.adminCastVote(id, vote),
+		closeProject: () => gameStore.resetProject(),
+		undo: handleUndo
+	};
+
+	function openFile() {
+		fileNews = false;
+		showFile = true;
+	}
 </script>
 
-{#if !isSpectator}<Toaster position="top-center" />{/if}
+{#if !isSpectator}<Toaster position={roomStore.isAdmin ? 'bottom-left' : 'top-center'} />{/if}
 
-<!-- Phase/intro cinematic overlay for admin -->
+<!-- Phase titles for the moderator, then for the players, who get them by message. -->
 {#if !isSpectator && gameStore.cinematicOverlay}
 	<PhaseBanner overlay={gameStore.cinematicOverlay} />
 {/if}
-
-<!-- Phase/intro cinematic overlay for players (received via peer message) -->
 {#if !isSpectator && !roomStore.isAdmin && playerBannerOverlay}
 	<PhaseBanner overlay={playerBannerOverlay} />
 {/if}
-
-<RoleRevealDialog
-	bind:open={showRoleDialog}
-	role={gameStore.localRole}
-	onClose={handleCloseRoleReveal}
-/>
 
 <SendMessageDialog
 	bind:open={showSendMessageDialog}
 	targetId={sendMessageTargetId}
 	targetName={sendMessageTargetName}
 	onSend={handleSendMessage}
-	onClose={() => { showSendMessageDialog = false; }}
+	onClose={() => (showSendMessageDialog = false)}
 />
-
 <IncomingMessageDialog
 	bind:open={showIncomingMessage}
 	message={gameStore.incomingMessage}
 	onDismiss={handleDismissIncomingMessage}
 />
-
-<PresidentRevealDialog
-	bind:open={showPresidentDialog}
-	onClose={handleClosePresidentReveal}
-/>
-
-<ProjectSelectionDialog
-	bind:open={showProjectSelection}
-	onSelect={handleProjectSelect}
-/>
-
-<CommitteeSelectionDialog
-	bind:open={showCommitteeSelection}
-	project={gameStore.project.selectedProject}
-	players={gameStore.playerRoles}
-	presidentId={gameStore.presidentId}
-	onConfirm={handleCommitteeConfirm}
-	onClose={() => { showCommitteeSelection = false; }}
-/>
-
-<CommitteeVoteDialog
-	bind:open={showCommitteeVote}
-	project={gameStore.project.selectedProject}
-	onVote={handleVoteSubmit}
-/>
-
-<!-- The spectator screen shows the result itself and has no one to close a dialog. -->
-{#if !isSpectator}
-	<ProjectResultDialog
-		bind:open={showProjectResult}
-		project={gameStore.project.selectedProject}
-		result={gameStore.project.result}
-		votes={gameStore.project.votes}
-		isAdmin={roomStore.isAdmin}
-		onClose={handleProjectResultClose}
-	/>
-{/if}
-
+<PresidentRevealDialog bind:open={showPresidentDialog} onClose={handleClosePresidentReveal} />
+<ProjectSelectionDialog bind:open={showProjectSelection} onSelect={handleProjectSelect} />
 <JailConfirmDialog
 	bind:open={showJailConfirm}
 	playerName={jailTargetName}
 	playerState={gameStore.playerStates[jailTargetId] ?? null}
 	onConfirm={handleConfirmJail}
-	onCancel={() => { showJailConfirm = false; }}
+	onCancel={() => (showJailConfirm = false)}
 />
-
-<CoaInboxDialog
-	bind:open={showCoaInbox}
-	inbox={gameStore.coaInbox}
-	onClose={() => { showCoaInbox = false; gameStore.closeCoaInbox(); }}
+<PrivateFile
+	bind:open={showFile}
+	role={gameStore.localRole}
+	trackers={gameStore.trackers}
+	isPresident={isLocalPresident}
+	reports={gameStore.coaInbox}
+	isSilenced={gameStore.coaSilencedThisYear}
 />
-
 <WinDialog
 	bind:open={showWin}
 	winResult={gameStore.winCondition}
-	onClose={() => { showWin = false; }}
+	onClose={() => (showWin = false)}
 />
-
 <ChangeRoleDialog
 	bind:open={showChangeRole}
 	playerRoles={gameStore.playerRoles}
 	onChangeRole={handleChangeRole}
-	onClose={() => { showChangeRole = false; }}
+	onClose={() => (showChangeRole = false)}
 />
-
 <AdminTransferDialog
 	bind:open={showTransferDialog}
 	targetName={transferTargetName}
 	onConfirm={confirmTransferAdmin}
-	onCancel={() => { showTransferDialog = false; }}
+	onCancel={() => (showTransferDialog = false)}
 />
 
 {#if isSpectator}
 	<SpectatorView />
 {:else}
+	<main class="room" class:in-game={gameStore.phase !== 'lobby'}>
+		<SkyBackdrop {isNight} />
 
-{#if isInitializing || roomStore.isReconnecting || isTransferring}
-	<div class="flex min-h-dvh flex-col items-center justify-center gap-4 p-4 text-center" role="status">
-		<Loader2 class="size-8 animate-spin" />
-		<div>
-			<h1 class="text-3xl">
-				{#if isTransferring}
-					Changing moderator…
-				{:else if roomStore.isReconnecting}
-					Reconnecting to room…
-				{:else}
-					Joining room…
+		{#if isInitializing || roomStore.isReconnecting || isTransferring}
+			<div class="waiting" role="status">
+				<Loader2 class="size-8 animate-spin" />
+				<h1 class="text-4xl">
+					{#if isTransferring}
+						Changing moderator…
+					{:else if roomStore.isReconnecting}
+						Reconnecting to room…
+					{:else}
+						Joining room…
+					{/if}
+				</h1>
+				<p class="figure text-xl">{code}</p>
+				{#if roomStore.isReconnecting && !roomStore.isAdmin}
+					<p>The moderator may be restarting. This retries on its own.</p>
 				{/if}
-			</h1>
-			<p class="figure mt-2 text-xl">{code}</p>
-			{#if roomStore.isReconnecting && !roomStore.isAdmin}
-				<p class="mt-2">The moderator may be restarting. This retries on its own.</p>
-			{/if}
-		</div>
-	</div>
-{:else}
-	<GameHeader
-		{code}
-		{isCoa}
-		onLeaveRoom={handleLeaveRoom}
-		onViewRole={handleViewRole}
-		onOpenCoaInbox={() => { showCoaInbox = true; }}
-	/>
-
-	{#snippet playerList()}
-		<ParticipantsList
-			participants={roomStore.participants}
-			localParticipantId={roomStore.localParticipant?.id}
-			isAdmin={roomStore.isAdmin}
-			presidentId={gameStore.presidentId}
-			onKick={(id) => roomStore.kickParticipant(id)}
-			onTransferAdmin={roomStore.isAdmin ? (id) => handleTransferAdmin(id) : undefined}
-		/>
-	{/snippet}
-
-	<main class="mx-auto max-w-7xl px-3 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-6">
-		{#if gameStore.phase === 'lobby'}
-			<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-				<div class="grid gap-4">
-					{#if code}<RoomCodeDisplay {code} showQr={roomStore.isAdmin} />{/if}
-					<GameLobby onStartGame={handleStartGame} />
-				</div>
-				{@render playerList()}
 			</div>
-		{:else if roomStore.isAdmin}
-			<!-- Two columns on desktop. On phones the wrappers dissolve and the order
-			     follows a turn: phase, project, players, special actions, records. -->
-			<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
-				<div class="contents lg:grid lg:gap-4">
-					<div class="order-1">
-						<AdminTrackerPanel
-							phase={gameStore.phase}
-							trackers={gameStore.trackers}
-							playerStates={gameStore.playerStates}
-							playerRoles={gameStore.playerRoles}
-							onAnnounceKaban={handleAnnounceKaban}
-							onAdvanceYear={handleAdvanceYear}
-							onSendAudit={handleSendAuditToCoa}
-							onEnterDayPhase={handleEnterDayPhase}
-							onEnterNightPhase={handleEnterNightPhase}
-						/>
-					</div>
-					<div class="order-2 empty:hidden"><AdminUndoButton onUndo={handleUndo} /></div>
-					<div class="order-5">
-						<AdminNightActionsPanel
-							onAutoJail={handleAdminAutoJail}
-							onTokhang={handleAdminTokhang}
-							onSuhol={handleAdminSuhol}
-							onNakaw={handleNakaw}
-						/>
-					</div>
-				</div>
-				<div class="contents lg:grid lg:gap-4">
-					<div class="order-3">
-						<AdminProjectPanel
-							onInitiateProject={handleInitiateProject}
-							onSelectForPresident={(id) => gameStore.selectProject(id)}
-							onOpenCommitteeSelection={() => { showCommitteeSelection = true; }}
-							onInitiateVoting={handleInitiateVoting}
-							onResendProjectSelection={handleResendProjectSelection}
-							onUndoProjectSelection={handleUndoProjectSelection}
-							onCastVote={(id, vote) => gameStore.adminCastVote(id, vote)}
-						/>
-					</div>
-					<div class="order-4">
+		{:else}
+			<GameHeader {code} onLeaveRoom={handleLeaveRoom} />
+
+			{#if gameStore.phase === 'lobby'}
+				<LobbyView code={code ?? ''} onStart={handleStartGame} onTransfer={handleTransferAdmin} />
+			{:else if roomStore.isAdmin}
+				<ModeratorDesk code={code ?? ''} {actions}>
+					{#snippet players()}
 						<AdminRoleDistributionPanel
 							{isTransferring}
 							onMakePresident={handleMakePresident}
 							onEndPresidency={handleEndPresidency}
 							onSendMessage={handleOpenSendMessage}
 							onJail={handleOpenJail}
-							onOpenChangeRole={() => { showChangeRole = true; }}
+							onOpenChangeRole={() => (showChangeRole = true)}
 							onTransferAdmin={handleTransferAdmin}
 							onKick={handleKickFromMain}
 						/>
-					</div>
-					<div class="order-6">
+					{/snippet}
+					{#snippet log()}
 						<AdminAuditLogPanel audits={gameStore.audits} gameLog={gameStore.gameLog} />
-					</div>
-					<details class="order-7">
-						<summary class="panel flex min-h-13 cursor-pointer items-center px-4 sm:px-5">
-							<h2 class="text-xl">Room code and connections</h2>
-						</summary>
-						<div class="mt-4 grid gap-4">
-							{#if code}<RoomCodeDisplay {code} />{/if}
-							{@render playerList()}
-						</div>
-					</details>
-				</div>
-			</div>
-		{:else}
-			<div class="grid items-start gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-				{#if isJailed && myPlayerState && localRole}
-					<JailedScreen playerState={myPlayerState} year={gameStore.trackers.year} />
-				{:else}
-					<div>
-						{#if isCoa && gameStore.coaSilencedThisYear}<SilencedScreen />{/if}
-						<PlayerGameView
-							onResumeProjectSelection={() => { showProjectSelection = true; }}
-							onOpenCoaInbox={() => { showCoaInbox = true; }}
-						/>
-					</div>
-				{/if}
-				{@render playerList()}
-			</div>
+					{/snippet}
+					{#snippet room()}
+						{#if code}<RoomCodeDisplay {code} />{/if}
+					{/snippet}
+				</ModeratorDesk>
+			{:else}
+				<PlayerTable
+					hasVoted={hasVotedLocally}
+					{fileNews}
+					onVote={handleVoteSubmit}
+					onChooseProject={() => (showProjectSelection = true)}
+					onOpenFile={openFile}
+					onCardSeen={() => gameStore.showRoleReveal && gameStore.closeRoleReveal()}
+				/>
+			{/if}
 		{/if}
 	</main>
 {/if}
 
-{/if}
+<style>
+	.room {
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr);
+		gap: 0.75rem;
+		min-height: 100dvh;
+		padding: max(0.5rem, env(safe-area-inset-top)) clamp(0.9rem, 2.2vw, 2rem)
+			max(1rem, env(safe-area-inset-bottom));
+	}
+
+	/* A game screen never scrolls as a whole. Long lists scroll inside it. */
+	.in-game {
+		height: 100dvh;
+		overflow: hidden;
+	}
+
+	.waiting {
+		display: grid;
+		grid-row: 1 / -1;
+		place-content: center;
+		justify-items: center;
+		gap: 0.75rem;
+		text-align: center;
+	}
+</style>
