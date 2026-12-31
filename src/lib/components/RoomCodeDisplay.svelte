@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { Button } from '$lib/components/ui/button';
-	import * as Card from '$lib/components/ui/card';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import Copy from '@lucide/svelte/icons/copy';
 	import Check from '@lucide/svelte/icons/check';
@@ -13,9 +12,11 @@
 
 	interface Props {
 		code: string;
+		/** Show the QR code next to the room code, not only in the dialog. */
+		showQr?: boolean;
 	}
 
-	let { code }: Props = $props();
+	let { code, showQr = false }: Props = $props();
 	let copied = $state(false);
 	let showQrDialog = $state(false);
 
@@ -35,22 +36,21 @@
 	}
 
 	async function shareRoom() {
-		const url = `${window.location.origin}/room/${code}`;
 
 		if (navigator.share) {
 			try {
 				await navigator.share({
-					title: 'Join my game session',
-					text: `Join my game session with code: ${code}`,
-					url
+					title: 'Korapsyon',
+					text: `Join my Korapsyon room: ${code}`,
+					url: joinUrl
 				});
 			} catch (err) {
 				if ((err as Error).name !== 'AbortError') {
-					await copyToClipboard(url);
+					await copyToClipboard(joinUrl);
 				}
 			}
 		} else {
-			await copyToClipboard(url);
+			await copyToClipboard(joinUrl);
 		}
 	}
 
@@ -64,64 +64,42 @@
 	}
 </script>
 
-<Card.Root>
-	<Card.Header>
-		<Card.Title class="text-lg">Room Code</Card.Title>
-		<Card.Description>Share this code with others to let them join</Card.Description>
-	</Card.Header>
-	<Card.Content>
-		<div class="flex items-center gap-2">
-			<div
-				class="flex-1 rounded-lg border-2 border-dashed border-primary/30 bg-primary/5 px-4 py-3 text-center"
-			>
-				<span class="font-mono text-3xl font-bold tracking-[0.3em] text-primary">
-					{code}
-				</span>
-			</div>
-			<div class="flex flex-col gap-2">
-				<Button variant="outline" size="icon" onclick={copyCode} title="Copy code">
-					{#if copied}
-						<Check class="h-4 w-4 text-emerald-700" />
-					{:else}
-						<Copy class="h-4 w-4" />
-					{/if}
-				</Button>
-				<Button variant="outline" size="icon" onclick={shareRoom} title="Share room">
-					<Share2 class="h-4 w-4" />
-				</Button>
-			</div>
+<section class="panel p-4 sm:p-5">
+	<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
+		<div>
+			<h2 class="text-lg">Room code</h2>
+			<p class="figure mt-1 text-[clamp(3rem,14vw,5rem)] tracking-[0.06em]">{code}</p>
 		</div>
-		<Button
-			variant="outline"
-			class="mt-3 w-full gap-2"
-			onclick={() => (showQrDialog = true)}
-		>
-			<QrCode class="h-4 w-4" />
-			Show QR Code
+		{#if showQr && joinUrl}
+			<button
+				type="button"
+				class="hidden rounded-md bg-white p-2 sm:block"
+				aria-label="Enlarge QR code"
+				onclick={() => (showQrDialog = true)}
+			>
+				<QRCode value={joinUrl} size={132} />
+			</button>
+		{/if}
+	</div>
+	<div class="mt-3 flex flex-wrap gap-2">
+		<Button variant="outline" onclick={shareRoom}><Share2 /> Share</Button>
+		<Button variant="outline" onclick={copyCode}>
+			{#if copied}<Check /> Copied{:else}<Copy /> Copy{/if}
 		</Button>
-	</Card.Content>
-</Card.Root>
+		<Button variant="outline" onclick={() => (showQrDialog = true)}><QrCode /> QR</Button>
+	</div>
+</section>
 
 <Dialog.Root bind:open={showQrDialog}>
-	<Dialog.Content
-		class="flex flex-col items-center gap-8 p-12 sm:max-w-xl"
-		interactOutsideBehavior="close"
-	>
-		<Dialog.Header class="items-center text-center">
-			<Dialog.Title class="text-3xl font-bold">Scan to Join</Dialog.Title>
-			<Dialog.Description class="text-base">
-				Point your camera at the QR code to join room <span class="font-mono font-bold text-foreground tracking-widest">{code}</span>
-			</Dialog.Description>
-		</Dialog.Header>
-
+	<Dialog.Content class="justify-items-center text-center" interactOutsideBehavior="close">
+		<Dialog.Title class="text-3xl">Scan to join</Dialog.Title>
 		{#if joinUrl}
-			<div class="rounded-3xl border-8 border-primary/20 bg-white p-6 shadow-xl">
-				<QRCode value={joinUrl} size={360} />
+			<div class="rounded-lg bg-white p-4">
+				<QRCode value={joinUrl} size={320} />
 			</div>
 		{/if}
-
-		<p class="text-center text-sm text-muted-foreground">
-			You'll be prompted to enter your name after scanning.
-		</p>
+		<Dialog.Description class="text-card-foreground text-base">
+			Or enter the code <span class="figure text-2xl">{code}</span>
+		</Dialog.Description>
 	</Dialog.Content>
 </Dialog.Root>

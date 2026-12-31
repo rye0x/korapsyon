@@ -1,13 +1,13 @@
 {
-	"name": "Corruption 197",
-	"short_name": "Corruption",
+	"name": "Korapsyon",
+	"short_name": "Korapsyon",
 	"description": "A multiplayer political intrigue game.",
 	"start_url": "/",
 	"scope": "/",
 	"display": "standalone",
 	"orientation": "any",
-	"background_color": "#1A1C2E",
-	"theme_color": "#1A1C2E",
+	"background_color": "#f6c945",
+	"theme_color": "#f6c945",
 	"icons": [
 		{
 			"src": "/icon-192.png",

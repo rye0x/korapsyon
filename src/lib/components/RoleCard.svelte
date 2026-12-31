@@ -33,27 +33,27 @@
 	const alignmentConfig = $derived(
 		{
 			good: {
-				border: 'border-emerald-700/30',
-				badge: 'bg-emerald-700/12 text-emerald-700',
-				icon: 'text-emerald-700',
-				glow: 'shadow-emerald-700/15',
+				border: 'border-good/30',
+				badge: 'bg-good/12 text-good',
+				icon: 'text-good',
+				glow: 'shadow-good/15',
 				portraitBg:
 					'bg-[radial-gradient(ellipse_at_center,rgba(4,120,87,0.18),rgba(245,241,228,0.4)_70%)]'
 			},
 			corrupt: {
-				border: 'border-[color:var(--color-brand-crimson)]/35',
+				border: 'border-corrupt/35',
 				badge:
-					'bg-[color:var(--color-brand-crimson)]/12 text-[color:var(--color-brand-crimson)]',
-				icon: 'text-[color:var(--color-brand-crimson)]',
-				glow: 'shadow-[color:var(--color-brand-crimson)]/15',
+					'bg-corrupt/12 text-corrupt',
+				icon: 'text-corrupt',
+				glow: 'shadow-corrupt/15',
 				portraitBg:
 					'bg-[radial-gradient(ellipse_at_center,rgba(107,42,34,0.22),rgba(245,241,228,0.4)_70%)]'
 			},
 			neutral: {
-				border: 'border-[color:var(--color-brand-indigo)]/35',
-				badge: 'bg-[color:var(--color-brand-indigo)]/12 text-[color:var(--color-brand-indigo)]',
-				icon: 'text-[color:var(--color-brand-indigo)]',
-				glow: 'shadow-[color:var(--color-brand-indigo)]/15',
+				border: 'border-good/35',
+				badge: 'bg-good/12 text-good',
+				icon: 'text-good',
+				glow: 'shadow-good/15',
 				portraitBg:
 					'bg-[radial-gradient(ellipse_at_center,rgba(44,50,112,0.18),rgba(245,241,228,0.4)_70%)]'
 			}
@@ -106,7 +106,7 @@
 
 				<span
 					class={cn(
-						'brand-label absolute top-3 right-3 inline-flex items-center rounded-full px-2 py-0.5 text-[0.65rem] backdrop-blur',
+						'brand-label absolute top-3 right-3 inline-flex items-center rounded-full px-2 py-0.5 text-xs backdrop-blur',
 						alignmentConfig.badge
 					)}
 				>
@@ -140,7 +140,7 @@
 					<p class="brand-display text-base">{role.name}</p>
 					<span
 						class={cn(
-							'brand-label inline-flex items-center rounded-full px-2 py-0.5 text-[0.65rem]',
+							'brand-label inline-flex items-center rounded-full px-2 py-0.5 text-xs',
 							alignmentConfig.badge
 						)}
 					>

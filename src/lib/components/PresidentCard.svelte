@@ -5,11 +5,11 @@
 </script>
 
 <Card.Root
-	class="shadow-card relative overflow-hidden border-[color:var(--color-brand-gold)]/40 hover:shadow-seal"
+	class=" relative overflow-hidden border-kaban/40 hover:"
 >
 	<div class="relative z-10">
 		<div
-			class="relative flex w-full items-center justify-center overflow-hidden border-b border-[color:var(--color-brand-gold)]/40 bg-[radial-gradient(ellipse_at_center,rgba(245,200,66,0.22),rgba(245,241,228,0.4)_70%)]"
+			class="relative flex w-full items-center justify-center overflow-hidden border-b border-kaban/40 bg-[radial-gradient(ellipse_at_center,rgba(245,200,66,0.22),rgba(245,241,228,0.4)_70%)]"
 		>
 			<div class="aspect-[4/3] w-full max-h-72 sm:max-h-80">
 				<img
@@ -20,7 +20,7 @@
 				/>
 			</div>
 			<span
-				class="brand-label absolute top-3 right-3 inline-flex items-center rounded-full bg-[color:var(--color-brand-gold)]/15 px-2 py-0.5 text-[0.65rem] text-[color:var(--color-brand-gold-dark)] backdrop-blur"
+				class="brand-label absolute top-3 right-3 inline-flex items-center rounded-full bg-kaban/15 px-2 py-0.5 text-xs text-kaban backdrop-blur"
 			>
 				In Office
 			</span>

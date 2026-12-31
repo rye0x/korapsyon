@@ -1,104 +1,73 @@
 @import 'tailwindcss';
-
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Math CXCVIII · Korapsyon — brand tokens
- * Source: brand-guide.md (2026)
- * Light-first per project decision; dark variant available via `.dark`.
+ * Colours are sampled from the card art. The default theme is Day (amber sky);
+ * `.dark` is Night (navy ruins). The room page switches between them by phase.
  */
 :root {
-	/* Core brand colors */
-	--color-brand-navy: #1a1c2e;
-	--color-brand-indigo: #2c3270;
-	--color-brand-gold: #f5c842;
-	--color-brand-gold-dark: #d4a830;
-	--color-brand-parchment: #f5f1e4;
-	--color-brand-parchment-soft: #ece7d2;
-	--color-brand-crimson: #6b2a22;
-	--color-brand-muted-ink: #5a5d76;
+	--sun: #f6c945;
+	--ink: #1c1611;
+	--night: #0e1f42;
+	--cream: #fbf0cf;
 
-	/* Typography */
-	--font-display: 'IM Fell English', 'Playfair Display', Georgia, serif;
-	--font-script: 'MedievalSharp', 'IM Fell English', Georgia, serif;
-	--font-label: 'Oswald', 'Bebas Neue', 'Arial Narrow', sans-serif;
-	--font-body: 'Source Serif 4', 'Lora', Georgia, serif;
-	--font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+	--background: var(--sun);
+	--foreground: var(--ink);
+	--card: #fdf3d0;
+	--card-foreground: var(--ink);
+	--popover: #fdf3d0;
+	--popover-foreground: var(--ink);
+	--primary: #1f3a93;
+	--primary-foreground: #ffffff;
+	--secondary: var(--ink);
+	--secondary-foreground: var(--cream);
+	--muted: #f5e4a8;
+	--muted-foreground: #5a4726;
+	--accent: #f0d67c;
+	--accent-foreground: var(--ink);
+	--destructive: #a51d08;
+	--border: rgb(28 22 17 / 0.22);
+	--input: rgb(28 22 17 / 0.55);
+	--ring: #1f3a93;
+	--outline: var(--ink);
 
-	/* Letter spacing */
-	--tracking-brand-wide: 0.1em;
-	--tracking-brand-xl: 0.14em;
+	/* Game meaning: the cards print Good in blue and Bad in red. */
+	--good: #1f3a93;
+	--corrupt: #a51d08;
+	--kaban: #7a4e00;
+	--success: #1c6341;
 
-	/* Elevation */
-	--shadow-card: 0 2px 12px rgba(26, 28, 46, 0.18);
-	--shadow-seal: 0 4px 24px rgba(26, 28, 46, 0.32);
-
-	/* Radius scale (kept compatible with shadcn) */
 	--radius: 0.5rem;
-
-	/* shadcn tokens — remapped to brand (light surface) */
-	--background: var(--color-brand-parchment);
-	--foreground: var(--color-brand-navy);
-	--card: #fbf8ec;
-	--card-foreground: var(--color-brand-navy);
-	--popover: #fbf8ec;
-	--popover-foreground: var(--color-brand-navy);
-	--primary: var(--color-brand-gold);
-	--primary-foreground: var(--color-brand-navy);
-	--secondary: var(--color-brand-indigo);
-	--secondary-foreground: var(--color-brand-parchment);
-	--muted: var(--color-brand-parchment-soft);
-	--muted-foreground: var(--color-brand-muted-ink);
-	--accent: var(--color-brand-gold);
-	--accent-foreground: var(--color-brand-navy);
-	--destructive: var(--color-brand-crimson);
-	--border: rgba(44, 50, 112, 0.22);
-	--input: rgba(44, 50, 112, 0.18);
-	--ring: var(--color-brand-gold-dark);
-	--chart-1: var(--color-brand-gold);
-	--chart-2: var(--color-brand-indigo);
-	--chart-3: var(--color-brand-crimson);
-	--chart-4: var(--color-brand-gold-dark);
-	--chart-5: var(--color-brand-navy);
-	--sidebar: var(--color-brand-parchment-soft);
-	--sidebar-foreground: var(--color-brand-navy);
-	--sidebar-primary: var(--color-brand-navy);
-	--sidebar-primary-foreground: var(--color-brand-parchment);
-	--sidebar-accent: var(--color-brand-gold);
-	--sidebar-accent-foreground: var(--color-brand-navy);
-	--sidebar-border: rgba(44, 50, 112, 0.22);
-	--sidebar-ring: var(--color-brand-gold-dark);
+	--ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .dark {
-	--background: #0f1020;
-	--foreground: var(--color-brand-parchment);
-	--card: var(--color-brand-navy);
-	--card-foreground: var(--color-brand-parchment);
-	--popover: var(--color-brand-navy);
-	--popover-foreground: var(--color-brand-parchment);
-	--primary: var(--color-brand-gold);
-	--primary-foreground: var(--color-brand-navy);
-	--secondary: var(--color-brand-indigo);
-	--secondary-foreground: var(--color-brand-parchment);
-	--muted: #1e2040;
-	--muted-foreground: #c8c4a0;
-	--accent: var(--color-brand-gold);
-	--accent-foreground: var(--color-brand-navy);
-	--destructive: #a84a3e;
-	--border: rgba(245, 241, 228, 0.14);
-	--input: rgba(245, 241, 228, 0.18);
-	--ring: var(--color-brand-gold);
-	--sidebar: var(--color-brand-navy);
-	--sidebar-foreground: var(--color-brand-parchment);
-	--sidebar-primary: var(--color-brand-gold);
-	--sidebar-primary-foreground: var(--color-brand-navy);
-	--sidebar-accent: var(--color-brand-indigo);
-	--sidebar-accent-foreground: var(--color-brand-parchment);
-	--sidebar-border: rgba(245, 241, 228, 0.14);
-	--sidebar-ring: var(--color-brand-gold);
+	--background: var(--night);
+	--foreground: var(--cream);
+	--card: #172d5c;
+	--card-foreground: var(--cream);
+	--popover: #172d5c;
+	--popover-foreground: var(--cream);
+	--primary: #f3c62f;
+	--primary-foreground: var(--ink);
+	--secondary: var(--cream);
+	--secondary-foreground: var(--night);
+	--muted: #21396e;
+	--muted-foreground: #c3cce6;
+	--accent: #2b4680;
+	--accent-foreground: var(--cream);
+	--destructive: #c22c14;
+	--border: rgb(251 240 207 / 0.2);
+	--input: rgb(251 240 207 / 0.5);
+	--ring: #f3c62f;
+	--outline: rgb(243 198 47 / 0.6);
+
+	--good: #a9c3ff;
+	--corrupt: #ff9d88;
+	--kaban: #f6d15a;
+	--success: #86dcae;
 }
 
 @theme inline {
@@ -106,7 +75,6 @@
 	--radius-md: calc(var(--radius) - 2px);
 	--radius-lg: var(--radius);
 	--radius-xl: calc(var(--radius) + 4px);
-	--radius-seal: 50%;
 
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);
@@ -126,43 +94,20 @@
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
-	--color-chart-1: var(--chart-1);
-	--color-chart-2: var(--chart-2);
-	--color-chart-3: var(--chart-3);
-	--color-chart-4: var(--chart-4);
-	--color-chart-5: var(--chart-5);
-	--color-sidebar: var(--sidebar);
-	--color-sidebar-foreground: var(--sidebar-foreground);
-	--color-sidebar-primary: var(--sidebar-primary);
-	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-	--color-sidebar-accent: var(--sidebar-accent);
-	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-	--color-sidebar-border: var(--sidebar-border);
-	--color-sidebar-ring: var(--sidebar-ring);
+	--color-outline: var(--outline);
 
-	/* Brand palette exposed as Tailwind utilities (bg-brand-navy, text-brand-gold, ...) */
-	--color-brand-navy: #1a1c2e;
-	--color-brand-indigo: #2c3270;
-	--color-brand-gold: #f5c842;
-	--color-brand-gold-dark: #d4a830;
-	--color-brand-parchment: #f5f1e4;
-	--color-brand-parchment-soft: #ece7d2;
-	--color-brand-crimson: #6b2a22;
+	--color-sun: var(--sun);
+	--color-ink: var(--ink);
+	--color-night: var(--night);
+	--color-cream: var(--cream);
+	--color-good: var(--good);
+	--color-corrupt: var(--corrupt);
+	--color-kaban: var(--kaban);
+	--color-success: var(--success);
 
-	/* Brand fonts (font-display, font-label, font-body) */
-	--font-display: 'IM Fell English', 'Playfair Display', Georgia, serif;
-	--font-script: 'MedievalSharp', 'IM Fell English', Georgia, serif;
-	--font-label: 'Oswald', 'Bebas Neue', 'Arial Narrow', sans-serif;
-	--font-body: 'Source Serif 4', 'Lora', Georgia, serif;
-	--font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-
-	/* Brand letter spacing utilities (tracking-brand-wide / -xl) */
-	--tracking-brand-wide: 0.1em;
-	--tracking-brand-xl: 0.14em;
-
-	/* Brand shadow utilities (shadow-card / -seal) */
-	--shadow-card: 0 2px 12px rgba(26, 28, 46, 0.18);
-	--shadow-seal: 0 4px 24px rgba(26, 28, 46, 0.32);
+	--font-display: 'League Spartan', 'Century Gothic', 'Trebuchet MS', sans-serif;
+	--font-body: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', Verdana, sans-serif;
+	--font-sans: var(--font-body);
 }
 
 @layer base {
@@ -171,15 +116,25 @@
 	}
 
 	html {
-		background-color: var(--color-brand-parchment);
+		background-color: var(--background);
 		color-scheme: light;
+		overscroll-behavior: none;
+		-webkit-tap-highlight-color: transparent;
+		-webkit-text-size-adjust: 100%;
+	}
+
+	html.dark {
+		color-scheme: dark;
 	}
 
 	body {
 		@apply bg-background text-foreground;
+		/* Faint banig weave, the mat behind every card. */
+		background-image:
+			repeating-linear-gradient(45deg, rgb(28 22 17 / 0.022) 0 6px, transparent 6px 12px),
+			repeating-linear-gradient(-45deg, rgb(28 22 17 / 0.022) 0 6px, transparent 6px 12px);
 		font-family: var(--font-body);
-		font-size: 16px;
-		line-height: 1.6;
+		line-height: 1.5;
 		-webkit-font-smoothing: antialiased;
 	}
 
@@ -188,72 +143,137 @@
 	h3,
 	h4 {
 		font-family: var(--font-display);
-		letter-spacing: 0.02em;
 		font-weight: 700;
+		line-height: 1.1;
+		text-wrap: balance;
+	}
+
+	button,
+	a,
+	select,
+	[role='button'] {
+		touch-action: manipulation;
+	}
+
+	button,
+	[role='button'] {
+		-webkit-user-select: none;
+		user-select: none;
+	}
+
+	button:not(:disabled) {
+		cursor: pointer;
+	}
+
+	:focus-visible {
+		outline: 3px solid var(--ring);
+		outline-offset: 2px;
 	}
 
 	::selection {
-		background: var(--color-brand-gold);
-		color: var(--color-brand-navy);
+		background: var(--ink);
+		color: var(--sun);
 	}
 }
 
 @layer components {
-	/* Brand label — wide-tracked uppercase serif, used for IDs, batch tags, nav metadata */
-	.brand-label {
-		font-family: var(--font-label);
-		text-transform: uppercase;
-		letter-spacing: var(--tracking-brand-wide);
-		font-weight: 500;
-	}
-
-	/* Display title — distressed serif for hero headlines and section dividers */
 	.brand-display {
 		font-family: var(--font-display);
-		letter-spacing: 0.04em;
 		font-weight: 700;
+		line-height: 1.1;
 	}
 
-	/* Wordmark — gothic blackletter for the KORAPSYON name */
-	.brand-wordmark {
-		font-family: var(--font-script);
-		letter-spacing: 0.01em;
+	.brand-label {
+		font-family: var(--font-display);
+		font-weight: 600;
 	}
 
-	/* Badge / batch ID tag (gold seal pattern) */
-	.brand-badge {
-		display: inline-flex;
-		align-items: center;
-		background: var(--color-brand-gold);
-		color: var(--color-brand-navy);
-		font-family: var(--font-label);
-		font-size: 0.75rem;
-		font-weight: 500;
-		letter-spacing: var(--tracking-brand-wide);
-		text-transform: uppercase;
-		padding: 0.25rem 0.75rem;
-		border-radius: 0.25rem;
+	/* Counters and room codes: digits keep their width as they change. */
+	.figure {
+		font-family: var(--font-display);
+		font-weight: 700;
+		font-variant-numeric: tabular-nums lining-nums;
+		line-height: 1;
 	}
 
-	/* Divider with gold accent label, mirrors brand-guide §8 pattern */
-	.brand-divider {
-		display: flex;
-		align-items: center;
-		gap: 0.75rem;
+	/* Solid outline taken from the inked border on the project cards. */
+	.panel {
+		border: 2px solid var(--outline);
+		border-radius: var(--radius-xl);
+		background: var(--card);
+		color: var(--card-foreground);
 	}
-	.brand-divider::before,
-	.brand-divider::after {
-		content: '';
-		flex: 1;
-		height: 1px;
-		background: var(--color-brand-indigo);
-		opacity: 0.4;
+
+	.field {
+		width: 100%;
+		min-height: 2.75rem;
+		padding: 0.5rem 0.75rem;
+		border: 2px solid var(--input);
+		border-radius: var(--radius-md);
+		background: var(--card);
+		color: var(--card-foreground);
+		font-size: 1rem;
 	}
-	.brand-divider > span {
-		font-family: var(--font-label);
-		font-size: 0.6875rem;
-		letter-spacing: var(--tracking-brand-xl);
-		color: var(--color-brand-gold-dark);
-		text-transform: uppercase;
+
+	.page {
+		max-width: 80rem;
+		min-height: 100svh;
+		margin-inline: auto;
+		padding: max(0.75rem, env(safe-area-inset-top)) clamp(1.25rem, 4vw, 3rem)
+			max(2rem, env(safe-area-inset-bottom));
+	}
+
+	.card-grid {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(var(--card-min), 42vw), 1fr));
+		gap: 1.75rem 1.25rem;
+	}
+
+	.art-card {
+		display: grid;
+		width: 100%;
+		text-align: start;
+		transition: transform 200ms var(--ease-out-strong);
+	}
+
+	.art-card img {
+		width: 100%;
+		height: auto;
+		margin-bottom: 0.625rem;
+	}
+
+	.art-card .name {
+		font-family: var(--font-display);
+		font-size: 1.1875rem;
+		font-weight: 700;
+		line-height: 1.15;
+	}
+
+	.art-card:active {
+		transform: scale(0.98);
+	}
+
+	@media (hover: hover) and (pointer: fine) {
+		.art-card:hover {
+			transform: translateY(-4px);
+		}
+	}
+
+	.field::placeholder {
+		color: var(--muted-foreground);
+	}
+
+	.field[aria-invalid='true'] {
+		border-color: var(--corrupt);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 1ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 1ms !important;
 	}
 }

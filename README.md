@@ -98,7 +98,7 @@ Folder-only breakdown of the repo (config files at the root — `package.json`,
 are omitted for clarity):
 
 ```
-corruption-197/
+korapsyon/
 ├── party/                      # PartyKit realtime server (deployed to PartyKit, NOT Vercel)
 ├── shared/                     # wire protocol + game types — imported by BOTH frontend & server
 ├── src/                        # SvelteKit frontend (deployed to Vercel)

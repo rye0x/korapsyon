@@ -11,8 +11,8 @@
 >
 	<p
 		in:fly={{ y: -6, duration: 300 }}
-		class="brand-label text-lg tracking-[0.32em] sm:text-2xl md:text-3xl"
-		style="color: var(--color-brand-indigo);"
+		class="brand-label text-lg sm:text-2xl md:text-3xl"
+		style="color: var(--color-good);"
 	>
 		BUKAS NA DISKUSYON
 	</p>
@@ -20,14 +20,14 @@
 	<h1
 		in:fly={{ y: 8, duration: 350, delay: 80 }}
 		class="brand-display max-w-6xl text-balance text-4xl uppercase leading-tight sm:text-6xl md:text-7xl"
-		style="color: var(--color-brand-indigo);"
+		style="color: var(--color-good);"
 	>
 		Maaari na ninyong pag-usapan ang mga nangyayari sa ating Bayan.
 	</h1>
 
 	<p
 		in:fly={{ y: 6, duration: 300, delay: 160 }}
-		class="max-w-3xl text-base italic text-muted-foreground sm:text-xl md:text-2xl"
+		class="max-w-3xl text-base text-muted-foreground sm:text-xl md:text-2xl"
 	>
 		"{flavor}"
 	</p>

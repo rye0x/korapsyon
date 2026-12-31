@@ -1,4 +1,4 @@
-# Corruption-197 — WebRTC → WebSockets Migration Plan
+# Korapsyon — WebRTC → WebSockets Migration Plan
 
 Migrate the realtime layer from PeerJS/WebRTC (P2P DataChannels + PeerJS cloud signaling) to an authoritative WebSocket server hosted on Fly.io. Frontend stays on Vercel; domain stays at Vercel as registrar.
 
@@ -41,7 +41,7 @@ Vercel (unchanged)                Fly.io (new)
 ### Monorepo layout
 
 ```
-corruption-197/
+korapsyon/
 ├── shared/                       # NEW — protocol types shared between client & server
 │   └── protocol.ts               # MessageType union, envelopes, payloads
 ├── src/                          # SvelteKit frontend (Vercel)
